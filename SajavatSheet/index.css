@@ -1,0 +1,149 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Nunito', sans-serif;
+}
+
+body {
+  background: #fff5e6;
+  background-image: radial-gradient(circle at 15% 10%, #ffe76d66 20%, transparent 30%),
+                    radial-gradient(circle at 85% 90%, #ff90b366 20%, transparent 30%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 1.2s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+header {
+  padding: 20px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header img {
+  height: 44px;
+}
+
+header h1 {
+  font-size: 1.9rem;
+  color: #ff2d55;
+}
+
+.hero {
+  text-align: center;
+  padding: 60px 20px 30px;
+}
+
+.hero img {
+  height: 100px;
+  margin-bottom: 25px;
+  animation: zoomIn 1s ease;
+}
+
+@keyframes zoomIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.hero h2 {
+  font-size: 2.7rem;
+  font-weight: 800;
+  color: #ff2d55;
+  margin-bottom: 10px;
+}
+
+.hero p {
+  font-size: 1.2rem;
+  color: #333;
+  margin-top: 12px;
+}
+
+.cta-button {
+  margin-top: 30px;
+  padding: 14px 32px;
+  background-color: #00d6af;
+  color: white;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0, 214, 175, 0.4);
+  transition: all 0.3s ease;
+}
+
+.cta-button:hover {
+  background-color: #00bfa6;
+  transform: scale(1.06);
+  box-shadow: 0 0 25px rgba(0, 214, 175, 0.5);
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px;
+  padding: 50px 20px 40px;
+}
+
+.feature-card {
+  background-color: #ffffff;
+  padding: 28px 22px;
+  border-radius: 20px;
+  width: 260px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.5s ease-out;
+}
+
+.feature-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.feature-card h3 {
+  color: #00bfa6;
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+}
+
+.feature-card p {
+  font-size: 0.95rem;
+  color: #444;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  padding: 25px 10px;
+  font-size: 0.95rem;
+  color: #666;
+  background-color: #fffdfc;
+}
+
+footer a {
+  color: #00bfa6;
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .hero h2 {
+    font-size: 2.1rem;
+  }
+
+  .feature-card {
+    width: 90%;
+  }
+
+  header {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

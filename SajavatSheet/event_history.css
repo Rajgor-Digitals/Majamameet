@@ -1,0 +1,40 @@
+.main-content {
+    flex: 1;
+    padding: 30px 40px;
+}
+
+.section-title {
+    font-size: 1.6rem;
+    color: #FF6B6B;
+    margin-bottom: 20px;
+    font-family: 'Baloo 2', cursive;
+    display: flex;
+    justify-content: center;
+}
+
+.event-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+}
+
+.event-card h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #333;
+}
+
+.event-card p {
+    margin: 5px 0;
+    font-size: 0.95rem;
+    color: #555;
+    display: flex;
+    justify-content: center;
+}
+
+.section-divider {
+    margin: 40px 0 20px;
+    border-top: 2px dashed #ccc;
+}

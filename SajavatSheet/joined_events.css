@@ -1,0 +1,176 @@
+.main-content {
+    padding: 30px 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: calc(100vh - 60px);
+}
+
+/* Headings */
+h2 {
+    font-family: 'Baloo 2', cursive;
+    color: #FF6B6B;
+    font-size: 2rem;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+/* Event Grid */
+.event-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 700px;
+    justify-items: center;
+}
+
+/* Glassmorphic Event Card */
+.event-card {
+    background: linear-gradient(145deg, rgba(255,255,255,0.85), rgba(255,255,255,0.7));
+    backdrop-filter: blur(14px) saturate(180%);
+    border-radius: 20px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1),
+                0 2px 8px rgba(255,107,107,0.15);
+    padding: 22px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    animation: fadeIn 0.4s ease-in-out;
+    width: 100%;
+    max-width: 380px;
+}
+
+.event-card::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #FF6B6B, #FFB84C, #00BFA6, #FF6B6B);
+    background-size: 300% 300%;
+    animation: glowBorder 6s ease infinite;
+    z-index: 0;
+    opacity: 0.3;
+}
+
+.event-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+.event-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15),
+                0 4px 12px rgba(255,107,107,0.2);
+}
+
+/* Event Card Text */
+.event-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #222;
+    margin-bottom: 14px;
+}
+
+.event-info {
+    font-size: 1rem;
+    color: #555;
+    margin-bottom: 8px;
+}
+
+.event-info i {
+    color: #FF6B6B;
+    margin-right: 6px;
+}
+
+.event-date {
+    font-weight: bold;
+    color: #00BFA6;
+}
+
+/* Countdown */
+.countdown {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 18px;
+    border-radius: 25px;
+    background: linear-gradient(90deg, #FF6B6B, #FF8787);
+    color: white;
+    font-weight: bold;
+    font-size: 1rem;
+    animation: pulse 1.5s infinite;
+    box-shadow: 0 4px 10px rgba(255,107,107,0.3);
+    white-space: nowrap;
+}
+
+/* No Events */
+.no-events {
+    text-align: center;
+    color: #666;
+    font-size: 1.1rem;
+    margin-top: 40px;
+    padding: 0 10px;
+}
+
+/* Back Link */
+.back-link {
+    display: block;
+    text-align: center;
+    margin-top: 30px;
+    text-decoration: none;
+    color: #00BFA6;
+    font-weight: bold;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+/* Animations */
+@keyframes glowBorder {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,107,107,0.6); }
+    70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255,107,107,0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 📱 Mobile Optimization */
+@media (max-width: 600px) {
+    h2 {
+        font-size: 1.4rem;
+        margin-bottom: 20px;
+    }
+    .event-title {
+        font-size: 1.2rem;
+    }
+    .event-info {
+        font-size: 0.9rem;
+    }
+    .countdown {
+        font-size: 0.85rem;
+        padding: 8px 14px;
+    }
+    .event-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+    .main-content {
+        padding: 20px 10px;
+    }
+}

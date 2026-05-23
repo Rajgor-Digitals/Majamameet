@@ -1,0 +1,117 @@
+/* event_search.css */
+
+.main-content {
+    flex: 1;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.search-form {
+    margin-top: 30px;
+    background: var(--card-bg);
+    padding: 30px 40px;
+    border-radius: 20px;
+    box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.1);
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    animation: fadeIn 1s ease;
+}
+
+.search-form h2 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2rem;
+    margin-bottom: 20px;
+    color: #FF6B6B;
+}
+
+.search-form input[type="text"] {
+    width: 70%;
+    padding: 10px;
+    margin-right: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: var(--input-bg);
+    color: var(--text-color);
+}
+
+.search-form button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #00BFA6;
+    color: white;
+    cursor: pointer;
+}
+
+.search-form button:hover {
+    background-color: #009e8c;
+}
+
+.error-message {
+    color: red;
+    margin-top: 20px;
+    font-weight: bold;
+}
+
+.event-card {
+    background: var(--card-bg);
+    margin-top: 30px;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    max-width: 500px;
+    width: 90%;
+    text-align: left;
+}
+
+.event-card h3 {
+    color: #FF6B6B;
+    margin-bottom: 15px;
+}
+
+.event-card p {
+    margin: 6px 0;
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.join-btn {
+    margin-top: 20px;
+    padding: 10px 25px;
+    background-color: #00BFA6;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.join-btn:hover {
+    background-color: #009e8c;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.event-card .event-image {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.event-card .event-image img {
+    max-width: 100%;
+    max-height: 250px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}

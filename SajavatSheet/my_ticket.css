@@ -1,0 +1,127 @@
+/* ✅ Make wrapper take full width & center contents */
+.full-width-center {
+    display: flex;
+    justify-content: center; /* ✅ center horizontally */
+    width: 100%;
+    padding: 20px 0;
+}
+
+/* ✅ Inner container (keeps everything centered nicely) */
+.tickets-page {
+    text-align: center;
+    width: 100%;
+    max-width: 1200px; /* ✅ keeps nice width */
+}
+
+/* ✅ Title centered */
+.page-title {
+    text-align: center;
+    margin: 20px auto 30px auto;
+    font-size: 28px;
+    font-weight: bold;
+    background: linear-gradient(90deg, #ff6f61, #ff9966);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ✅ Tickets Container */
+.tickets-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center; /* ✅ center tickets in row */
+    gap: 25px;
+}
+
+/* ✅ Ticket Card */
+.ticket-card {
+    background: #fff;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    transition: transform 0.2s ease, box-shadow 0.3s ease;
+    width: 280px;
+    text-align: center;
+}
+.ticket-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(255,111,97,0.2);
+}
+
+.ticket-title {
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.ticket-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ff6f61, #ff9966);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.ticket-info p {
+    margin: 6px 0;
+    font-size: 15px;
+    color: #555;
+}
+
+.btn-view {
+    display: block;
+    margin: 15px auto 0 auto;
+    width: 80%;
+    padding: 10px;
+    background: linear-gradient(135deg, #ff6f61, #ff9966);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.3s ease;
+    text-align: center;
+}
+.btn-view:hover {
+    background: linear-gradient(135deg, #ff8a65, #ff7043);
+}
+
+/* ✅ Empty State Center */
+.empty-state {
+    text-align: center;
+    background: #fff;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+    max-width: 400px;
+    margin: 40px auto;
+}
+
+.empty-state p {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: #555;
+}
+
+.btn-join {
+    background: linear-gradient(135deg, #43cea2, #185a9d);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s;
+}
+.btn-join:hover {
+    opacity: 0.9;
+}
+
+/* ✅ Mobile Responsive */
+@media(max-width: 768px) {
+    .tickets-container {
+        flex-direction: column;
+        align-items: center;
+    }
+}

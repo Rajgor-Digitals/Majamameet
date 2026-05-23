@@ -1,0 +1,94 @@
+body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #FFDEE9, #B5FFFC);
+            margin: 0;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .edit-profile-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            animation: fadeIn 1s ease;
+        }
+
+        .edit-profile-card h2 {
+            font-family: 'Baloo 2', cursive;
+            font-size: 2rem;
+            color: #FF6B6B;
+            margin-bottom: 20px;
+        }
+
+        .edit-profile-card input[type="text"],
+        .edit-profile-card input[type="email"],
+        .edit-profile-card input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            font-size: 1rem;
+            background: #fff;
+            color: #333;
+        }
+
+        .edit-profile-card button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(to right, #00BFA6, #009e8c);
+            border: none;
+            color: white;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .edit-profile-card button:hover {
+            background: linear-gradient(to right, #009e8c, #00BFA6);
+        }
+
+        .error, .success {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .error {
+            background-color: #ffe0e0;
+            color: #d10000;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .inputbox {
+            position: relative;
+        }
+        .inputbox i {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #888;
+        }
+
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(-30px);}
+            to {opacity: 1; transform: translateY(0);}
+        }

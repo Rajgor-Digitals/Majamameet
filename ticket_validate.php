@@ -1,0 +1,139 @@
+<?php
+session_start();
+require 'DataBaseConn/db.php';
+
+// ✅ If not logged in → redirect
+if (!isset($_SESSION['email'])) {
+    header("Location: login.php");
+    exit();
+}
+
+$logged_in_email = $_SESSION['email'];
+$ticket_id = isset($_GET['ticket_id']) ? trim($_GET['ticket_id']) : '';
+
+if (!$ticket_id) {
+    header("Location: error.php?msg=No ticket ID provided");
+    exit();
+}
+
+// ✅ Step 1: Fetch ticket + event info
+$sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code, ep.ticket_status,
+               e.event_name, e.event_date, e.event_time, e.host_email,
+               s.name AS host_name
+        FROM event_participants ep
+        JOIN events e ON ep.event_code = e.event_code
+        JOIN shrikant s ON e.host_email = s.email
+        WHERE ep.ticket_id = ?";
+
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("s", $ticket_id);
+$stmt->execute();
+$result = $stmt->get_result();
+
+$ticket_found = false;
+$ownership_status = "invalid";
+$ticket_status = "";
+
+if ($row = $result->fetch_assoc()) {
+    $ticket_found = true;
+    $participant_name = strtoupper($row['participant_name']);
+    $participant_email = $row['user_email'];
+    $event_name = strtoupper($row['event_name']);
+    $event_date = $row['event_date'];
+    $event_time = $row['event_time'];
+    $host_name = strtoupper($row['host_name']);
+    $event_code = $row['event_code'];
+    $ticket_host_email = $row['host_email'];
+    $ticket_status = $row['ticket_status'];
+
+    // ✅ Step 2: Check status + ownership
+    if ($ticket_status === "used") {
+        $ownership_status = "used";
+    } else {
+        $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ?";
+        $hostCheckStmt = $conn->prepare($hostCheckSql);
+        $hostCheckStmt->bind_param("ss", $event_code, $logged_in_email);
+        $hostCheckStmt->execute();
+        $hostCheckResult = $hostCheckStmt->get_result();
+
+        if ($hostCheckResult->num_rows > 0) {
+            $ownership_status = "authorized";
+        } else {
+            $ownership_status = "unauthorized";
+        }
+    }
+}
+
+// ✅ Include your header
+include 'header.php';
+?>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="SajavatSheet/ticket_validate.css">
+
+<div class="ticket-container">
+    <div class="ticket-card">
+
+        <!-- LEFT CONTENT -->
+        <div class="ticket-left">
+            <?php if (!$ticket_found): ?>
+                <span class="ticket-status invalid-status"><i class="fas fa-times-circle"></i> Invalid Ticket</span>
+                <div class="event-name">Ticket Not Found</div>
+                <p>This ticket does not exist or has been removed.<br>Please contact the event host.</p>
+
+            <?php elseif ($ownership_status === "authorized"): ?>
+                <span class="ticket-status valid-status"><i class="fas fa-check-circle"></i> Valid Ticket</span>
+                <div class="event-name"><?= htmlspecialchars($event_name) ?></div>
+
+                <div class="ticket-info"><i class="fas fa-calendar-alt"></i> <strong>Date:</strong> <?= $event_date ?></div>
+                <div class="ticket-info"><i class="fas fa-clock"></i> <strong>Time:</strong> <?= $event_time ?></div>
+                <div class="ticket-info"><i class="fas fa-user"></i> <strong>Participant:</strong> <?= $participant_name ?>
+                    (<?= $participant_email ?>)</div>
+                <div class="ticket-info"><i class="fas fa-id-card"></i> <strong>Ticket ID:</strong> <?= $ticket_id ?>
+                    <br><strong>Event Code:</strong> <?= $event_code ?></div>
+
+            <?php elseif ($ownership_status === "used"): ?>
+                <span class="ticket-status invalid-status"><i class="fas fa-ban"></i> Already Used</span>
+                <div class="event-name"><?= htmlspecialchars($event_name) ?></div>
+                <p>This ticket has already been marked as used.<br> It cannot be reused.</p>
+
+            <?php else: ?>
+                <span class="ticket-status unauth-status"><i class="fas fa-exclamation-triangle"></i> Unauthorized</span>
+                <div class="event-name">Belongs to Another Host</div>
+                <p>This ticket is valid but NOT for your event.<br> It belongs to <strong><?= $host_name ?></strong>.</p>
+            <?php endif; ?>
+
+            <!-- ✅ Buttons -->
+            <div class="ticket-buttons">
+                <button class="scan-again" onclick="window.location.href='host_ticket_scanner.php'"><i
+                        class="fas fa-qrcode"></i> Scan Again</button>
+                <button class="back-btn" onclick="window.location.href='dashboard.php'"><i
+                        class="fas fa-arrow-left"></i> Back to Dashboard</button>
+
+                <?php if ($ticket_found && $ownership_status === "authorized" && $ticket_status === "unused"): ?>
+                    <form method="POST" action="BackendFiles/mark_ticket.php">
+                        <input type="hidden" name="ticket_id" value="<?php echo htmlspecialchars($ticket_id); ?>">
+                        <button type="submit"
+                            style="background:#28a745;color:white;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">
+                            ✅ Mark as Used
+                        </button>
+                    </form>
+
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- RIGHT STRIP -->
+        <div class="ticket-right">
+            <div class="ticket-stub">
+                <?= ($ticket_found ? "MAJAMAMEET TICKET" : "INVALID") ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+
+</html>
+
+<?php include 'footer.php'; ?>

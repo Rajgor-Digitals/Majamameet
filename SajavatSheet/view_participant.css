@@ -1,0 +1,139 @@
+.main-content {
+    flex: 1;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.search-form {
+    background: var(--card-bg);
+    padding: 30px 40px;
+    border-radius: 20px;
+    box-shadow: 0px 8px 30px rgba(0,0,0,0.1);
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    animation: fadeIn 0.8s ease;
+}
+.search-form h2 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2rem;
+    margin-bottom: 20px;
+    color: #00BFA6;
+}
+.search-form input[type="text"] {
+    width: 70%;
+    padding: 10px;
+    margin-right: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: var(--input-bg);
+    color: var(--text-color);
+}
+.search-form button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #FF6B6B;
+    color: white;
+    cursor: pointer;
+}
+.search-form button:hover {
+    background-color: #e05757;
+}
+.error-message {
+    color: red;
+    margin-top: 20px;
+    font-weight: bold;
+}
+.event-info, .participants-list {
+    background: var(--card-bg);
+    margin-top: 30px;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    max-width: 800px;
+    width: 90%;
+}
+.event-info h3, .participants-list h3 {
+    color: #FF6B6B;
+    margin-bottom: 15px;
+}
+.event-info p {
+    font-size: 1rem;
+    margin: 6px 0;
+}
+.participants-list {
+    overflow-x: auto; /* Scroll on very small screens */
+}
+.participants-list table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+.participants-list th, .participants-list td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: left;
+    /* Ensure long words like emails break */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+.participants-list th {
+    background-color: #f8f8f8;
+}
+.remove-button {
+    background-color: #e74c3c;
+    color: white;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.remove-button:hover {
+    background-color: #c0392b;
+}
+
+/* Mobile-friendly card layout for table */
+@media (max-width: 600px) {
+  .participants-list table,
+  .participants-list thead,
+  .participants-list tbody,
+  .participants-list th,
+  .participants-list td,
+  .participants-list tr {
+    display: block;
+    width: 100%;
+  }
+
+  .participants-list thead {
+    display: none; /* Hide table header on mobile */
+  }
+
+  .participants-list tr {
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px;
+    background: #fff;
+  }
+
+  .participants-list td {
+    text-align: right;
+    padding-left: 50%;
+    position: relative;
+    /* Break long emails on small screens */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  .participants-list td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 15px;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+  }
+}

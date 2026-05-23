@@ -1,0 +1,60 @@
+.scanner-container {
+    flex: 1;
+    padding: 40px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.scanner-card {
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    max-width: 450px;
+    width: 100%;
+    text-align: center;
+}
+
+.scanner-card h1 {
+    font-size: 24px;
+    margin-bottom: 15px;
+    color: #ff6b6b;
+}
+
+#reader {
+    width: 100%;
+    border: 3px solid #ff6b6b;
+    border-radius: 12px;
+    margin: 20px 0;
+}
+
+.back-btn {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 10px 20px;
+    background: #ff6b6b;
+    color: white;
+    font-weight: bold;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.back-btn:hover {
+    background: #e54d4d;
+}
+
+.footer-note {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #555;
+}
+
+/* ✅ Mobile */
+@media(max-width: 600px) {
+    .scanner-card h1 {
+        font-size: 20px;
+    }
+}

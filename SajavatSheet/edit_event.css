@@ -1,0 +1,108 @@
+.form-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    margin-top: 30px;
+    width: 100%;
+}
+
+.edit-form {
+    background: var(--card-bg);
+    padding: 30px 40px;
+    border-radius: 20px;
+    box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.1);
+    max-width: 450px;
+    width: 90%;
+    animation: fadeIn 1s ease;
+}
+
+.edit-form h2 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2rem;
+    margin-bottom: 20px;
+    color: #FF6B6B;
+    text-align: center;
+}
+
+.edit-form input,
+.edit-form textarea,
+.edit-form select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    font-size: 1rem;
+    background: var(--input-bg);
+    color: var(--text-color);
+}
+
+.edit-form button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 25px;
+    background-color: #00BFA6;
+    color: white;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.edit-form button:hover {
+    background-color: #009e8c;
+}
+
+.success,
+.error {
+    margin: 10px auto;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+    width: 90%;
+    max-width: 450px;
+}
+
+.success {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.error {
+    background-color: #ffe0e0;
+    color: #d10000;
+}
+
+.back-btn {
+    display: block;
+    margin: 20px auto;
+    text-align: center;
+    text-decoration: none;
+    color: #FF6B6B;
+    font-weight: bold;
+}
+
+:root {
+    --card-bg: #fff;
+    --input-bg: #fff;
+    --text-color: #333;
+}
+
+body.dark-mode {
+    --card-bg: #333;
+    --input-bg: #444;
+    --text-color: #fff;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,159 @@
+/* Dark Mode Overrides */
+body.dark-mode .contact-header {
+    background: linear-gradient(135deg, #444 0%, #222 100%);
+    color: #fff;
+}
+
+body.dark-mode .direct-contact {
+    background: #1e1e1e;
+    box-shadow: 0 4px 12px rgba(255,255,255,0.05);
+}
+
+body.dark-mode .direct-contact li {
+    background: #2a2a2a;
+    color: #fff; /* Ensure text is visible */
+}
+
+body.dark-mode .direct-contact a {
+    color: #4cd137; /* Bright accent color for links */
+}
+
+body.dark-mode .direct-contact i {
+    color: inherit; /* inherit so icons remain visible */
+}
+
+.contact-content {
+    padding: 40px 20px;
+    max-width: 800px;
+    margin: auto;
+}
+
+/* Header */
+.contact-header {
+    text-align: center;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #FF9A9E 0%, #FFD1FF 100%);
+    border-radius: 12px;
+    margin-bottom: 30px;
+    color: #fff;
+    animation: fadeIn 1s ease-in-out;
+}
+.contact-header h2 {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    font-family: 'Baloo 2', cursive;
+}
+.contact-header p {
+    font-size: 1.1rem;
+    opacity: 0.95;
+}
+
+/* Direct Contact */
+.direct-contact {
+    background: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+    animation: fadeIn 1s ease-in-out;
+}
+.direct-contact h3 {
+    color: #FF6B6B;
+    margin-bottom: 20px;
+    text-align: center;
+}
+.direct-contact ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.direct-contact li {
+    background: #fafafa;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-size: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    opacity: 0;
+    animation: fadeInUp 0.6s forwards;
+}
+.direct-contact li:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+.direct-contact li:nth-child(1) { animation-delay: 0.2s; }
+.direct-contact li:nth-child(2) { animation-delay: 0.4s; }
+.direct-contact li:nth-child(3) { animation-delay: 0.6s; }
+.direct-contact li:nth-child(4) { animation-delay: 0.8s; }
+.direct-contact a {
+    color: #FF6B6B;
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s;
+}
+.direct-contact a:hover {
+    text-decoration: underline;
+    color: #ff4c4c;
+}
+.direct-contact i {
+    font-size: 1.3rem;
+    margin-right: 6px;
+}
+.direct-contact li:nth-child(3) i { color: #25D366; } /* WhatsApp */
+.direct-contact li:nth-child(4) i { color: #E4405F; } /* Instagram */
+
+/* Map */
+.map-container {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* Floating WhatsApp Button */
+.whatsapp-float {
+    position: fixed;
+    width: 55px;
+    height: 55px;
+    bottom: 20px;
+    right: 20px;
+    background-color: #25D366;
+    color: #fff;
+    border-radius: 50%;
+    text-align: center;
+    font-size: 28px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s, background-color 0.3s;
+}
+.whatsapp-float:hover {
+    transform: scale(1.1);
+    background-color: #20b955;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+    .direct-contact ul {
+        grid-template-columns: 1fr;
+    }
+    .contact-header h2 { font-size: 2rem; }
+    .contact-header p { font-size: 1rem; }
+}
