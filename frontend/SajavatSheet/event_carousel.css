@@ -1,0 +1,296 @@
+/* Reusable Animated Event Carousel */
+.mm-carousel-section {
+    width: 100%;
+    max-width: 1040px;
+    min-width: 0;
+    margin: auto auto 12px;
+    padding: 28px 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.mm-carousel-viewport {
+    position: relative;
+    width: 100%;
+    height: 248px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Soft edge fade so cards fade in/out smoothly at both sides */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.mm-carousel-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.mm-event-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 202px;
+    margin-top: -102px;
+    margin-left: -101px;
+    will-change: transform, opacity;
+    cursor: pointer;
+}
+
+.mm-event-card-inner {
+    background: linear-gradient(180deg, #ffffff 0%, #fff8f8 100%);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(34, 34, 34, 0.09);
+    border: 1px solid rgba(255, 107, 107, 0.14);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    text-align: left;
+}
+
+.mm-event-card.is-center .mm-event-card-inner {
+    box-shadow: 0 16px 36px rgba(255, 107, 107, 0.16), 0 6px 14px rgba(0, 0, 0, 0.06);
+    border-color: rgba(255, 107, 107, 0.24);
+}
+
+.mm-event-card:hover .mm-event-card-inner {
+    transform: translateY(-7px);
+    box-shadow: 0 18px 38px rgba(255, 107, 107, 0.22), 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.mm-card-cover {
+    position: relative;
+    width: 100%;
+    height: 92px;
+    background: linear-gradient(135deg, #FF6B6B, #FFD93D);
+    overflow: hidden;
+}
+
+.mm-card-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+
+.mm-event-card:hover .mm-card-cover img {
+    transform: scale(1.04);
+}
+
+/* Pastel Category Badges */
+.mm-category-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(4px);
+}
+
+.badge-concert {
+    background: #EDE4FF;
+    color: #5B21B6;
+}
+
+.badge-workshop {
+    background: #D8F5EE;
+    color: #0F766E;
+}
+
+.badge-food {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.badge-cultural {
+    background: #FFE4E6;
+    color: #BE123C;
+}
+
+.badge-networking {
+    background: #E0F2FE;
+    color: #0369A1;
+}
+
+.badge-exhibition {
+    background: #FFEDD5;
+    color: #C2410C;
+}
+
+.mm-card-body {
+    padding: 9px 11px 11px;
+}
+
+.mm-card-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 0.90rem;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #222222;
+    margin: 0 0 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-card-meta {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mm-card-meta li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+    color: #555555;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-card-meta li i {
+    width: 14px;
+    text-align: center;
+    color: #777777;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+}
+
+.mm-card-meta li.mm-meta-tickets {
+    color: #444444;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.mm-card-meta li.mm-meta-tickets i {
+    color: #8B5CF6;
+}
+
+/* Pagination Dots */
+.mm-carousel-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.mm-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.mm-dot.active {
+    width: 20px;
+    background: #FF6B6B;
+}
+
+/* Dark Mode Support */
+body.dark-mode .mm-event-card-inner {
+    background: #1e1e1e;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-mode .mm-event-card.is-center .mm-event-card-inner {
+    border-color: rgba(255, 107, 107, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+
+body.dark-mode .mm-card-title {
+    color: #f5f5f5;
+}
+
+body.dark-mode .mm-card-meta li,
+body.dark-mode .mm-card-meta li.mm-meta-tickets {
+    color: #cccccc;
+}
+
+body.dark-mode .mm-card-meta li i {
+    color: #aaaaaa;
+}
+
+body.dark-mode .mm-dot {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+body.dark-mode .mm-dot.active {
+    background: #FF6B6B;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 900px) {
+    .mm-carousel-viewport {
+        height: 235px;
+    }
+    .mm-event-card {
+        width: 186px;
+        margin-left: -93px;
+    }
+}
+
+@media (max-width: 540px) {
+    .mm-carousel-section {
+        margin: 40px auto 10px;
+        padding: 0;
+    }
+    .mm-carousel-viewport {
+        height: 215px;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    }
+    .mm-event-card {
+        width: 170px;
+        margin-top: -92px;
+        margin-left: -85px;
+    }
+    .mm-card-cover {
+        height: 80px;
+    }
+    .mm-card-body {
+        padding: 8px 10px 10px;
+    }
+    .mm-card-title {
+        font-size: 0.84rem;
+        margin-bottom: 5px;
+    }
+    .mm-card-meta li {
+        font-size: 0.64rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .mm-carousel-viewport {
+        height: 202px;
+    }
+    .mm-event-card {
+        width: 156px;
+        margin-top: -86px;
+        margin-left: -78px;
+    }
+    .mm-card-cover {
+        height: 74px;
+    }
+}

@@ -3,7 +3,7 @@ session_start();
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
-    header("Location: ../login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
 
     if ($stmt->execute()) {
         // Redirect back with success
-        header("Location: ../ticket_validate.php?ticket_id=$ticket_id&msg=marked");
+        header("Location: ../tickets/ticket_validate.php?ticket_id=$ticket_id&msg=marked");
         exit();
     } else {
         echo "<h2 style='color:red;text-align:center;'>❌ Error updating ticket!</h2>";

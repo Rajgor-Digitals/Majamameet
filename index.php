@@ -9,9 +9,9 @@
     content="MajamaMeet, Majamamet, Majamameat, Majama Meet, Majama Meet website, MajamaMeet events, free event management, free event management software, best online event management, online event management site, create events online free, student event management system, college event management software, online ticket booking platform, free ticket booking website, event hosting platform, manage participants online, join events online, free ticket generator, online event organizer, virtual event platform free, campus event manager, simple event management tool, easy event planner website, event scheduling online, digital ticketing system, event registration website, host events online, community event management, free RSVP system, online meetup organizer, event planning website for students, free conference manager, seminar organizer online, event booking site, best free event planner">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="MajamaMeet_logo_design.png" type="image/x-icon">
+  <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="SajavatSheet/index.css">
+  <link rel="stylesheet" href="frontend/SajavatSheet/index.css">
     
  <!-- google site verification -->
  <meta name="google-site-verification" content="_jEycsfXpvVBwAUD3AbqrzipI4rPHjKhOfrD2I9OWHo" />
@@ -36,7 +36,7 @@
   <meta property="og:title" content="MajamaMeet - Free Online Event Management">
   <meta property="og:description"
     content="Create, host, and join events online with MajamaMeet. Free tickets, QR scanner, student-friendly platform.">
-  <meta property="og:image" content="<?php echo $base_url; ?>/MajamaMeet_logo_design.png">
+  <meta property="og:image" content="<?php echo $base_url; ?>/frontend/MajamaMeet_logo_design.png">
   <meta property="og:url" content="<?php echo $base_url; ?>">
   <meta property="og:type" content="website">
 
@@ -48,7 +48,7 @@
   "name": "MajamaMeet",
   "alternateName": ["Majamamet", "Majamameat", "Majama Meet"],
   "url": "<?php echo $base_url; ?>",
-  "logo": "<?php echo $base_url; ?>/MajamaMeet_logo_design.png",
+  "logo": "<?php echo $base_url; ?>/frontend/MajamaMeet_logo_design.png",
   "sameAs": [
     "https://www.instagram.com/majamameet_"
   ]
@@ -60,16 +60,16 @@
 <body>
 
   <header>
-    <img src="MajamaMeet_logo_design.png" alt="MajamaMeet Logo" />
+    <img src="frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" />
     <h1>MajamaMeet</h1>
   </header>
 
   <main>
     <section class="hero">
-      <img src="MajamaMeet_logo_design.png" alt="MajamaMeet Center Logo" />
+      <img src="frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Center Logo" />
       <h2>Welcome to MajamaMeet 🎉</h2>
       <p>An all-in-one platform to effortlessly manage events with smart tools and modern technology.</p>
-      <a href="login.php"><button class="cta-button">Get Started</button></a>
+      <a href="auth/login.php"><button class="cta-button">Get Started</button></a>
     </section>
 
     <section class="features" id="features">
@@ -120,7 +120,7 @@
     });
   </script>
 
-  <?php include 'footer.php'; ?>
+  <?php include 'includes/footer.php'; ?>
 
 </body>
 

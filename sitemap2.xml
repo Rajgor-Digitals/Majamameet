@@ -10,26 +10,26 @@
     
   <!-- Login -->
   <url>
-    <loc>https://majamameet.in/login.php</loc>
+    <loc>https://majamameet.in/auth/login.php</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
 
   <!-- Main User Pages -->
   <url>
-    <loc>https://majamameet.in/dashboard1.php</loc>
+    <loc>https://majamameet.in/user/dashboard1.php</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
 
   <!-- FAQ & Contact -->
   <url>
-    <loc>https://majamameet.in/FAQ.php</loc>
+    <loc>https://majamameet.in/pages/FAQ.php</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://majamameet.in/contact.php</loc>
+    <loc>https://majamameet.in/pages/contact.php</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

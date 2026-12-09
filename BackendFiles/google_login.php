@@ -10,7 +10,7 @@ if (isset($data['email']) && isset($data['name'])) {
     $name = $data['name'];
 
     // 🔹 Check if user already exists
-    $sql = "SELECT * FROM shrikant WHERE email = ?";
+    $sql = "SELECT * FROM Users WHERE email = ?";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "s", $email);
     mysqli_stmt_execute($stmt);
@@ -23,12 +23,12 @@ if (isset($data['email']) && isset($data['name'])) {
 
         echo json_encode([
             "success" => true,
-            "redirect" => "dashboard.php"
+            "redirect" => "../user/dashboard.php"
         ]);
     } else {
         // ✅ New user -> register with empty password
         $emptyPassword = "";
-        $sql = "INSERT INTO shrikant (email, Name, password) VALUES (?, ?, ?)";
+        $sql = "INSERT INTO Users (email, Name, password) VALUES (?, ?, ?)";
         $stmt = mysqli_prepare($conn, $sql);
         mysqli_stmt_bind_param($stmt, "sss", $email, $name, $emptyPassword);
 
@@ -39,7 +39,7 @@ if (isset($data['email']) && isset($data['name'])) {
 
             echo json_encode([
                 "success" => true,
-                "redirect" => "dashboard.php"
+                "redirect" => "../user/dashboard.php"
             ]);
         } else {
             echo json_encode([

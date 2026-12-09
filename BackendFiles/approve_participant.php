@@ -3,7 +3,7 @@ require '../DataBaseConn/db.php';
 session_start();
 
 if (!isset($_SESSION['email'])) {
-    header("Location: ../login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -38,16 +38,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
                 mysqli_stmt_bind_param($stmt_dec, "s", $event_code);
                 mysqli_stmt_execute($stmt_dec);
 
-                echo "<script>alert('✅ Participant Approved!'); window.location.href = '../view_participants.php?event_code=$event_code';</script>";
+                echo "<script>alert('✅ Participant Approved!'); window.location.href = '../events/view_participants.php?event_code=$event_code';</script>";
             } else {
-                echo "<script>alert('❌ Failed to approve participant.'); window.location.href = '../view_participants.php?event_code=$event_code';</script>";
+                echo "<script>alert('❌ Failed to approve participant.'); window.location.href = '../events/view_participants.php?event_code=$event_code';</script>";
             }
 
         } else {
-            echo "<script>alert('❌ No tickets remaining!'); window.location.href = '../view_participants.php?event_code=$event_code';</script>";
+            echo "<script>alert('❌ No tickets remaining!'); window.location.href = '../events/view_participants.php?event_code=$event_code';</script>";
         }
     } else {
-        echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../dashboard.php';</script>";
+        echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../user/dashboard.php';</script>";
     }
 }
 ?>

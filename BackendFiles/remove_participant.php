@@ -3,7 +3,7 @@ require '../DataBaseConn/db.php';
 session_start();
 
 if (!isset($_SESSION['email'])) {
-    header("Location: ../login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -34,5 +34,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-header("Location: ../view_participants.php");
+header("Location: ../events/view_participants.php");
 exit();

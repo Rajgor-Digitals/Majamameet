@@ -3,7 +3,7 @@ session_start();
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
-    header("Location: ../login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -43,7 +43,7 @@ try {
     $del_user_part->close();
 
     // Step 3: Delete user account
-    $del_user = $conn->prepare("DELETE FROM shrikant WHERE email = ?");
+    $del_user = $conn->prepare("DELETE FROM Users WHERE email = ?");
     $del_user->bind_param("s", $user_email);
     $del_user->execute();
     $del_user->close();

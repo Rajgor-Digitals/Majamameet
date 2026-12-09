@@ -7,7 +7,7 @@ require '../DataBaseConn/db.php';
 session_start();
 
 if (!isset($_SESSION['email'])) {
-    header("Location: ../login.php");
+    header("Location: ../auth/login.php");
     exit();
 }
 
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $user_email = $_SESSION['email'];
 
     // ✅ 1. Get user's name
-    $name_sql = "SELECT name FROM shrikant WHERE email = ?";
+    $name_sql = "SELECT name FROM Users WHERE email = ?";
     $stmt_name = mysqli_prepare($conn, $name_sql);
     if (!$stmt_name) {
         die("Name prepare failed: " . mysqli_error($conn));
@@ -48,30 +48,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
         // ✅ Host check
         if ($user_email === $host_email) {
-            echo "<script>alert('⚠️ You are the host of this event and cannot join it as a participant!'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('⚠️ You are the host of this event and cannot join it as a participant!'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
 
         // ✅ Past event check
         if ($event_datetime < $now) {
-            echo "<script>alert('❌ This event has already ended. You cannot join.'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('❌ This event has already ended. You cannot join.'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
 
         // ✅ Ongoing event check (within 0-3 hours of start)
         if ($event_datetime <= $now && $event_datetime + (3 * 60 * 60) > $now) {
-            echo "<script>alert('⚠️ This event is ongoing. You cannot join now.'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('⚠️ This event is ongoing. You cannot join now.'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
 
         // ✅ Ticket availability check checks
         if ((int) $event['remaining_tickets'] <= 0) {
-            echo "<script>alert('❌ Sorry, no tickets left for this event!'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('❌ Sorry, no tickets left for this event!'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
 
     } else {
-        echo "<script>alert('❌ Event not found.'); window.location.href = '../event_search.php';</script>";
+        echo "<script>alert('❌ Event not found.'); window.location.href = '../events/event_search.php';</script>";
         exit();
     }
 
@@ -88,9 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     if (mysqli_num_rows($result_check) > 0) {
         $row = mysqli_fetch_assoc($result_check);
         if ($row['status'] == 'pending') {
-            echo "<script>alert('⏳ Request already sent. Waiting for host approval.'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('⏳ Request already sent. Waiting for host approval.'); window.location.href = '../events/event_search.php';</script>";
         } else {
-            echo "<script>alert('⚠️ You have already joined this event!'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('⚠️ You have already joined this event!'); window.location.href = '../events/event_search.php';</script>";
         }
         exit();
     }
@@ -107,10 +107,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         mysqli_stmt_bind_param($stmt_insert, "sssss", $event_code, $user_email, $user_name, $status, $ticket_status);
 
         if (mysqli_stmt_execute($stmt_insert)) {
-            echo "<script>alert('📨 Request sent! Please wait for the host to approve your request.'); window.location.href = '../joined_events.php';</script>";
+            echo "<script>alert('📨 Request sent! Please wait for the host to approve your request.'); window.location.href = '../events/joined_events.php';</script>";
             exit();
         } else {
-            echo "<script>alert('❌ Failed to send request.'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('❌ Failed to send request.'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
 
@@ -131,15 +131,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
             mysqli_stmt_bind_param($stmt_update, "s", $event_code);
             mysqli_stmt_execute($stmt_update);
 
-            echo "<script>alert('🎉 Successfully joined the event! Your ticket will be generated.'); window.location.href = '../generate_ticket.php?event_code={$event_code}';</script>";
+            echo "<script>alert('🎉 Successfully joined the event! Your ticket will be generated.'); window.location.href = '../tickets/generate_ticket.php?event_code={$event_code}';</script>";
             exit();
         } else {
-            echo "<script>alert('❌ Failed to join the event.'); window.location.href = '../event_search.php';</script>";
+            echo "<script>alert('❌ Failed to join the event.'); window.location.href = '../events/event_search.php';</script>";
             exit();
         }
     }
 } else {
-    header("Location: ../event_search.php");
+    header("Location: ../events/event_search.php");
     exit();
 }
 ?>

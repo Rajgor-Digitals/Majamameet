@@ -1,9 +1,9 @@
 <?php
 $conn = mysqli_connect(
-    "sql203.infinityfree.com",   // ✅ Host
-    "if0_39345441",              // ✅ Username
-    "Shrikant241006",            // ✅ Password
-    "if0_39345441_newdb"        // ✅ Database name
+    "localhost",    // Local XAMPP MySQL host
+    "root",         // Default XAMPP username
+    "",             // Default XAMPP password (empty)
+    "majamameet"    // Local database name
 );
 
 if (!$conn) {
@@ -11,5 +11,5 @@ if (!$conn) {
 }
 
 // Global Site URL
-$base_url = "https://mjmt.xo.je";
+$base_url = "http://localhost/Majamameet";
 ?>
