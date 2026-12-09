@@ -1,4 +1,9 @@
-<?php require 'DataBaseConn/db.php'; ?>
+<?php
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
+$base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -12,16 +17,13 @@
   <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="frontend/SajavatSheet/index.css">
-    
- <!-- google site verification -->
- <meta name="google-site-verification" content="_jEycsfXpvVBwAUD3AbqrzipI4rPHjKhOfrD2I9OWHo" />
-    
-  <!-- edge site verification -->
- <meta name="msvalidate.01" content="A4E14265BD6D6718CBEDB6BAF768EEEF" />
-    
- <!-- edge site verification -->
- <meta name="msvalidate.01" content="A4E14265BD6D6718CBEDB6BAF768EEEF" />
-    
+
+  <!-- Google Site Verification -->
+  <meta name="google-site-verification" content="_jEycsfXpvVBwAUD3AbqrzipI4rPHjKhOfrD2I9OWHo" />
+
+  <!-- Edge / Bing Site Verification -->
+  <meta name="msvalidate.01" content="A4E14265BD6D6718CBEDB6BAF768EEEF" />
+
   <!-- Page Title -->
   <title>MajamaMeet - Free Online Event Management Platform</title>
 
@@ -30,14 +32,14 @@
     content="MajamaMeet is a free online event management platform to create, host, and join events effortlessly. Manage participants, generate tickets, and organize college or community events with ease.">
 
   <!-- Canonical URL -->
-  <link rel="canonical" href="<?php echo $base_url; ?>/index.php">
+  <link rel="canonical" href="<?php echo htmlspecialchars($base_url); ?>/index.php">
 
   <!-- OpenGraph for Social Sharing -->
   <meta property="og:title" content="MajamaMeet - Free Online Event Management">
   <meta property="og:description"
     content="Create, host, and join events online with MajamaMeet. Free tickets, QR scanner, student-friendly platform.">
-  <meta property="og:image" content="<?php echo $base_url; ?>/frontend/MajamaMeet_logo_design.png">
-  <meta property="og:url" content="<?php echo $base_url; ?>">
+  <meta property="og:image" content="<?php echo htmlspecialchars($base_url); ?>/frontend/MajamaMeet_logo_design.png">
+  <meta property="og:url" content="<?php echo htmlspecialchars($base_url); ?>">
   <meta property="og:type" content="website">
 
   <!-- Schema JSON-LD -->
@@ -47,8 +49,8 @@
   "@type": "Organization",
   "name": "MajamaMeet",
   "alternateName": ["Majamamet", "Majamameat", "Majama Meet"],
-  "url": "<?php echo $base_url; ?>",
-  "logo": "<?php echo $base_url; ?>/frontend/MajamaMeet_logo_design.png",
+  "url": "<?php echo htmlspecialchars($base_url); ?>",
+  "logo": "<?php echo htmlspecialchars($base_url); ?>/frontend/MajamaMeet_logo_design.png",
   "sameAs": [
     "https://www.instagram.com/majamameet_"
   ]
@@ -69,12 +71,12 @@
       <img src="frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Center Logo" />
       <h2>Welcome to MajamaMeet 🎉</h2>
       <p>An all-in-one platform to effortlessly manage events with smart tools and modern technology.</p>
-      <a href="auth/login.php"><button class="cta-button">Get Started</button></a>
+      <a href="auth/login.php" class="cta-button">Get Started</a>
     </section>
 
     <section class="features" id="features">
       <div class="feature-card">
-        <h3>Free platform</h3>
+        <h3>Free Platform</h3>
         <p>We offer a free platform to effortlessly create, manage, and promote your events.</p>
       </div>
       <div class="feature-card">
@@ -98,7 +100,7 @@
         <p>Track all your hosted and joined events in one place.</p>
       </div>
       <div class="feature-card">
-        <h3>QR Ticket validation</h3>
+        <h3>QR Ticket Validation</h3>
         <p>Scan QR codes at entry to validate tickets instantly and securely.</p>
       </div>
     </section>
@@ -109,10 +111,11 @@
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
         }
       });
     }, {
-      threshold: 0.3
+      threshold: 0.1
     });
 
     document.querySelectorAll('.feature-card').forEach(card => {
@@ -120,8 +123,7 @@
     });
   </script>
 
-  <?php include 'includes/footer.php'; ?>
-
-</body>
-
-</html>
+  <?php
+  $isLandingPage = true;
+  include 'includes/footer.php';
+  ?>

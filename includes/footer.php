@@ -1,8 +1,10 @@
 <?php
 $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '/..')) ? '' : '../';
 ?>
+<?php if (empty($isLandingPage)): ?>
 </div> <!-- .content -->
 </div> <!-- .main -->
+<?php endif; ?>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
@@ -34,13 +36,17 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
     const sidebar = document.getElementById('sidebar');
     const modeSwitch = document.getElementById('modeSwitch');
 
-    toggleBtn.addEventListener('click', () => {
-        sidebar.classList.toggle('collapsed');
-    });
+    if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+        });
+    }
 
-    modeSwitch.addEventListener('change', () => {
-        document.body.classList.toggle('dark-mode');
-    });
+    if (modeSwitch) {
+        modeSwitch.addEventListener('change', () => {
+            document.body.classList.toggle('dark-mode');
+        });
+    }
 </script>
 
 </body>
