@@ -28,7 +28,19 @@ if (isset($_POST['update'])) {
     $new_password = $_POST['new_password'];
     $confirm_password = $_POST['confirm_password'];
 
-    if ($old_password !== $user['password']) {
+    $stored_password = $user['password'] ?? '';
+    $pw_info = password_get_info($stored_password);
+    $old_matches = false;
+    if ($stored_password !== '') {
+        if (!empty($pw_info['algo'])) {
+            $old_matches = password_verify($old_password, $stored_password);
+        } else {
+            // Legacy plaintext fallback for accounts created before password_hash()
+            $old_matches = hash_equals($stored_password, $old_password);
+        }
+    }
+
+    if (!$old_matches) {
         $error = "Old password does not match!";
     } else if (!empty($new_password)) {
         if ($new_password !== $confirm_password) {
@@ -36,9 +48,10 @@ if (isset($_POST['update'])) {
         } else if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/', $new_password)) {
             $error = "New password must meet the strong guidelines!";
         } else {
+            $hashed_new_password = password_hash($new_password, PASSWORD_DEFAULT);
             $update_sql = "UPDATE Users SET Name = ?, email = ?, password = ? WHERE email = ?";
             $stmt2 = mysqli_prepare($conn, $update_sql);
-            mysqli_stmt_bind_param($stmt2, "ssss", $new_name, $new_email, $new_password, $email);
+            mysqli_stmt_bind_param($stmt2, "ssss", $new_name, $new_email, $hashed_new_password, $email);
 
             if (mysqli_stmt_execute($stmt2)) {
                 $_SESSION['name'] = $new_name;

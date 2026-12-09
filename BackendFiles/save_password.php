@@ -22,9 +22,10 @@ if (strlen($password) < 8) {
 } elseif ($password !== $confirm_password) {
     echo json_encode(["success" => false, "message" => "Passwords do not match."]);
 } else {
+    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
     $sql = "UPDATE Users SET password = ? WHERE email = ?";
     $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, "ss", $password, $email);
+    mysqli_stmt_bind_param($stmt, "ss", $hashed_password, $email);
 
     if (mysqli_stmt_execute($stmt)) {
         unset($_SESSION['must_set_password']);

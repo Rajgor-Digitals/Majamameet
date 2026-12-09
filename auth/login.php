@@ -2,11 +2,17 @@
 session_start();
 require '../DataBaseConn/db.php';
 
+// Redirect if already logged in
+if (isset($_SESSION['email'])) {
+    header("Location: ../user/dashboard.php");
+    exit();
+}
+
 $error = '';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = $_POST["email"];
-    $password = $_POST["password"];
+    $email = trim($_POST["email"] ?? '');
+    $password = $_POST["password"] ?? '';
 
     $sql = "SELECT * FROM Users WHERE email = ?";
     $stmt = mysqli_prepare($conn, $sql);
@@ -15,17 +21,42 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $result = mysqli_stmt_get_result($stmt);
 
     if ($row = mysqli_fetch_assoc($result)) {
-        if ($password === $row['password']) { // Use password_hash() in production
+        $stored = $row['password'] ?? '';
+        $isValid = false;
+
+        if ($stored !== '') {
+            $pwInfo = password_get_info($stored);
+            if (!empty($pwInfo['algo'])) {
+                $isValid = password_verify($password, $stored);
+            } elseif (hash_equals($stored, $password)) {
+                // Seamless upgrade: hash legacy plaintext password on login
+                $isValid = true;
+                $newHash = password_hash($password, PASSWORD_DEFAULT);
+                $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ? WHERE email = ?");
+                mysqli_stmt_bind_param($upStmt, "ss", $newHash, $email);
+                mysqli_stmt_execute($upStmt);
+            }
+        }
+
+        if ($isValid) {
+            session_regenerate_id(true);
+            if (!empty($_POST['rememberMe'])) {
+                setcookie(session_name(), session_id(), [
+                    'expires' => time() + (30 * 24 * 60 * 60),
+                    'path' => '/',
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+            }
             $_SESSION['email'] = $email;
             $_SESSION['name'] = $row['Name'];
             header("Location: ../user/dashboard.php");
             exit();
-        } else {
-            $error = "Wrong password!";
         }
-    } else {
-        $error = "Email has not been registered!!";
     }
+
+    // Generic error to prevent account enumeration
+    $error = "Invalid email or password.";
 }
 ?>
 
@@ -65,11 +96,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <h1>Login</h1>
 
             <?php if (!empty($error)): ?>
-                <div class="error-message"><?php echo $error; ?></div>
+                <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
             <?php endif; ?>
+            <div class="error-message" id="googleError" style="display: none;"></div>
 
             <div class="inputbox">
-                <input type="email" name="email" placeholder="Enter your email" required>
+                <input type="email" name="email" placeholder="Enter your email"
+                    value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
             </div>
 
             <div class="inputbox">
@@ -77,10 +110,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <i class="fa-regular fa-eye" id="togglePassword"></i>
             </div>
 
-            <div style="margin-bottom: 15px; text-align: right;">
-                <input type="checkbox" id="rememberMe" name="rememberMe"
-                    style="transform: scale(1.2); margin-right: 5px;">
-                <label for="rememberMe" style="font-size: 0.95rem; color: #555;">Remember Me</label>
+            <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                <label style="color: #555; cursor: pointer;">
+                    <input type="checkbox" id="rememberMe" name="rememberMe"
+                        style="transform: scale(1.15); margin-right: 5px;"
+                        <?php echo !empty($_POST['rememberMe']) ? 'checked' : ''; ?>>
+                    Remember Me
+                </label>
+                <a href="forgot_password.php" class="acc" style="margin-top: 0; font-size: 0.88rem;">Forgot Password?</a>
             </div>
 
             <div class="btw">
@@ -98,34 +135,42 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     data-text="signin_with" data-size="large" data-logo_alignment="left">
                 </div>
             </div>
+
+            <p style="margin-top: 10px;">
+                Don't have an account? <a href="register.php" class="acc" style="margin-top: 0;">Sign Up</a>
+            </p>
+            <p style="margin-top: 8px;">
+                <a href="../index.php" class="acc" style="margin-top: 0; color: #00BFA6;">&larr; Back to Home</a>
+            </p>
         </form>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/jwt-decode/build/jwt-decode.min.js"></script>
     <script>
+        function showGoogleError(message) {
+            const errEl = document.getElementById("googleError");
+            errEl.textContent = message;
+            errEl.style.display = "block";
+        }
+
         function handleCredentialResponse(response) {
-            const data = jwt_decode(response.credential);
-            console.log("Google User:", data);
-
-            // Show welcome popup
-            alert("Welcome " + data.name + " (" + data.email + ")");
-
-            // Send user data to PHP backend
+            // Send raw Google ID token to PHP backend for server-side verification
             fetch("../BackendFiles/google_login.php", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    email: data.email,
-                    name: data.name
+                    credential: response.credential
                 })
             })
                 .then(res => res.json())
                 .then(result => {
                     if (result.success) {
-                        window.location.href = "../user/dashboard.php";
+                        window.location.href = result.redirect || "../user/dashboard.php";
                     } else {
-                        alert("Login failed: " + result.message);
+                        showGoogleError("Google Sign-In failed: " + result.message);
                     }
+                })
+                .catch(() => {
+                    showGoogleError("Google Sign-In failed: Network error. Please try again.");
                 });
         }
 
