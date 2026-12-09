@@ -54,9 +54,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <p style="margin-top: 14px;">
                 <a href="login.php" class="acc" style="margin-top: 0;">&larr; Back to Login</a>
             </p>
-            <p style="margin-top: 8px;">
-                <a href="../index.php" class="acc" style="margin-top: 0; color: #00BFA6;">&larr; Back to Home</a>
-            </p>
         </form>
     </div>
 </body>

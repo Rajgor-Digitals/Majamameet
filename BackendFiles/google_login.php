@@ -69,13 +69,19 @@ $email = $payload['email'];
 $name = $payload['name'] ?? explode('@', $email)[0];
 
 // Check if user already exists
-$sql = "SELECT Name, password FROM Users WHERE email = ?";
+$sql = "SELECT Name, password, is_verified FROM Users WHERE email = ?";
 $stmt = mysqli_prepare($conn, $sql);
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
 
 if ($existing = mysqli_fetch_assoc($result)) {
+    if ((int) ($existing['is_verified'] ?? 0) !== 1) {
+        $verStmt = mysqli_prepare($conn, "UPDATE Users SET is_verified = 1 WHERE email = ?");
+        mysqli_stmt_bind_param($verStmt, "s", $email);
+        mysqli_stmt_execute($verStmt);
+    }
+
     session_regenerate_id(true);
     $_SESSION['email'] = $email;
     $_SESSION['name'] = $existing['Name'] ?: $name;
@@ -89,9 +95,9 @@ if ($existing = mysqli_fetch_assoc($result)) {
         "redirect" => "../user/dashboard.php"
     ]);
 } else {
-    // New user -> register with empty password (prompted on dashboard)
+    // New user -> register with empty password (prompted on dashboard), pre-verified by Google
     $emptyPassword = "";
-    $sql = "INSERT INTO Users (email, Name, password) VALUES (?, ?, ?)";
+    $sql = "INSERT INTO Users (email, Name, password, is_verified) VALUES (?, ?, ?, 1)";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "sss", $email, $name, $emptyPassword);
 

@@ -39,6 +39,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         if ($isValid) {
+            if ((int) ($row['is_verified'] ?? 0) !== 1) {
+                $_SESSION['pending_verify_email'] = $email;
+                header("Location: verify_otp.php?notice=unverified");
+                exit();
+            }
+
             session_regenerate_id(true);
             if (!empty($_POST['rememberMe'])) {
                 setcookie(session_name(), session_id(), [
@@ -138,9 +144,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             <p style="margin-top: 10px;">
                 Don't have an account? <a href="register.php" class="acc" style="margin-top: 0;">Sign Up</a>
-            </p>
-            <p style="margin-top: 8px;">
-                <a href="../index.php" class="acc" style="margin-top: 0; color: #00BFA6;">&larr; Back to Home</a>
             </p>
         </form>
     </div>

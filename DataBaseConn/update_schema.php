@@ -3,10 +3,12 @@ require __DIR__ . '/db.php';
 
 function run_query($conn, $sql)
 {
-    if (mysqli_query($conn, $sql)) {
-        echo "✅ Success: " . substr($sql, 0, 50) . "...\n";
-    } else {
-        echo "⚠️ Error (might already exist): " . mysqli_error($conn) . "\n";
+    try {
+        if (mysqli_query($conn, $sql)) {
+            echo "✅ Success: " . substr($sql, 0, 50) . "...\n";
+        }
+    } catch (mysqli_sql_exception $e) {
+        echo "⚠️ Skipped (might already exist): " . $e->getMessage() . "\n";
     }
 }
 
@@ -28,6 +30,12 @@ run_query($conn, "ALTER TABLE event_participants ADD COLUMN approved_at DATETIME
 
 // Add unique constraint
 run_query($conn, "ALTER TABLE event_participants ADD UNIQUE KEY unique_participant (user_email, event_code)");
+
+// 3. Update Users table for Email verification
+echo "Updating Users table...\n";
+run_query($conn, "ALTER TABLE Users ADD COLUMN is_verified TINYINT(1) NOT NULL DEFAULT 0");
+run_query($conn, "ALTER TABLE Users DROP COLUMN otp_code");
+run_query($conn, "ALTER TABLE Users DROP COLUMN otp_expires_at");
 
 echo "Database update completed.\n";
 ?>

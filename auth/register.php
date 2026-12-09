@@ -1,6 +1,7 @@
 <?php
 session_start();
 require '../DataBaseConn/db.php';
+require '../includes/mailer.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['email'])) {
@@ -9,10 +10,14 @@ if (isset($_SESSION['email'])) {
 }
 
 $error = '';
+$disposableDomains = [
+    'mailinator.com', 'tempmail.com', '10minutemail.com', 'yopmail.com',
+    'guerrillamail.com', 'throwawaymail.com', 'trashmail.com', 'fakeinbox.com'
+];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $name = trim($_POST["name"] ?? '');
-    $email = trim($_POST["email"] ?? '');
+    $email = strtolower(trim($_POST["email"] ?? ''));
     $password = $_POST["password"] ?? '';
     $confirm_password = $_POST["confirm_password"] ?? '';
 
@@ -20,40 +25,65 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $error = "All fields are required.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = "Please enter a valid email address.";
-    } elseif (strlen($password) < 8) {
-        $error = "Password must be at least 8 characters long.";
-    } elseif (!preg_match("/[A-Z]/", $password)) {
-        $error = "Password must contain at least one uppercase letter.";
-    } elseif (!preg_match("/[0-9]/", $password)) {
-        $error = "Password must contain at least one number.";
-    } elseif (!preg_match("/[^A-Za-z0-9]/", $password)) {
-        $error = "Password must contain at least one special character.";
-    } elseif ($password !== $confirm_password) {
-        $error = "Passwords do not match.";
     } else {
-        // Check if email already exists
-        $check_sql = "SELECT email FROM Users WHERE email = ?";
-        $check_stmt = mysqli_prepare($conn, $check_sql);
-        mysqli_stmt_bind_param($check_stmt, "s", $email);
-        mysqli_stmt_execute($check_stmt);
-        $check_result = mysqli_stmt_get_result($check_stmt);
-
-        if (mysqli_num_rows($check_result) > 0) {
-            $error = "An account with this email already exists.";
+        $domain = substr(strrchr($email, "@"), 1);
+        if (in_array($domain, $disposableDomains, true)) {
+            $error = "Disposable or temporary email addresses are not allowed.";
+        } elseif (!checkdnsrr($domain, 'MX') && !checkdnsrr($domain, 'A')) {
+            $error = "This email domain does not appear to accept emails.";
+        } elseif (strlen($password) < 8) {
+            $error = "Password must be at least 8 characters long.";
+        } elseif (!preg_match("/[A-Z]/", $password)) {
+            $error = "Password must contain at least one uppercase letter.";
+        } elseif (!preg_match("/[0-9]/", $password)) {
+            $error = "Password must contain at least one number.";
+        } elseif (!preg_match("/[^A-Za-z0-9]/", $password)) {
+            $error = "Password must contain at least one special character.";
+        } elseif ($password !== $confirm_password) {
+            $error = "Passwords do not match.";
         } else {
-            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-            $insert_sql = "INSERT INTO Users (Name, email, password) VALUES (?, ?, ?)";
-            $insert_stmt = mysqli_prepare($conn, $insert_sql);
-            mysqli_stmt_bind_param($insert_stmt, "sss", $name, $email, $hashed_password);
+            // Check if email already exists
+            $check_sql = "SELECT is_verified FROM Users WHERE email = ?";
+            $check_stmt = mysqli_prepare($conn, $check_sql);
+            mysqli_stmt_bind_param($check_stmt, "s", $email);
+            mysqli_stmt_execute($check_stmt);
+            $check_result = mysqli_stmt_get_result($check_stmt);
+            $existing = mysqli_fetch_assoc($check_result);
 
-            if (mysqli_stmt_execute($insert_stmt)) {
-                session_regenerate_id(true);
-                $_SESSION['email'] = $email;
-                $_SESSION['name'] = $name;
-                header("Location: ../user/dashboard.php");
-                exit();
+            if ($existing && (int) ($existing['is_verified'] ?? 0) === 1) {
+                $error = "An account with this email already exists.";
             } else {
-                $error = "Could not create account. Please try again.";
+                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                $otp = (string) random_int(100000, 999999);
+                $otp_hash = password_hash($otp, PASSWORD_DEFAULT);
+                $expires_at = time() + 600; // 10 minutes
+
+                $mailResult = sendOtpEmail($email, $name, $otp);
+                if (!$mailResult['success']) {
+                    $error = "Verification email could not be sent: " . $mailResult['error'];
+                } else {
+                    if ($existing) {
+                        // Unverified account retrying signup -> refresh details
+                        $save_sql = "UPDATE Users SET Name = ?, password = ?, is_verified = 0 WHERE email = ?";
+                        $save_stmt = mysqli_prepare($conn, $save_sql);
+                        mysqli_stmt_bind_param($save_stmt, "sss", $name, $hashed_password, $email);
+                    } else {
+                        $save_sql = "INSERT INTO Users (Name, email, password, is_verified) VALUES (?, ?, ?, 0)";
+                        $save_stmt = mysqli_prepare($conn, $save_sql);
+                        mysqli_stmt_bind_param($save_stmt, "sss", $name, $email, $hashed_password);
+                    }
+
+                    if (mysqli_stmt_execute($save_stmt)) {
+                        $_SESSION['pending_verify_email'] = $email;
+                        $_SESSION['pending_otp_hash'] = $otp_hash;
+                        $_SESSION['pending_otp_expires'] = $expires_at;
+                        $_SESSION['otp_last_sent'] = time();
+                        header("Location: verify_otp.php");
+                        exit();
+                    } else {
+                        $error = "Could not create account. Please try again.";
+                    }
+                }
             }
         }
     }
@@ -104,14 +134,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
 
             <div class="btw">
-                <button type="submit">Create Account</button>
+                <button type="submit">Send Verification Code</button>
             </div>
 
             <p style="margin-top: 14px;">
                 Already have an account? <a href="login.php" class="acc" style="margin-top: 0;">Login</a>
-            </p>
-            <p style="margin-top: 8px;">
-                <a href="../index.php" class="acc" style="margin-top: 0; color: #00BFA6;">&larr; Back to Home</a>
             </p>
         </form>
     </div>
