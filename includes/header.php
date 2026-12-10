@@ -26,7 +26,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
     <meta name="viewport" content="width=device-width, initial-scale=0.7">
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2&family=Montserrat&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css">
+    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css?v=2">
 </head>
 
 <body>

@@ -13,7 +13,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
 <head>
     <title> MajamaMeet | Dashboard </title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/dashboard.css">
+<link rel="stylesheet" href="../frontend/SajavatSheet/dashboard.css?v=2">
 <link rel="stylesheet" href="../frontend/SajavatSheet/event_carousel.css">
 
 <?php include '../includes/header.php'; ?>
