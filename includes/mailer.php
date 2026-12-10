@@ -5,24 +5,34 @@
  * and Gmail STARTTLS SMTP (port 587, for local use).
  */
 
-function buildOtpHtml(string $toName, string $otp): string
+function buildOtpHtml(string $toName, string $otp, string $purpose = 'verify'): string
 {
     $safeName = htmlspecialchars($toName, ENT_QUOTES, 'UTF-8');
     $safeOtp = htmlspecialchars($otp, ENT_QUOTES, 'UTF-8');
 
+    $heading = $purpose === 'reset'
+        ? 'Reset your MajamaMeet password'
+        : 'Verify your MajamaMeet account';
+    $intro = $purpose === 'reset'
+        ? 'Use the 6-digit verification code below to reset your password. This code expires in <strong>10 minutes</strong>.'
+        : 'Use the 6-digit verification code below to activate your account. This code expires in <strong>10 minutes</strong>.';
+    $footerNote = $purpose === 'reset'
+        ? 'If you did not request a password reset, you can safely ignore this email.'
+        : 'If you did not create a MajamaMeet account, you can safely ignore this email.';
+
     return "
     <div style=\"font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #eee; border-radius: 14px; background: #fff;\">
-        <h2 style=\"color: #ff6b6b; margin-top: 0;\">Verify your MajamaMeet account</h2>
+        <h2 style=\"color: #ff6b6b; margin-top: 0;\">{$heading}</h2>
         <p style=\"color: #444;\">Hi {$safeName},</p>
-        <p style=\"color: #444;\">Use the 6-digit verification code below to activate your account. This code expires in <strong>10 minutes</strong>.</p>
+        <p style=\"color: #444;\">{$intro}</p>
         <div style=\"margin: 22px 0; text-align: center;\">
             <span style=\"display: inline-block; padding: 14px 28px; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #00BFA6; background: #f0fdfa; border: 1px dashed #00BFA6; border-radius: 10px;\">{$safeOtp}</span>
         </div>
-        <p style=\"color: #777; font-size: 12px;\">If you did not create a MajamaMeet account, you can safely ignore this email.</p>
+        <p style=\"color: #777; font-size: 12px;\">{$footerNote}</p>
     </div>";
 }
 
-function sendViaBrevo(array $cfg, string $toEmail, string $toName, string $otp): array
+function sendViaBrevo(array $cfg, string $toEmail, string $toName, string $otp, string $purpose = 'verify'): array
 {
     $apiKey = trim($cfg['brevo_api_key'] ?? '');
     $fromEmail = trim($cfg['from_email'] ?? '');
@@ -40,11 +50,15 @@ function sendViaBrevo(array $cfg, string $toEmail, string $toName, string $otp):
         return ['success' => false, 'error' => 'PHP cURL extension is required for Brevo API.'];
     }
 
+    $subject = $purpose === 'reset'
+        ? "MajamaMeet Password Reset Code: {$otp}"
+        : "MajamaMeet Email Verification Code: {$otp}";
+
     $payload = json_encode([
         'sender' => ['name' => $fromName, 'email' => $fromEmail],
         'to' => [['email' => $toEmail, 'name' => $toName]],
-        'subject' => "MajamaMeet Email Verification Code: {$otp}",
-        'htmlContent' => buildOtpHtml($toName, $otp),
+        'subject' => $subject,
+        'htmlContent' => buildOtpHtml($toName, $otp, $purpose),
     ]);
 
     $ch = curl_init('https://api.brevo.com/v3/smtp/email');
@@ -95,7 +109,7 @@ function smtpCommand($socket, string $command, int $expectedCode): bool
     return strpos($resp, (string) $expectedCode) === 0;
 }
 
-function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $otp): array
+function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $otp, string $purpose = 'verify'): array
 {
     $host = $cfg['smtp_host'] ?? 'smtp.gmail.com';
     $port = (int) ($cfg['smtp_port'] ?? 587);
@@ -144,7 +158,9 @@ function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $otp): 
         return ['success' => false, 'error' => 'SMTP rejected recipient address.'];
     }
 
-    $subject = "MajamaMeet Email Verification Code: {$otp}";
+    $subject = $purpose === 'reset'
+        ? "MajamaMeet Password Reset Code: {$otp}"
+        : "MajamaMeet Email Verification Code: {$otp}";
     $headers = [
         "From: {$fromName} <{$user}>",
         "To: {$toName} <{$toEmail}>",
@@ -153,7 +169,7 @@ function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $otp): 
         "Content-Type: text/html; charset=UTF-8",
     ];
 
-    $message = implode("\r\n", $headers) . "\r\n\r\n" . buildOtpHtml($toName, $otp) . "\r\n.";
+    $message = implode("\r\n", $headers) . "\r\n\r\n" . buildOtpHtml($toName, $otp, $purpose) . "\r\n.";
     if (!smtpCommand($socket, $message, 250)) {
         fclose($socket);
         return ['success' => false, 'error' => 'Failed to send verification email.'];
@@ -165,7 +181,7 @@ function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $otp): 
     return ['success' => true, 'error' => ''];
 }
 
-function sendOtpEmail(string $toEmail, string $toName, string $otp): array
+function sendOtpEmail(string $toEmail, string $toName, string $otp, string $purpose = 'verify'): array
 {
     $configPath = __DIR__ . '/../DataBaseConn/mail_config.php';
     if (!file_exists($configPath)) {
@@ -176,8 +192,8 @@ function sendOtpEmail(string $toEmail, string $toName, string $otp): array
     $driver = strtolower($cfg['driver'] ?? 'brevo');
 
     if ($driver === 'smtp') {
-        return sendViaSmtp($cfg, $toEmail, $toName, $otp);
+        return sendViaSmtp($cfg, $toEmail, $toName, $otp, $purpose);
     }
 
-    return sendViaBrevo($cfg, $toEmail, $toName, $otp);
+    return sendViaBrevo($cfg, $toEmail, $toName, $otp, $purpose);
 }

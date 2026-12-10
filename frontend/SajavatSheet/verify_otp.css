@@ -371,6 +371,123 @@ body {
     color: #666;
 }
 
+/* Password Reset Inputs (reused by reset_password.php) */
+.otp-field-wrap {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.otp-text-input {
+    width: 100%;
+    padding: 12px 40px 12px 14px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: #222;
+    background: #fafafa;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.otp-text-input:focus {
+    background: #ffffff;
+    border-color: #00BFA6;
+    box-shadow: 0 0 0 3px rgba(0, 191, 166, 0.14);
+}
+
+/* Hide browser-native password reveal icon (e.g., Edge) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+.otp-eye-btn {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #888;
+    font-size: 0.95rem;
+}
+
+.otp-eye-btn:hover {
+    color: #444;
+}
+
+/* Live Password Condition Checkboxes (Custom Minimal MajamaMeet Theme) */
+.pwd-rules {
+    list-style: none;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 6px 0 20px;
+    padding: 0;
+}
+
+.pwd-rule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #d1d5db;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #374151;
+    transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+.pwd-rule input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    pointer-events: none;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
+}
+
+.pwd-rule input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    left: 4.5px;
+    top: 2px;
+    width: 4px;
+    height: 7.5px;
+    border: solid #ffffff;
+    border-width: 0 1.8px 1.8px 0;
+    transform: rotate(45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+}
+
+.pwd-rule.met {
+    background: #e6fffa;
+    border-color: rgba(0, 191, 166, 0.55);
+    color: #065f46;
+    font-weight: 700;
+}
+
+.pwd-rule.met input[type="checkbox"] {
+    background: #00BFA6;
+    border-color: #00BFA6;
+    transform: scale(1.05);
+}
+
+.pwd-rule.met input[type="checkbox"]::after {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+}
+
 @media (max-width: 440px) {
     .otp-card {
         padding: 30px 18px 26px;

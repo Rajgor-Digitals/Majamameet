@@ -99,7 +99,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=0.7">
     <link rel="icon" href="../frontend/MajamaMeet_logo_design.png" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=5">
 </head>
 
 <body>
@@ -125,13 +125,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
 
             <div class="inputbox">
-                <input type="password" id="password" name="password" placeholder="Create password (8+ chars, A-Z, 0-9, symbol)" required>
+                <input type="password" id="password" name="password" placeholder="Create password" required>
                 <i class="fa-regular fa-eye" id="togglePassword"></i>
             </div>
 
             <div class="inputbox">
-                <input type="password" name="confirm_password" placeholder="Confirm password" required>
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm password" required>
+                <i class="fa-regular fa-eye" id="toggleConfirmPassword"></i>
             </div>
+
+            <ul class="pwd-rules" aria-label="Password requirements">
+                <li class="pwd-rule" id="rule-length"><input type="checkbox" tabindex="-1"> <span>8+ characters</span></li>
+                <li class="pwd-rule" id="rule-upper"><input type="checkbox" tabindex="-1"> <span>1 uppercase (A-Z)</span></li>
+                <li class="pwd-rule" id="rule-number"><input type="checkbox" tabindex="-1"> <span>1 number (0-9)</span></li>
+                <li class="pwd-rule" id="rule-symbol"><input type="checkbox" tabindex="-1"> <span>1 special character</span></li>
+            </ul>
 
             <div class="btw">
                 <button type="submit">Send Verification Code</button>
@@ -145,13 +153,41 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <script>
         const togglePassword = document.querySelector("#togglePassword");
+        const toggleConfirmPassword = document.querySelector("#toggleConfirmPassword");
         const password = document.querySelector("#password");
+        const confirmPassword = document.querySelector("#confirm_password");
+
         togglePassword.addEventListener("click", function () {
             const type = password.getAttribute("type") === "password" ? "text" : "password";
             password.setAttribute("type", type);
             this.classList.toggle('fa-eye');
             this.classList.toggle('fa-eye-slash');
         });
+
+        toggleConfirmPassword.addEventListener("click", function () {
+            const type = confirmPassword.getAttribute("type") === "password" ? "text" : "password";
+            confirmPassword.setAttribute("type", type);
+            this.classList.toggle('fa-eye');
+            this.classList.toggle('fa-eye-slash');
+        });
+
+        function checkPasswordRules() {
+            const pwd = password.value;
+            const rules = {
+                length: pwd.length >= 8,
+                upper: /[A-Z]/.test(pwd),
+                number: /[0-9]/.test(pwd),
+                symbol: /[^A-Za-z0-9]/.test(pwd)
+            };
+            Object.keys(rules).forEach((key) => {
+                const li = document.getElementById('rule-' + key);
+                const cb = li.querySelector('input[type="checkbox"]');
+                li.classList.toggle('met', rules[key]);
+                cb.checked = rules[key];
+            });
+        }
+
+        password.addEventListener("input", checkPasswordRules);
     </script>
 </body>
 

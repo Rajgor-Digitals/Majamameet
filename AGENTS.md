@@ -1,8 +1,13 @@
 ---
-description: Always include practical test strategies after every update and never commit/push without explicit user approval in MajamaMeet.
+description: Always include practical test strategies after every update, target InfinityFree free hosting compatibility, and never commit/push without explicit user approval in MajamaMeet.
 ---
 
 # MajamaMeet Project Rules
+
+## Target Hosting: InfinityFree Free Plan
+This website will be hosted on **InfinityFree's free hosting plan** (Apache + PHP + MySQL). Always suggest and implement solutions that work cleanly within InfinityFree's limits:
+- **Use:** Procedural/standard PHP (`mysqli`, `curl` over HTTPS port `443`, `openssl`, `sessions`), MySQL/MariaDB, `.htaccess`, and zero-dependency frontend/PHP code (no Composer CLI required on server).
+- **Avoid:** Node.js, Python, WebSockets, background workers/cron daemons, `exec()`/`shell_exec()`, PHP `mail()` or outbound SMTP (`25`/`465`/`587` — use Brevo HTTPS API on `443` instead), PostgreSQL/remote DBs, and oversized file uploads (keep uploads under 3–5 MB).
 
 ## Never Commit Without Explicit Approval
 You **MUST NEVER** run `git commit` or `git push` unless the user explicitly asks or approves committing/pushing the changes.
