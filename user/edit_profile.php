@@ -45,6 +45,8 @@ if (isset($_POST['update'])) {
     } else if (!empty($new_password)) {
         if ($new_password !== $confirm_password) {
             $error = "New passwords do not match!";
+        } else if (hash_equals($old_password, $new_password)) {
+            $error = "New password cannot be the same as your current password!";
         } else if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/', $new_password)) {
             $error = "New password must meet the strong guidelines!";
         } else {

@@ -125,22 +125,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
+        $curStmt = mysqli_prepare($conn, "SELECT Name, password FROM Users WHERE email = ?");
+        mysqli_stmt_bind_param($curStmt, "s", $email);
+        mysqli_stmt_execute($curStmt);
+        $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($curStmt));
+
+        $existingPassword = $userRow['password'] ?? '';
+        if ($existingPassword !== '') {
+            $pwInfo = password_get_info($existingPassword);
+            $sameAsOld = !empty($pwInfo['algo'])
+                ? password_verify($password, $existingPassword)
+                : hash_equals($existingPassword, $password);
+
+            if ($sameAsOld) {
+                echo json_encode(['success' => false, 'message' => 'New password cannot be the same as your current password.']);
+                exit();
+            }
+        }
+
         $hashed = password_hash($password, PASSWORD_DEFAULT);
         $up = mysqli_prepare($conn, "UPDATE Users SET password = ?, is_verified = 1 WHERE email = ?");
         mysqli_stmt_bind_param($up, "ss", $hashed, $email);
 
         if (mysqli_stmt_execute($up)) {
-            $nameStmt = mysqli_prepare($conn, "SELECT Name FROM Users WHERE email = ?");
-            mysqli_stmt_bind_param($nameStmt, "s", $email);
-            mysqli_stmt_execute($nameStmt);
-            $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($nameStmt));
-
             unset(
                 $_SESSION['reset_email'],
                 $_SESSION['reset_otp_hash'],
                 $_SESSION['reset_otp_expires'],
                 $_SESSION['reset_otp_last_sent'],
-                $_SESSION['reset_verified']
+                $_SESSION['reset_verified'],
+                $_SESSION['must_set_password']
             );
             session_regenerate_id(true);
             $_SESSION['email'] = $email;
