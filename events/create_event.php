@@ -1,7 +1,7 @@
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css">
-
 <?php
-include '../includes/header.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -9,20 +9,21 @@ if (!isset($_SESSION['email'])) {
     exit();
 }
 
-$success = "";
-$error = "";
+$created_code = $_SESSION['create_event_code'] ?? "";
+$error = $_SESSION['create_event_error'] ?? "";
+$old = $_SESSION['create_event_old'] ?? [];
+unset($_SESSION['create_event_code'], $_SESSION['create_event_error'], $_SESSION['create_event_old']);
 
-// Event Creation Logic
-if (isset($_POST['create_event'])) {
-    $event_name = mysqli_real_escape_string($conn, $_POST['event_name']);
-    $event_date = mysqli_real_escape_string($conn, $_POST['event_date']);
-    $event_time = mysqli_real_escape_string($conn, $_POST['event_time']);
-    $location = mysqli_real_escape_string($conn, $_POST['location']);
-    $description = mysqli_real_escape_string($conn, $_POST['description']);
-    $total_tickets = intval($_POST['total_tickets']);
-    // ✅ Handle is_private
+// Event Creation Logic (POST-Redirect-GET prevents duplicate inserts on refresh)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
+    $event_name = trim($_POST['event_name'] ?? '');
+    $event_date = trim($_POST['event_date'] ?? '');
+    $event_time = trim($_POST['event_time'] ?? '');
+    $location = trim($_POST['location'] ?? '');
+    $description = trim($_POST['description'] ?? '');
+    $total_tickets = intval($_POST['total_tickets'] ?? 0);
     $is_private = isset($_POST['is_private']) ? 1 : 0;
-    $approval_required = $is_private; // Logic: Private events require approval
+    $approval_required = $is_private;
 
     $host_email = $_SESSION['email'];
 
@@ -31,7 +32,6 @@ if (isset($_POST['create_event'])) {
     $selected_datetime = strtotime("$event_date $event_time");
     $current_time = time();
 
-    // Validate date/time and tickets
     if ($selected_datetime < $current_time) {
         $error = "Event date/time cannot be in the past.";
     } elseif ($event_date > $three_years_later) {
@@ -39,7 +39,6 @@ if (isset($_POST['create_event'])) {
     } elseif ($total_tickets < 1) {
         $error = "Total tickets must be at least 1.";
     } else {
-
         // Handle file upload
         $image_path = null;
         if (isset($_FILES['event_image']) && $_FILES['event_image']['error'] == 0) {
@@ -54,6 +53,8 @@ if (isset($_POST['create_event'])) {
                 $error = "❌ Only JPG, JPEG, PNG files are allowed.";
             } elseif ($file_size > 3 * 1024 * 1024) {
                 $error = "❌ File size must not exceed 3 MB.";
+            } elseif (@getimagesize($file_tmp) === false) {
+                $error = "❌ Uploaded file is not a valid image.";
             } else {
                 if (!is_dir("../uploads")) {
                     mkdir("../uploads", 0777, true);
@@ -68,10 +69,8 @@ if (isset($_POST['create_event'])) {
         }
 
         if (empty($error)) {
-            // Generate event code
             $event_code = strtoupper(substr(str_shuffle("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 12));
 
-            // Insert into DB including event_image, is_private, approval_required
             $sql = "INSERT INTO events (event_name, event_date, event_time, location, description, host_email, event_code, total_tickets, remaining_tickets, event_image, is_private, approval_required)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = mysqli_prepare($conn, $sql);
@@ -93,122 +92,534 @@ if (isset($_POST['create_event'])) {
             );
 
             if (mysqli_stmt_execute($stmt)) {
-                $success = "🎉 Event created successfully!<br>Your Event Code is: <b>$event_code</b>. You can find it in the <i>Created Event</i> section.";
+                $_SESSION['create_event_code'] = $event_code;
+                header("Location: create_event.php");
+                exit();
             } else {
                 $error = "❌ Failed to create event. Please try again.";
             }
         }
     }
+
+    if (!empty($error)) {
+        $_SESSION['create_event_error'] = $error;
+        $_SESSION['create_event_old'] = [
+            'event_name' => $event_name,
+            'event_date' => $event_date,
+            'event_time' => $event_time,
+            'location' => $location,
+            'description' => $description,
+            'total_tickets' => $_POST['total_tickets'] ?? '',
+            'is_private' => $is_private,
+        ];
+        header("Location: create_event.php");
+        exit();
+    }
 }
+
+$today = date('Y-m-d');
+$max_date = date('Y-m-d', strtotime('+3 years'));
+include '../includes/header.php';
 ?>
 
-<?php if (!empty($success)): ?>
-    <div id="toast" class="toast"><?php echo strip_tags($success); ?></div>
-    <script>
-        document.getElementById("toast").classList.add("show");
-        setTimeout(function () { document.getElementById("toast").classList.remove("show"); }, 7500);
-    </script>
-<?php endif; ?>
-
 <head>
-    <title> MajamaMeet | Create Event </title>
+    <title>MajamaMeet | Create Event</title>
 </head>
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=8">
 
-<div class="form-container">
-    <form class="create-form" method="POST" enctype="multipart/form-data">
-        <h2>Create New Event</h2>
+<div class="create-page-wrap">
+    <div class="create-inner">
+        <!-- Header + 4-Step Progress -->
+        <div class="ce-header">
+            <h1>Create Your Event</h1>
+            <p>Bring people together with MajamaMeet.</p>
 
-        <?php if (!empty($error))
-            echo "<div class='error'>$error</div>"; ?>
-
-        <input type="text" name="event_name" placeholder="Enter Event Name" required>
-
-        <input type="file" name="event_image" id="event_image" accept="image/*">
-        <div class="date-hint">* Upload an event picture (Max 3MB, JPG/PNG).</div>
-
-        <!-- Image preview -->
-        <img id="imagePreview" src="" alt="Event Image Preview"
-            style="display:none; max-width:200px; margin-top:10px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
-
-        <?php
-        $today = date('Y-m-d');
-        $max_date = date('Y-m-d', strtotime('+3 years'));
-        ?>
-        <input type="date" name="event_date" id="event_date" required min="<?php echo $today; ?>"
-            max="<?php echo $max_date; ?>">
-        <div class="date-hint">* Select a date between today and <?php echo date('d M Y', strtotime('+3 years')); ?>.
+            <div class="ce-stepper" aria-label="Event creation progress">
+                <div class="ce-step active" id="step-1">
+                    <div class="ce-step-circle">1</div>
+                    <span class="ce-step-label">Event Basics</span>
+                </div>
+                <div class="ce-step-line" id="line-1"></div>
+                <div class="ce-step" id="step-2">
+                    <div class="ce-step-circle">2</div>
+                    <span class="ce-step-label">Location</span>
+                </div>
+                <div class="ce-step-line" id="line-2"></div>
+                <div class="ce-step" id="step-3">
+                    <div class="ce-step-circle">3</div>
+                    <span class="ce-step-label">Registration</span>
+                </div>
+                <div class="ce-step-line" id="line-3"></div>
+                <div class="ce-step" id="step-4">
+                    <div class="ce-step-circle">4</div>
+                    <span class="ce-step-label">Cover &amp; Launch</span>
+                </div>
+            </div>
         </div>
 
-        <input type="time" name="event_time" id="event_time" required disabled>
-        <div class="date-hint">* Select appropriate time according to 24-hour format.</div>
+        <?php if (!empty($created_code)): ?>
+            <div class="ce-success-banner" id="successBanner" role="status">
+                <div class="ce-success-icon">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div class="ce-success-content">
+                    <h4>Event Created Successfully! 🎉</h4>
+                    <p>
+                        Your Event Code is
+                        <span class="ce-code-chip" id="createdEventCode"><?php echo htmlspecialchars($created_code); ?></span>
+                        <button type="button" class="ce-copy-btn" id="copyCodeBtn">
+                            <i class="fas fa-copy"></i> Copy Code
+                        </button>
+                        <button type="button" class="ce-copy-btn" id="copyInviteBtn"
+                            data-link="<?php echo htmlspecialchars($base_url . '/events/event_search.php?code=' . urlencode($created_code)); ?>">
+                            <i class="fas fa-link"></i> Copy Invite Link
+                        </button>
+                        &mdash; manage it anytime in <a href="my_events.php">Created Events</a>.
+                    </p>
+                </div>
+                <button type="button" class="ce-banner-close" onclick="document.getElementById('successBanner').remove();" aria-label="Dismiss notification">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        <?php endif; ?>
 
-        <input type="text" name="location" placeholder="Location" required>
-        <textarea name="description" placeholder="Event Description" rows="4" required></textarea>
+        <?php if (!empty($error)): ?>
+            <div class="ce-alert error"><?php echo htmlspecialchars($error); ?></div>
+        <?php endif; ?>
 
-        <input type="number" name="total_tickets" placeholder="Total Tickets" required min="1">
+        <form method="POST" enctype="multipart/form-data" id="createEventForm">
+            <div class="ce-grid">
+                <!-- Left Column: Form Cards -->
+                <div class="ce-form-col">
+                    <!-- 1. Event Details -->
+                    <div class="ce-card">
+                        <div class="ce-card-head">
+                            <i class="fas fa-calendar-alt"></i>
+                            <h3>Event Details</h3>
+                        </div>
 
-        <div style="margin: 15px 0; display: flex; align-items: center; gap: 10px;">
-            <input type="checkbox" name="is_private" id="is_private" value="1" style="width: auto; margin: 0;">
-            <label for="is_private" style="cursor: pointer; font-size: 1rem; color: var(--text-color);">🔒 Make this
-                event Private (Approval Required)</label>
-        </div>
+                        <div class="ce-field">
+                            <label class="ce-label" for="event_name">
+                                <span>Event Title <span class="req">*</span></span>
+                            </label>
+                            <input type="text" id="event_name" name="event_name" class="ce-input"
+                                   placeholder="e.g., Tech Connect 2027" maxlength="100"
+                                   value="<?php echo htmlspecialchars($old['event_name'] ?? ''); ?>" required>
+                        </div>
 
-        <button type="submit" name="create_event">Create Event</button>
-    </form>
+                        <div class="ce-field">
+                            <label class="ce-label" for="description">
+                                <span>Short Description <span class="req">*</span></span>
+                                <span class="ce-char-count" id="descCount">0/300</span>
+                            </label>
+                            <textarea id="description" name="description" class="ce-textarea" rows="3" maxlength="300"
+                                      placeholder="Tell attendees what your event is about..." required><?php echo htmlspecialchars($old['description'] ?? ''); ?></textarea>
+                        </div>
 
-    <a href="../user/dashboard.php" class="back-btn">&larr; Back to Dashboard</a>
+                        <div class="ce-row-2">
+                            <div class="ce-field">
+                                <label class="ce-label" for="event_date">
+                                    <span>Event Date <span class="req">*</span></span>
+                                </label>
+                                <input type="date" name="event_date" id="event_date" class="ce-input"
+                                       value="<?php echo htmlspecialchars($old['event_date'] ?? ''); ?>"
+                                       required min="<?php echo $today; ?>" max="<?php echo $max_date; ?>">
+                                <div class="ce-hint">Up to <?php echo date('d M Y', strtotime('+3 years')); ?></div>
+                            </div>
 
+                            <div class="ce-field">
+                                <label class="ce-label" for="event_time">
+                                    <span>Start Time <span class="req">*</span></span>
+                                </label>
+                                <input type="time" name="event_time" id="event_time" class="ce-input"
+                                       value="<?php echo htmlspecialchars($old['event_time'] ?? ''); ?>"
+                                       required <?php echo empty($old['event_date']) ? 'disabled' : ''; ?>>
+                                <div class="ce-hint">Select a date first (24-hour format)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Location -->
+                    <div class="ce-card">
+                        <div class="ce-card-head">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Location</h3>
+                        </div>
+
+                        <div class="ce-mode-grid">
+                            <div class="ce-mode-option selected" id="modePhysical" role="button" tabindex="0">
+                                <span class="ce-mode-check"><i class="fas fa-check"></i></span>
+                                <i class="fas fa-map-pin mode-icon"></i>
+                                <strong>Physical Venue</strong>
+                                <span>Add venue and location</span>
+                            </div>
+                            <div class="ce-mode-option online" id="modeOnline" role="button" tabindex="0">
+                                <span class="ce-mode-check"><i class="fas fa-check"></i></span>
+                                <i class="fas fa-video mode-icon"></i>
+                                <strong>Online Event</strong>
+                                <span>Add meeting link</span>
+                            </div>
+                        </div>
+
+                        <div class="ce-field">
+                            <label class="ce-label" for="location" id="locationLabel">
+                                <span>Venue Address / Location <span class="req">*</span></span>
+                            </label>
+                            <input type="text" id="location" name="location" class="ce-input"
+                                   placeholder="e.g., MajamaMeet Convention Center"
+                                   value="<?php echo htmlspecialchars($old['location'] ?? ''); ?>" required>
+                        </div>
+                    </div>
+
+                    <!-- 3. Registration & Tickets -->
+                    <div class="ce-card">
+                        <div class="ce-card-head">
+                            <i class="fas fa-ticket-alt"></i>
+                            <h3>Registration &amp; Tickets</h3>
+                        </div>
+
+                        <div class="ce-field">
+                            <label class="ce-label" for="total_tickets">
+                                <span>Ticket Capacity <span class="req">*</span></span>
+                            </label>
+                            <input type="number" id="total_tickets" name="total_tickets" class="ce-input"
+                                   placeholder="e.g., 100"
+                                   value="<?php echo htmlspecialchars($old['total_tickets'] ?? ''); ?>" required min="1">
+                        </div>
+
+                        <label class="ce-toggle-row <?php echo !empty($old['is_private']) ? 'is-on' : ''; ?>" for="is_private" id="privateToggleRow">
+                            <div class="ce-toggle-left">
+                                <div class="ce-toggle-icon">
+                                    <i class="fas fa-lock"></i>
+                                </div>
+                                <div class="ce-toggle-text">
+                                    <strong>Make this event Private <span class="ce-private-pill" id="privateStatusPill">Approval Required</span></strong>
+                                    <span>Guests request to join and wait for your approval before receiving a ticket</span>
+                                </div>
+                            </div>
+                            <span class="ce-switch">
+                                <input type="checkbox" name="is_private" id="is_private" value="1"
+                                       <?php echo !empty($old['is_private']) ? 'checked' : ''; ?>>
+                                <span class="ce-switch-slider"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- 4. Event Cover -->
+                    <div class="ce-card">
+                        <div class="ce-card-head">
+                            <i class="fas fa-image"></i>
+                            <h3>Event Cover</h3>
+                        </div>
+
+                        <div class="ce-cover-single">
+                            <label for="event_image" class="ce-dropzone" id="coverDropzone">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <strong id="dropzoneTitle">Upload event cover</strong>
+                                <span id="dropzoneSub">Recommended: 16:9 JPG or PNG &bull; Max 3MB</span>
+                            </label>
+                            <input type="file" name="event_image" id="event_image" accept="image/*" style="display:none;">
+                            <button type="button" class="ce-remove-file-btn" id="removeImageBtn" style="display:none;">
+                                <i class="fas fa-times"></i> Remove cover image
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Action Bar -->
+                    <div class="ce-action-bar">
+                        <a href="../user/dashboard.php" class="ce-back-pill">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                        <button type="submit" name="create_event" class="ce-submit-btn">
+                            <span>Create Event</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Live Preview & Pro Tip -->
+                <div class="ce-preview-col">
+                    <div class="ce-card">
+                        <div class="ce-card-head">
+                            <i class="fas fa-eye"></i>
+                            <h3>Live Preview</h3>
+                        </div>
+
+                        <div class="ce-preview-cover" id="liveCoverBox">
+                            <span class="ce-cover-placeholder"><i class="fas fa-image" style="margin-right:6px;"></i>No banner</span>
+                            <img id="liveCoverImg" src="" alt="Live Event Cover">
+                        </div>
+
+                        <h4 class="ce-preview-title" id="liveTitle">Your Event Title</h4>
+
+                        <ul class="ce-preview-meta">
+                            <li>
+                                <i class="fas fa-calendar-day"></i>
+                                <span id="liveDateTime">Select date &amp; time</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-map-marker-alt" id="liveLocIcon"></i>
+                                <span id="liveLocation">Event venue or link</span>
+                            </li>
+                        </ul>
+
+                        <p class="ce-preview-desc" id="liveDesc">
+                            Your event description will appear here as you type.
+                        </p>
+
+                        <div class="ce-preview-tags">
+                            <span class="ce-tag teal">Free Entry</span>
+                            <span class="ce-tag" id="livePrivacyTag">Public Event</span>
+                            <span class="ce-tag teal" id="liveTicketsTag">0 Tickets</span>
+                        </div>
+
+                        <div class="ce-preview-cta">
+                            Register Now <i class="fas fa-arrow-right" style="margin-left:5px;"></i>
+                        </div>
+                    </div>
+
+                    <div class="ce-tip-card">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Pro Tip</strong>
+                            <p>Add a compelling 16:9 event cover and a clear description to attract more participants!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 
 <?php include '../includes/footer.php'; ?>
 
 <script>
-    // Restrict past dates
-    document.getElementById('event_date').setAttribute('min', new Date().toISOString().split('T')[0]);
-
+(function () {
+    const titleInput = document.getElementById('event_name');
+    const descInput = document.getElementById('description');
+    const descCount = document.getElementById('descCount');
     const dateInput = document.getElementById('event_date');
     const timeInput = document.getElementById('event_time');
+    const locationInput = document.getElementById('location');
+    const locationLabel = document.getElementById('locationLabel');
+    const ticketsInput = document.getElementById('total_tickets');
+    const privateInput = document.getElementById('is_private');
+    const imageInput = document.getElementById('event_image');
+
+    const modePhysical = document.getElementById('modePhysical');
+    const modeOnline = document.getElementById('modeOnline');
+
+    const dropzoneTitle = document.getElementById('dropzoneTitle');
+    const dropzoneSub = document.getElementById('dropzoneSub');
+    const removeImageBtn = document.getElementById('removeImageBtn');
+    const liveCoverBox = document.getElementById('liveCoverBox');
+    const liveCoverImg = document.getElementById('liveCoverImg');
+
+    const liveTitle = document.getElementById('liveTitle');
+    const liveDateTime = document.getElementById('liveDateTime');
+    const liveLocation = document.getElementById('liveLocation');
+    const liveLocIcon = document.getElementById('liveLocIcon');
+    const liveDesc = document.getElementById('liveDesc');
+    const livePrivacyTag = document.getElementById('livePrivacyTag');
+    const liveTicketsTag = document.getElementById('liveTicketsTag');
+
+    // Restrict past dates
+    dateInput.setAttribute('min', new Date().toISOString().split('T')[0]);
 
     dateInput.addEventListener('change', function () {
         timeInput.disabled = false;
-
-        let selectedDate = new Date(this.value);
-        let today = new Date();
+        const selectedDate = new Date(this.value);
+        const today = new Date();
 
         if (selectedDate.toDateString() === today.toDateString()) {
-            let currentHours = today.getHours();
-            let currentMinutes = today.getMinutes();
-            let minTime = currentHours.toString().padStart(2, '0') + ":" + currentMinutes.toString().padStart(2, '0');
-            timeInput.setAttribute('min', minTime);
+            const h = today.getHours().toString().padStart(2, '0');
+            const m = today.getMinutes().toString().padStart(2, '0');
+            timeInput.setAttribute('min', `${h}:${m}`);
         } else {
             timeInput.removeAttribute('min');
         }
+        updatePreview();
     });
 
-    document.getElementById('event_image').addEventListener('change', function (event) {
-        const file = event.target.files[0];
-        const preview = document.getElementById('imagePreview');
-
-        if (file) {
-            // Validate size (max 3MB)
-            if (file.size > 3 * 1024 * 1024) {
-                alert("❌ File size must not exceed 3 MB.");
-                event.target.value = ""; // clear the file input
-                preview.style.display = "none";
-                return;
-            }
-
-            // Show preview
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                preview.src = e.target.result;
-                preview.style.display = "block";
-            }
-            reader.readAsDataURL(file);
+    function setLocationMode(isOnline) {
+        modePhysical.classList.toggle('selected', !isOnline);
+        modeOnline.classList.toggle('selected', isOnline);
+        if (isOnline) {
+            locationLabel.innerHTML = '<span>Meeting Link <span class="req">*</span></span>';
+            locationInput.placeholder = 'e.g., https://meet.google.com/abc-defg-hij';
+            liveLocIcon.className = 'fas fa-video';
         } else {
-            preview.src = "";
-            preview.style.display = "none";
+            locationLabel.innerHTML = '<span>Venue Address / Location <span class="req">*</span></span>';
+            locationInput.placeholder = 'e.g., MajamaMeet Convention Center';
+            liveLocIcon.className = 'fas fa-map-marker-alt';
+        }
+    }
+
+    modePhysical.addEventListener('click', () => setLocationMode(false));
+    modeOnline.addEventListener('click', () => setLocationMode(true));
+
+    function formatDateTime(dateStr, timeStr) {
+        if (!dateStr && !timeStr) return 'Select date & time';
+        let parts = [];
+        if (dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            parts.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+        }
+        if (timeStr) {
+            const [hh, mm] = timeStr.split(':');
+            const hNum = parseInt(hh, 10);
+            const ampm = hNum >= 12 ? 'PM' : 'AM';
+            const h12 = hNum % 12 || 12;
+            parts.push(`${h12}:${mm} ${ampm}`);
+        }
+        return parts.join(' • ');
+    }
+
+    function updateStepper() {
+        const s1 = titleInput.value.trim() && descInput.value.trim() && dateInput.value && timeInput.value;
+        const s2 = locationInput.value.trim();
+        const s3 = parseInt(ticketsInput.value, 10) > 0;
+        const s4 = imageInput.files.length > 0;
+
+        const states = [s1, s2, s3, s4];
+        let firstIncomplete = states.findIndex(v => !v);
+        if (firstIncomplete === -1) firstIncomplete = 3;
+
+        for (let i = 0; i < 4; i++) {
+            const el = document.getElementById('step-' + (i + 1));
+            el.classList.remove('active', 'done');
+            if (states[i]) el.classList.add('done');
+            else if (i === firstIncomplete) el.classList.add('active');
+
+            if (i < 3) {
+                document.getElementById('line-' + (i + 1)).classList.toggle('done', Boolean(states[i]));
+            }
+        }
+    }
+
+    function updatePreview() {
+        liveTitle.textContent = titleInput.value.trim() || 'Your Event Title';
+        liveDesc.textContent = descInput.value.trim() || 'Your event description will appear here as you type.';
+        descCount.textContent = `${descInput.value.length}/300`;
+        liveDateTime.textContent = formatDateTime(dateInput.value, timeInput.value);
+        liveLocation.textContent = locationInput.value.trim() || 'Event venue or link';
+
+        const qty = parseInt(ticketsInput.value, 10);
+        liveTicketsTag.textContent = qty > 0 ? `${qty} Tickets` : '0 Tickets';
+        livePrivacyTag.textContent = privateInput.checked ? '🔒 Private • Approval' : 'Public Event';
+        const privateToggleRow = document.getElementById('privateToggleRow');
+        if (privateToggleRow) {
+            privateToggleRow.classList.toggle('is-on', privateInput.checked);
+        }
+
+        updateStepper();
+    }
+
+    [titleInput, descInput, timeInput, locationInput, ticketsInput].forEach(el => {
+        el.addEventListener('input', updatePreview);
+        el.addEventListener('change', updatePreview);
+    });
+    privateInput.addEventListener('change', updatePreview);
+
+    const coverDropzone = document.getElementById('coverDropzone');
+
+    function handleSelectedFile(file) {
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            alert("❌ Only JPG, JPEG, PNG files are allowed.");
+            imageInput.value = "";
+            return;
+        }
+
+        if (file.size > 3 * 1024 * 1024) {
+            alert("❌ File size must not exceed 3 MB.");
+            imageInput.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            liveCoverImg.src = e.target.result;
+            liveCoverBox.classList.add('has-img');
+            dropzoneTitle.textContent = file.name;
+            dropzoneSub.textContent = 'Cover selected — shown in Live Preview (click or drop to change)';
+            removeImageBtn.style.display = 'inline-flex';
+            updateStepper();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener('change', function (event) {
+        handleSelectedFile(event.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+        coverDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            coverDropzone.classList.add('drag-over');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+        coverDropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            coverDropzone.classList.remove('drag-over');
+        });
+    });
+
+    coverDropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+            const dt = new DataTransfer();
+            dt.items.add(files[0]);
+            imageInput.files = dt.files;
+            handleSelectedFile(files[0]);
         }
     });
 
+    removeImageBtn.addEventListener('click', function () {
+        imageInput.value = '';
+        liveCoverImg.src = '';
+        liveCoverBox.classList.remove('has-img');
+        dropzoneTitle.textContent = 'Upload event cover';
+        dropzoneSub.textContent = 'Recommended: 16:9 JPG or PNG • Max 3MB';
+        removeImageBtn.style.display = 'none';
+        updateStepper();
+    });
+
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    if (copyCodeBtn) {
+        copyCodeBtn.addEventListener('click', function () {
+            const code = document.getElementById('createdEventCode').textContent.trim();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(code).then(() => {
+                    copyCodeBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    setTimeout(() => {
+                        copyCodeBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Code';
+                    }, 2000);
+                });
+            }
+        });
+    }
+
+    const copyInviteBtn = document.getElementById('copyInviteBtn');
+    if (copyInviteBtn) {
+        copyInviteBtn.addEventListener('click', function () {
+            const link = copyInviteBtn.getAttribute('data-link');
+            if (navigator.clipboard && link) {
+                navigator.clipboard.writeText(link).then(() => {
+                    copyInviteBtn.innerHTML = '<i class="fas fa-check"></i> Link Copied!';
+                    setTimeout(() => {
+                        copyInviteBtn.innerHTML = '<i class="fas fa-link"></i> Copy Invite Link';
+                    }, 2000);
+                });
+            }
+        });
+    }
+
+    updatePreview();
+})();
 </script>

@@ -19,12 +19,12 @@ $participants = [];
 $host_name = "";
 $error = "";
 $remaining_tickets = null;
+$event_code = "";
+$host_email = $_SESSION['email'];
 
 if (isset($_POST['search'])) {
-    $host_email = $_SESSION['email'];
     $event_code = mysqli_real_escape_string($conn, $_POST['event_code']);
 } elseif (isset($_GET['event_code'])) {
-    $host_email = $_SESSION['email'];
     $event_code = mysqli_real_escape_string($conn, $_GET['event_code']);
 }
 

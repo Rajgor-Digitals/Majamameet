@@ -1,0 +1,35 @@
+<?php
+require '../DataBaseConn/db.php';
+session_start();
+
+if (!isset($_SESSION['email'])) {
+    header("Location: ../auth/login.php");
+    exit();
+}
+
+$user_email = $_SESSION['email'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
+    $event_code = trim($_POST['event_code']);
+    $redirect_to = ($_POST['redirect'] ?? '') === 'joined'
+        ? '../events/joined_events.php'
+        : '../events/event_search.php?code=' . urlencode($event_code);
+
+    $stmt = mysqli_prepare(
+        $conn,
+        "DELETE FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending'"
+    );
+    mysqli_stmt_bind_param($stmt, "ss", $event_code, $user_email);
+    mysqli_stmt_execute($stmt);
+
+    if (mysqli_stmt_affected_rows($stmt) > 0) {
+        echo "<script>alert('✅ Join request canceled.'); window.location.href = '{$redirect_to}';</script>";
+    } else {
+        echo "<script>alert('⚠️ No pending request found to cancel.'); window.location.href = '{$redirect_to}';</script>";
+    }
+    exit();
+}
+
+header("Location: ../events/event_search.php");
+exit();
+?>
