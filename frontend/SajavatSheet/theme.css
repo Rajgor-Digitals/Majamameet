@@ -43,6 +43,10 @@ h1, h2, h3, h4, .brand-text {
     letter-spacing: -0.02em;
 }
 
+.mm-footer {
+    display: none !important;
+}
+
 body.dark-mode .mm-footer {
     background: #101D17 !important;
     color: #A7C4B5 !important;

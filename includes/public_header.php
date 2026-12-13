@@ -36,7 +36,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
         .navbar {
             background: #FFFFFF;
             border-bottom: 1px solid #D9EBD3;
-            padding: 14px 28px;
+            padding: 18px 28px;
+            min-height: 68px;
             display: flex;
             align-items: center;
             position: relative;
@@ -48,8 +49,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
             background: #F3F4F6;
             border: 1px solid #D9EBD3;
             border-radius: 10px;
-            width: 38px;
-            height: 38px;
+            width: 42px;
+            height: 42px;
             font-size: 18px;
             color: #1B1B1B;
             cursor: pointer;
@@ -70,11 +71,18 @@ $current_page = basename($_SERVER['PHP_SELF']);
             height: 36px;
         }
 
+        .brand-wordmark-link {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
         .brand-text {
             font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            font-size: 1.45rem;
-            color: #1B1B1B;
+            font-size: 1.5rem;
+            color: #00875A;
             font-weight: 800;
+            letter-spacing: -0.03em;
         }
 
         .user-icon {
@@ -193,7 +201,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
         }
 
         body.dark-mode .brand-text {
-            color: #F3F4F6;
+            color: #B8FF9E;
         }
 
         body.dark-mode .sidebar {
@@ -265,10 +273,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
     <div class="navbar">
         <button id="toggleBtn" aria-label="Toggle Sidebar"><i class="fas fa-bars"></i></button>
         <div class="center-content">
-            <a href="<?= $base ?>user/dashboard.php">
-                <img src="<?= $base ?>frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo">
+            <a href="<?= $base ?>user/dashboard.php" class="brand-wordmark-link">
+                <span class="brand-text">MajamaMeet</span>
             </a>
-            <span class="brand-text">MajamaMeet</span>
         </div>
         <div class="user-icon">
             <a href="<?= $base ?>BackendFiles/logout.php" style="color: #DC2626;"><i class="fa-solid fa-right-from-bracket"></i>
