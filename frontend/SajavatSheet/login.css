@@ -115,9 +115,9 @@ button,
 
 button:hover,
 .btn:hover {
-    background-color: #0B462B;
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px rgba(11, 70, 43, 0.22);
+    background-color: #FFFFFF;
+    color: #181A18;
+    box-shadow: inset 0 0 0 1.5px #181A18, 0 8px 18px rgba(24, 26, 24, 0.1);
 }
 
 p {
@@ -320,8 +320,9 @@ body.auth-body {
 }
 
 .auth-top-link:hover {
-    background: #0B462B;
-    color: #FFFFFF;
+    background: #FFFFFF;
+    color: #181A18;
+    box-shadow: inset 0 0 0 1.5px #181A18;
 }
 
 .auth-card {
@@ -495,8 +496,9 @@ body.auth-body {
 }
 
 .auth-submit-btn:hover:not(:disabled) {
-    background: #0B462B;
-    box-shadow: 0 10px 22px rgba(11, 70, 43, 0.2);
+    background: #FFFFFF;
+    color: #181A18;
+    box-shadow: inset 0 0 0 1.5px #181A18, 0 8px 18px rgba(24, 26, 24, 0.1);
 }
 
 .auth-submit-btn:disabled {
@@ -550,7 +552,9 @@ body.auth-body {
 }
 
 .google-btn-wrapper:hover .google-visual-btn {
-    background: #0B462B;
+    background: #FFFFFF;
+    color: #181A18;
+    box-shadow: inset 0 0 0 1.5px #181A18;
 }
 
 .google-gsi-overlay {
@@ -635,8 +639,9 @@ body.auth-body {
     }
 
     .auth-top-link:hover {
-        background: #0B462B;
-        color: #FFFFFF;
+        background: #FFFFFF;
+        color: #181A18;
+        box-shadow: inset 0 0 0 1.5px #181A18;
     }
 
     .auth-wordmark {
@@ -744,4 +749,81 @@ body.auth-body {
         font-size: 0.8rem;
         color: #4A554A;
     }
+}
+
+/* Animated Login Success View */
+.login-form-view.hidden {
+    display: none;
+}
+
+.login-success-view {
+    display: none;
+    text-align: center;
+    padding: 32px 10px;
+}
+
+.login-success-view.active {
+    display: block;
+    animation: loginSuccessIn 0.38s ease forwards;
+}
+
+@keyframes loginSuccessIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.lc-wrapper {
+    margin: 0 auto 20px;
+}
+
+.login-checkmark {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    display: block;
+    stroke-width: 3;
+    stroke: #FFFFFF;
+    stroke-miterlimit: 10;
+    margin: 0 auto;
+    box-shadow: inset 0px 0px 0px #0B462B;
+    animation: lcFill 0.4s ease-in-out 0.35s forwards;
+}
+
+.lc-circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    stroke-width: 3;
+    stroke-miterlimit: 10;
+    stroke: #0B462B;
+    fill: none;
+    animation: lcStroke 0.55s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.lc-check {
+    transform-origin: 50% 50%;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: lcStroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.72s forwards;
+}
+
+@keyframes lcStroke {
+    100% { stroke-dashoffset: 0; }
+}
+
+@keyframes lcFill {
+    100% { box-shadow: inset 0px 0px 0px 42px #0B462B; }
+}
+
+.login-success-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #181A18;
+    margin: 0 0 6px;
+}
+
+.login-success-sub {
+    font-size: 0.95rem;
+    color: #4A554A;
+    margin: 0;
 }

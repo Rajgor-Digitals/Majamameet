@@ -9,6 +9,8 @@ if (isset($_SESSION['email'])) {
 }
 
 $error = '';
+$loginSuccess = false;
+$redirectTarget = '../user/dashboard.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $email = trim($_POST["email"] ?? '');
@@ -56,8 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
             $_SESSION['email'] = $email;
             $_SESSION['name'] = $row['Name'];
-            header("Location: ../user/dashboard.php");
-            exit();
+            $loginSuccess = true;
         }
     }
 
@@ -77,7 +78,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=2">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=18">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=20">
     <!-- Google Sign-In -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -94,12 +95,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
 
             <div class="auth-card <?php echo !empty($error) ? 'shake' : ''; ?>" id="wrapper">
-                <div class="auth-head">
-                    <h1>Log in to <span>MajamaMeet</span></h1>
-                    <p>Access your hosted events, attendee approvals, and digital QR passes.</p>
-                </div>
+                <div class="login-form-view <?php echo $loginSuccess ? 'hidden' : ''; ?>" id="loginFormView">
+                    <div class="auth-head">
+                        <h1>Log in to <span>MajamaMeet</span></h1>
+                        <p>Access your hosted events, attendee approvals, and digital QR passes.</p>
+                    </div>
 
-                <form method="POST" id="loginForm">
+                    <form method="POST" id="loginForm">
                     <?php if (!empty($error)): ?>
                         <div class="error-message"><i class="fa-solid fa-circle-exclamation"></i> <?php echo htmlspecialchars($error); ?></div>
                     <?php endif; ?>
@@ -158,6 +160,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         Don't have an account? <a href="register.php" class="acc">Sign up free</a>
                     </p>
                 </form>
+                </div>
+
+                <!-- Animated Success & Redirect View -->
+                <div class="login-success-view <?php echo $loginSuccess ? 'active' : ''; ?>" id="loginSuccessView">
+                    <div class="lc-wrapper">
+                        <svg class="login-checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                            <circle class="lc-circle" cx="26" cy="26" r="25" fill="none" />
+                            <path class="lc-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+                        </svg>
+                    </div>
+                    <h2 class="login-success-title">Login Successful!</h2>
+                    <p class="login-success-sub">Redirecting to your dashboard...</p>
+                </div>
             </div>
         </div>
 
@@ -201,7 +216,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 .then(res => res.json())
                 .then(result => {
                     if (result.success) {
-                        window.location.href = result.redirect || "../user/dashboard.php";
+                        showLoginSuccessAndRedirect(result.redirect || "../user/dashboard.php");
                     } else {
                         showGoogleError("Google Sign-In failed: " + result.message);
                     }
@@ -237,27 +252,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         window.addEventListener("load", initGoogleSignIn);
 
+        function showLoginSuccessAndRedirect(targetUrl) {
+            const formView = document.getElementById("loginFormView");
+            const successView = document.getElementById("loginSuccessView");
+            if (formView) formView.classList.add("hidden");
+            if (successView) successView.classList.add("active");
+            setTimeout(function () {
+                window.location.href = targetUrl;
+            }, 1350);
+        }
+
+        <?php if ($loginSuccess): ?>
+        setTimeout(function () {
+            window.location.href = <?php echo json_encode($redirectTarget); ?>;
+        }, 1350);
+        <?php endif; ?>
+
         // Show/Hide Password Script
         const togglePassword = document.querySelector("#togglePassword");
         const password = document.querySelector("#password");
 
-        togglePassword.addEventListener("click", function () {
-            const type = password.getAttribute("type") === "password" ? "text" : "password";
-            password.setAttribute("type", type);
-            const icon = this.querySelector("i");
-            if (icon) {
-                icon.classList.toggle('fa-eye');
-                icon.classList.toggle('fa-eye-slash');
-            }
-        });
-
-        // Subtle loading state on submit
-        const loginForm = document.getElementById("loginForm");
-        const loginSubmitBtn = document.getElementById("loginSubmitBtn");
-        if (loginForm && loginSubmitBtn) {
-            loginForm.addEventListener("submit", function () {
-                loginSubmitBtn.disabled = true;
-                loginSubmitBtn.textContent = "Logging in...";
+        if (togglePassword && password) {
+            togglePassword.addEventListener("click", function () {
+                const type = password.getAttribute("type") === "password" ? "text" : "password";
+                password.setAttribute("type", type);
+                const icon = this.querySelector("i");
+                if (icon) {
+                    icon.classList.toggle('fa-eye');
+                    icon.classList.toggle('fa-eye-slash');
+                }
             });
         }
     </script>
