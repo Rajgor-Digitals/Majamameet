@@ -17,6 +17,7 @@ body {
   color: #181A18;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Floating Rounded White Navbar over #B8FF9E Mint Background (Brevo-matched) */
@@ -197,6 +198,7 @@ header {
 }
 
 .nav-links a.nav-login {
+  display: none;
   font-weight: 500;
 }
 
@@ -277,6 +279,7 @@ header {
 .mobile-drawer > a {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;
@@ -284,6 +287,12 @@ header {
   font-size: 0.96rem;
   font-weight: 600;
   color: #181A18;
+}
+
+.mobile-drawer > a i {
+  width: 18px;
+  text-align: center;
+  color: #0B462B;
 }
 
 .mobile-drawer > a:hover {
@@ -324,7 +333,7 @@ header {
 /* Full-Bleed Brevo Lime-Mint Hero */
 .hero {
   background: #B8FF9E;
-  padding: 44px 16px 0;
+  padding: 28px 14px 0;
   overflow: hidden;
   border-bottom: 1px solid #9AE680;
 }
@@ -334,30 +343,30 @@ header {
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 36px;
+  gap: 28px;
   align-items: end;
 }
 
 .hero-copy {
-  padding-bottom: 8px;
-  text-align: left;
+  padding-bottom: 4px;
+  text-align: center;
 }
 
 .hero-copy h1 {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-size: clamp(2rem, 6.2vw, 3.45rem);
+  font-size: clamp(1.95rem, 6.2vw, 3.45rem);
   font-weight: 800;
   color: #181A18;
   letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-bottom: 18px;
+  line-height: 1.12;
+  margin-bottom: 14px;
 }
 
 .hero-copy p {
-  font-size: 1rem;
+  font-size: 0.98rem;
   color: #1F3523;
   max-width: 540px;
-  margin-bottom: 26px;
+  margin: 0 auto 24px;
   line-height: 1.55;
 }
 
@@ -365,7 +374,8 @@ header {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 320px;
+  max-width: 340px;
+  margin: 0 auto;
 }
 
 .cta-button {
@@ -471,7 +481,7 @@ header {
 }
 
 .mockup-dots {
-  display: flex;
+  display: none;
   gap: 6px;
 }
 
@@ -484,17 +494,20 @@ header {
 
 .mockup-mobile-tabs {
   display: flex;
+  width: 100%;
   gap: 6px;
 }
 
 .m-tab-btn {
+  flex: 1;
+  min-height: 40px;
   border: 1px solid #D9EBD3;
   background: #FFFFFF;
   color: #4A554A;
   font-family: 'Inter', sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 6px 10px;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
@@ -763,6 +776,40 @@ header {
   padding: 4px 0;
 }
 
+.m-mobile-approve {
+  margin-top: 12px;
+  background: #FFFFFF;
+  border: 1px solid #D9EBD3;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.m-approve-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #181A18;
+  min-width: 0;
+}
+
+.m-approve-info i {
+  color: #0B462B;
+  flex-shrink: 0;
+}
+
+.m-mobile-approve .float-tag-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
 .float-tag,
 .float-tag-btn {
   background: #FEF3C7;
@@ -1011,15 +1058,15 @@ header {
 .usecase-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: 8px 14px;
   background: #FFFFFF;
   border: 1px solid #C6F0B8;
   border-radius: 999px;
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: #0B462B;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(11, 70, 43, 0.05);
@@ -1119,10 +1166,10 @@ header {
 }
 
 .cta-band .hero-actions {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: none;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 340px;
+  margin: 0 auto;
 }
 
 .hero-note {
@@ -1144,8 +1191,21 @@ header {
     font-size: 1.3rem;
   }
 
+  .nav-links a.nav-login {
+    display: inline-flex;
+  }
+
+  .mockup-dots {
+    display: flex;
+  }
+
   .mockup-mobile-tabs {
-    display: none;
+    width: auto;
+  }
+
+  .usecase-pill {
+    padding: 10px 18px;
+    font-size: 0.9rem;
   }
 
   .usecase-spotlight {
@@ -1162,9 +1222,24 @@ header {
     padding: 56px 28px 0;
   }
 
-  .hero-actions {
+  .hero-copy {
+    text-align: left;
+  }
+
+  .hero-copy p {
+    margin: 0 0 26px;
+  }
+
+  .hero-actions,
+  .cta-band .hero-actions {
     flex-direction: row;
+    flex-wrap: wrap;
     max-width: none;
+    margin: 0;
+  }
+
+  .cta-band .hero-actions {
+    justify-content: center;
   }
 
   .cta-outline-mobile {
@@ -1208,7 +1283,9 @@ header {
   }
 
   .mobile-menu-btn,
-  .mobile-drawer {
+  .mobile-drawer,
+  .mockup-mobile-tabs,
+  .m-mobile-approve {
     display: none !important;
   }
 

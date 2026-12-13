@@ -17,7 +17,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
   <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="frontend/SajavatSheet/theme.css?v=2">
-  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=12">
+  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=14">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Google Site Verification -->
@@ -118,11 +118,12 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
     <!-- Mobile Drawer -->
     <div class="mobile-drawer" id="mobileDrawer">
-      <a href="#features">Features</a>
-      <a href="#usecases">Use Cases</a>
-      <a href="events/event_search.php">Join Event</a>
-      <a href="pages/FAQ.php">FAQ</a>
-      <a href="pages/contact.php">Contact</a>
+      <a href="#features"><i class="fa-solid fa-sparkles"></i> Features</a>
+      <a href="#usecases"><i class="fa-solid fa-layer-group"></i> Use Cases</a>
+      <a href="events/create_event.php"><i class="fa-solid fa-calendar-plus"></i> Create Event</a>
+      <a href="events/event_search.php"><i class="fa-solid fa-magnifying-glass"></i> Join Event</a>
+      <a href="pages/FAQ.php"><i class="fa-solid fa-circle-question"></i> FAQ</a>
+      <a href="pages/contact.php"><i class="fa-solid fa-envelope"></i> Contact Us</a>
       <div class="mobile-drawer-actions">
         <a href="auth/login.php" class="drawer-outline">Log in</a>
         <a href="auth/register.php" class="drawer-cta">Sign up free</a>
@@ -201,6 +202,14 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                       </div>
                     </div>
                   </div>
+                  <!-- Mobile/Tablet Interactive Approval Demo Bar -->
+                  <div class="m-mobile-approve">
+                    <div class="m-approve-info">
+                      <i class="fa-solid fa-user-check"></i>
+                      <span>Aarav Patel &bull; Join Request</span>
+                    </div>
+                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
+                  </div>
                 </div>
 
                 <!-- Panel 2: Quick Create Preview -->
@@ -211,6 +220,14 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                     <div class="m-demo-field"><span>Title</span><strong>Campus Hackathon 2027</strong></div>
                     <div class="m-demo-field"><span>Privacy</span><strong>Private &bull; Host Approval</strong></div>
                     <div class="m-demo-field"><span>Invite Code</span><strong class="m-code">HC-2027-MJ</strong></div>
+                  </div>
+                  <!-- Mobile/Tablet Interactive Approval Demo Bar -->
+                  <div class="m-mobile-approve">
+                    <div class="m-approve-info">
+                      <i class="fa-solid fa-user-check"></i>
+                      <span>Aarav Patel &bull; Join Request</span>
+                    </div>
+                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
                   </div>
                 </div>
 
@@ -224,6 +241,14 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                       <div class="m-event-meta">Attendee: Aarav Patel</div>
                       <span class="m-pill-green"><i class="fa-solid fa-circle-check"></i> Entry Verified</span>
                     </div>
+                  </div>
+                  <!-- Mobile/Tablet Interactive Approval Demo Bar -->
+                  <div class="m-mobile-approve">
+                    <div class="m-approve-info">
+                      <i class="fa-solid fa-user-check"></i>
+                      <span>Aarav Patel &bull; Join Request</span>
+                    </div>
+                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
                   </div>
                 </div>
               </div>
@@ -388,16 +413,35 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
       });
     });
 
-    // Interactive Floating Approval Toggle
+    // Interactive Floating Approval Toggle (synced across desktop & mobile)
     const demoApproveBtn = document.getElementById('demoApproveBtn');
+    const demoApproveBtnMobile = document.getElementById('demoApproveBtnMobile');
     const demoTicketCount = document.getElementById('demoTicketCount');
-    if (demoApproveBtn && demoTicketCount) {
-      demoApproveBtn.addEventListener('click', () => {
-        const isApproved = demoApproveBtn.classList.toggle('approved');
-        demoApproveBtn.textContent = isApproved ? 'Approved' : 'Pending';
-        demoTicketCount.textContent = isApproved ? '248' : '247';
+    let isDemoApproved = true;
+    const syncDemoApproval = () => {
+      isDemoApproved = !isDemoApproved;
+      [demoApproveBtn, demoApproveBtnMobile].forEach(btn => {
+        if (!btn) return;
+        btn.classList.toggle('approved', isDemoApproved);
+        btn.textContent = isDemoApproved ? 'Approved' : 'Pending';
       });
-    }
+      if (demoTicketCount) {
+        demoTicketCount.textContent = isDemoApproved ? '248' : '247';
+      }
+    };
+    if (demoApproveBtn) demoApproveBtn.addEventListener('click', syncDemoApproval);
+    if (demoApproveBtnMobile) demoApproveBtnMobile.addEventListener('click', syncDemoApproval);
+
+    // Close mobile drawer when tapping outside header
+    document.addEventListener('click', (e) => {
+      if (mobileDrawer && mobileDrawer.classList.contains('open') && !e.target.closest('header')) {
+        mobileDrawer.classList.remove('open');
+        if (mobileMenuBtn) {
+          mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          mobileMenuBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+        }
+      }
+    });
 
     // Interactive Use-Case Switcher
     const usecaseData = {
