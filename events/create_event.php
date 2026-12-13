@@ -125,7 +125,7 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Create Event</title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=10">
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=12">
 
 <div class="create-page-wrap">
     <div class="create-inner">
@@ -158,28 +158,46 @@ include '../includes/header.php';
         </div>
 
         <?php if (!empty($created_code)): ?>
-            <div class="ce-success-banner" id="successBanner" role="status">
-                <div class="ce-success-icon">
-                    <i class="fas fa-check"></i>
-                </div>
-                <div class="ce-success-content">
-                    <h4>Event Created Successfully! 🎉</h4>
-                    <p>
-                        Your Event Code is
-                        <span class="ce-code-chip" id="createdEventCode"><?php echo htmlspecialchars($created_code); ?></span>
-                        <button type="button" class="ce-copy-btn" id="copyCodeBtn">
-                            <i class="fas fa-copy"></i> Copy Code
+            <!-- Celebratory Creation Modal Animation -->
+            <div class="ce-celebrate-overlay" id="ceCelebrateModal" role="dialog" aria-modal="true" aria-labelledby="ceCelebrateTitle">
+                <div class="ce-celebrate-card">
+                    <div class="ce-cel-icon-wrap">
+                        <div class="ce-cel-halo"></div>
+                        <span class="ce-spark s1"></span>
+                        <span class="ce-spark s2"></span>
+                        <span class="ce-spark s3"></span>
+                        <span class="ce-spark s4"></span>
+                        <span class="ce-spark s5"></span>
+                        <span class="ce-spark s6"></span>
+                        <svg class="ce-cel-check" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                            <circle class="ce-cel-circle" cx="26" cy="26" r="25" fill="none" />
+                            <path class="ce-cel-path" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+                        </svg>
+                    </div>
+                    <h3 id="ceCelebrateTitle">Event Created!</h3>
+                    <p class="ce-cel-sub">Your event is live and ready to share with attendees.</p>
+                    <div class="ce-cel-code-box">
+                        <span class="ce-cel-code-label">Event Code</span>
+                        <strong class="ce-cel-code-val"><?php echo htmlspecialchars($created_code); ?></strong>
+                    </div>
+                    <?php $celInviteUrl = $base_url . '/events/event_search.php?code=' . urlencode($created_code); ?>
+                    <div class="ce-cel-link-box">
+                        <span class="ce-cel-link-text" title="<?php echo htmlspecialchars($celInviteUrl); ?>">
+                            <?php echo htmlspecialchars($celInviteUrl); ?>
+                        </span>
+                        <button type="button" class="ce-cel-copy-chip" data-cel-copy="<?php echo htmlspecialchars($celInviteUrl); ?>">
+                            <i class="fas fa-link"></i> Copy Link
                         </button>
-                        <button type="button" class="ce-copy-btn" id="copyInviteBtn"
-                            data-link="<?php echo htmlspecialchars($base_url . '/events/event_search.php?code=' . urlencode($created_code)); ?>">
-                            <i class="fas fa-link"></i> Copy Invite Link
+                    </div>
+                    <div class="ce-cel-actions">
+                        <a href="my_events.php" class="ce-cel-primary">
+                            <i class="fas fa-list"></i> Manage in Created Events
+                        </a>
+                        <button type="button" class="ce-cel-secondary" id="ceCloseCelebrateBtn">
+                            Done
                         </button>
-                        &mdash; manage it anytime in <a href="my_events.php">Created Events</a>.
-                    </p>
+                    </div>
                 </div>
-                <button type="button" class="ce-banner-close" onclick="document.getElementById('successBanner').remove();" aria-label="Dismiss notification">
-                    <i class="fas fa-times"></i>
-                </button>
             </div>
         <?php endif; ?>
 
@@ -579,33 +597,30 @@ include '../includes/header.php';
         updateStepper();
     });
 
-    const copyCodeBtn = document.getElementById('copyCodeBtn');
-    if (copyCodeBtn) {
-        copyCodeBtn.addEventListener('click', function () {
-            const code = document.getElementById('createdEventCode').textContent.trim();
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(code).then(() => {
-                    copyCodeBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-                    setTimeout(() => {
-                        copyCodeBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Code';
-                    }, 2000);
-                });
-            }
-        });
+    const celebrateModal = document.getElementById('ceCelebrateModal');
+    const closeCelebrateBtn = document.getElementById('ceCloseCelebrateBtn');
+    function dismissCelebrateModal() {
+        if (!celebrateModal) return;
+        celebrateModal.classList.add('closing');
+        setTimeout(() => { celebrateModal.remove(); }, 220);
     }
-
-    const copyInviteBtn = document.getElementById('copyInviteBtn');
-    if (copyInviteBtn) {
-        copyInviteBtn.addEventListener('click', function () {
-            const link = copyInviteBtn.getAttribute('data-link');
-            if (navigator.clipboard && link) {
-                navigator.clipboard.writeText(link).then(() => {
-                    copyInviteBtn.innerHTML = '<i class="fas fa-check"></i> Link Copied!';
-                    setTimeout(() => {
-                        copyInviteBtn.innerHTML = '<i class="fas fa-link"></i> Copy Invite Link';
-                    }, 2000);
+    if (closeCelebrateBtn) {
+        closeCelebrateBtn.addEventListener('click', dismissCelebrateModal);
+    }
+    if (celebrateModal) {
+        celebrateModal.addEventListener('click', function (e) {
+            if (e.target === celebrateModal) dismissCelebrateModal();
+        });
+        celebrateModal.querySelectorAll('[data-cel-copy]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const textToCopy = btn.getAttribute('data-cel-copy');
+                if (!textToCopy || !navigator.clipboard) return;
+                const origHtml = btn.innerHTML;
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    setTimeout(() => { btn.innerHTML = origHtml; }, 1600);
                 });
-            }
+            });
         });
     }
 

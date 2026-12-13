@@ -26,7 +26,8 @@ body {
     min-height: 68px;
     display: flex;
     align-items: center;
-    position: relative;
+    position: sticky;
+    top: 0;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     z-index: 20;
 }
@@ -155,7 +156,11 @@ input:checked+.slider:before {
     background-color: #FFFFFF;
     border-right: 1px solid #D9EBD3;
     padding: 22px 14px 16px;
-    min-height: calc(100vh - 68px);
+    position: sticky;
+    top: 68px;
+    height: calc(100vh - 68px);
+    align-self: flex-start;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

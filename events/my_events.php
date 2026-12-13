@@ -1,10 +1,5 @@
 <?php
 include '../includes/header.php';
-?>
-<head>
-    <title>MajamaMeet | Created Events</title>
-</head>
-<?php
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -13,232 +8,279 @@ if (!isset($_SESSION['email'])) {
 }
 
 $host_email = $_SESSION['email'];
+$flashSuccess = '';
+$flashError = '';
 
-// Fetch Events
-$sql = "SELECT * FROM events WHERE host_email = ?";
+// Handle safe host-owned event deletion
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
+    $delete_id = (int) $_POST['delete_event_id'];
+
+    $checkSql = "SELECT event_code, event_name FROM events WHERE event_id = ? AND host_email = ?";
+    $checkStmt = mysqli_prepare($conn, $checkSql);
+    mysqli_stmt_bind_param($checkStmt, "is", $delete_id, $host_email);
+    mysqli_stmt_execute($checkStmt);
+    $checkRes = mysqli_stmt_get_result($checkStmt);
+
+    if ($delRow = mysqli_fetch_assoc($checkRes)) {
+        $delCode = $delRow['event_code'];
+
+        $delPartStmt = mysqli_prepare($conn, "DELETE FROM event_participants WHERE event_code = ?");
+        mysqli_stmt_bind_param($delPartStmt, "s", $delCode);
+        mysqli_stmt_execute($delPartStmt);
+
+        $delEvStmt = mysqli_prepare($conn, "DELETE FROM events WHERE event_id = ? AND host_email = ?");
+        mysqli_stmt_bind_param($delEvStmt, "is", $delete_id, $host_email);
+        if (mysqli_stmt_execute($delEvStmt)) {
+            $flashSuccess = 'Deleted "' . $delRow['event_name'] . '" successfully.';
+        } else {
+            $flashError = 'Could not delete the event. Please try again.';
+        }
+    } else {
+        $flashError = 'Event not found or you do not have permission to delete it.';
+    }
+}
+
+// Fetch host's created events with live approved & pending counts
+$sql = "SELECT e.*,
+        COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_count,
+        COALESCE(SUM(CASE WHEN ep.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count
+        FROM events e
+        LEFT JOIN event_participants ep ON ep.event_code = e.event_code
+        WHERE e.host_email = ?
+        GROUP BY e.event_id
+        ORDER BY e.event_date DESC, e.event_time DESC";
 $stmt = mysqli_prepare($conn, $sql);
 mysqli_stmt_bind_param($stmt, "s", $host_email);
 mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
+
+$events = [];
+$upcomingCount = 0;
+$totalPending = 0;
+$nowTs = time();
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $eventTs = strtotime($row['event_date'] . ' ' . $row['event_time']);
+    $row['_is_upcoming'] = ($eventTs !== false && $eventTs >= $nowTs);
+    if ($row['_is_upcoming']) {
+        $upcomingCount++;
+    }
+    $totalPending += (int) $row['pending_count'];
+    $events[] = $row;
+}
+
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$baseDir = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/\\');
+$joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?code=';
 ?>
+<head>
+    <title>MajamaMeet | Created Events</title>
+    <link rel="stylesheet" href="../frontend/SajavatSheet/my_events.css?v=1">
+</head>
 
-<style>
-.main-content {
-    flex: 1;
-    padding: 40px;
-    overflow-x: auto;
-}
-h2 {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-size: 2.5rem;
-    color: #0B462B;
-    text-align: center;
-    margin-bottom: 30px;
-}
-.table-container {
-    background: var(--card-bg, #fff);
-    padding: 30px;
-    border-radius: 20px;
-    box-shadow: 0px 8px 30px rgba(0,0,0,0.1);
-    overflow-x: auto;
-}
-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 1rem;
-    border-radius: 12px;
-    overflow: hidden;
-}
-th, td {
-    padding: 14px;
-    text-align: center;
-    border-bottom: 1px solid #ddd;
-}
-th {
-    background: linear-gradient(to right, #ff9a9e, #fad0c4);
-    color: #333;
-    font-size: 1.1rem;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-tr:hover {
-    background-color: #ffecec;
-}
-.btn-edit{
-    padding: 10px 20px;
-    border: none;
-    border-radius: 8px;
-    font-size: 1rem;
-    cursor: pointer;
-    margin: 5px;
-    width: 90px;
-}
-.btn-edit {
-    background-color: #0B462B;
-    color: white;
-}
-.btn-edit:hover {
-    background-color: #083621;
-}
-.no-events {
-    text-align: center;
-    font-size: 1.2rem;
-    margin-top: 40px;
-    color: var(--text-color, #555);
-}
-@keyframes fadeIn {
-    from {opacity: 0; transform: translateY(20px);}
-    to {opacity: 1; transform: translateY(0);}
-}
-
-/* ✅ Responsive Design for Mobile */
-@media screen and (max-width: 768px) {
-    .main-content {
-        padding: 20px 10px;
-    }
-
-    h2 {
-        font-size: 1.8rem;
-    }
-
-    .table-container {
-        padding: 15px;
-    }
-
-    table, thead, tbody, th, td, tr {
-        display: block;
-    }
-
-    thead {
-        display: none;
-    }
-
-    tr {
-        margin-bottom: 20px;
-        background: #fff0f0;
-        padding: 15px;
-        border-radius: 10px;
-        box-shadow: 0 0 8px rgba(0,0,0,0.05);
-    }
-
-    td {
-        text-align: left;
-        padding: 8px 10px;
-        font-size: 0.95rem;
-        border: none;
-        position: relative;
-    }
-
-    td::before {
-        content: attr(data-label);
-        font-weight: bold;
-        display: block;
-        margin-bottom: 4px;
-        color: #0B462B;
-        text-transform: uppercase;
-        font-size: 0.85rem;
-    }
-
-    .btn-edit{
-        width: 100%;
-        margin: 6px 0;
-        font-size: 0.9rem;
-    }
-}
-
-/* 🌙 DARK MODE SUPPORT */
-body.dark-mode .main-content {
-    background-color: #121212;
-    color: #f0f0f0;
-}
-
-body.dark-mode .table-container {
-    background: #14221B;
-    box-shadow: 0px 8px 30px rgba(255, 255, 255, 0.05);
-}
-
-body.dark-mode table {
-    color: #fff;
-    background-color: #14221B;
-}
-
-body.dark-mode th {
-    background: linear-gradient(to right, #0B462B, #B8FF9E);
-    color: #fff;
-}
-
-body.dark-mode td {
-    border-color: #333;
-}
-
-body.dark-mode tr:hover {
-    background-color: #2a2a2a;
-}
-
-body.dark-mode .no-events {
-    color: #ccc;
-}
-
-@media screen and (max-width: 768px) {
-    body.dark-mode tr {
-        background-color: #14221B;
-    }
-
-    body.dark-mode td {
-        background-color: #14221B;
-        color: #f0f0f0;
-    }
-
-    body.dark-mode td::before {
-        color: #0B462B;
-    }
-}
-</style>
-
-<div class="main-content">
-    <h2>📋 My Created Events</h2>
-
-    <?php if (mysqli_num_rows($result) > 0): ?>
-    <div class="table-container" style="animation: fadeIn 1s ease;">
-        <div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Event Name</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Location</th>
-                        <th>Description</th>
-                        <th>Event Code</th>
-                        <th>Tickets</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                    <tr>
-                        <td data-label="Event Name"><?php echo htmlspecialchars($row['event_name']); ?></td>
-                        <td data-label="Date"><?php echo date("d/m/Y", strtotime($row['event_date'])); ?></td>
-                        <td data-label="Time"><?php echo htmlspecialchars(date('h:i A', strtotime($row['event_time']))); ?></td>
-                        <td data-label="Location"><?php echo htmlspecialchars($row['location']); ?></td>
-                        <td data-label="Description"><?php echo htmlspecialchars($row['description']); ?></td>
-                        <td data-label="Event Code"><b><?php echo htmlspecialchars($row['event_code']); ?></b></td>
-                        <td data-label="Tickets"><b><?php echo htmlspecialchars($row['total_tickets']); ?></b></td>
-                        <td data-label="Action">
-                            <a href="../events/edit_event.php?id=<?php echo $row['event_id']; ?>">
-                                <button class="btn-edit">Edit</button>
-                            </a>
-                        </td>
-                    </tr>
-                <?php endwhile; ?>
-                </tbody>
-            </table>
+<div class="me-page">
+    <div class="me-container">
+        <div class="me-header">
+            <div class="me-title-group">
+                <h1>My Created Events</h1>
+                <p>Manage event details, share invite codes, approve attendees, and scan entry passes.</p>
+            </div>
+            <a href="../events/create_event.php" class="me-create-btn">
+                <i class="fa-solid fa-plus"></i> Create Event
+            </a>
         </div>
+
+        <?php if ($flashSuccess !== ''): ?>
+            <div class="me-alert success"><i class="fa-solid fa-circle-check"></i> <?php echo htmlspecialchars($flashSuccess); ?></div>
+        <?php endif; ?>
+        <?php if ($flashError !== ''): ?>
+            <div class="me-alert error"><i class="fa-solid fa-circle-exclamation"></i> <?php echo htmlspecialchars($flashError); ?></div>
+        <?php endif; ?>
+
+        <?php if (count($events) > 0): ?>
+            <div class="me-stats">
+                <div class="me-stat-card">
+                    <div class="me-stat-label">Total Events</div>
+                    <div class="me-stat-val"><?php echo count($events); ?></div>
+                </div>
+                <div class="me-stat-card">
+                    <div class="me-stat-label">Upcoming</div>
+                    <div class="me-stat-val accent"><?php echo $upcomingCount; ?></div>
+                </div>
+                <div class="me-stat-card">
+                    <div class="me-stat-label">Pending Requests</div>
+                    <div class="me-stat-val"><?php echo $totalPending; ?></div>
+                </div>
+            </div>
+
+            <div class="me-toolbar">
+                <div class="me-search-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="meSearchInput" class="me-search-input" placeholder="Search by event name, code, or location...">
+                </div>
+                <div class="me-filter-pills" role="tablist" aria-label="Filter events">
+                    <button type="button" class="me-pill active" data-filter="all">All</button>
+                    <button type="button" class="me-pill" data-filter="upcoming">Upcoming</button>
+                    <button type="button" class="me-pill" data-filter="past">Completed</button>
+                </div>
+            </div>
+
+            <div class="me-grid" id="meGrid">
+                <?php foreach ($events as $row):
+                    $isUpcoming = $row['_is_upcoming'];
+                    $isPrivate = ((int) ($row['is_private'] ?? 0)) === 1;
+                    $approvedCount = (int) $row['approved_count'];
+                    $pendingCount = (int) $row['pending_count'];
+                    $totalTickets = (int) $row['total_tickets'];
+                    $remainingTickets = isset($row['remaining_tickets']) ? (int) $row['remaining_tickets'] : max(0, $totalTickets - $approvedCount);
+                    $isOnline = (bool) preg_match('#^https?://#i', $row['location'] ?? '');
+                    $inviteLink = $joinBaseUrl . urlencode($row['event_code']);
+                ?>
+                <article class="me-card"
+                         data-status="<?php echo $isUpcoming ? 'upcoming' : 'past'; ?>"
+                         data-search="<?php echo htmlspecialchars(strtolower($row['event_name'] . ' ' . $row['event_code'] . ' ' . $row['location'])); ?>">
+                    <div class="me-cover">
+                        <?php if (!empty($row['event_image'])): ?>
+                            <img src="../<?php echo htmlspecialchars($row['event_image']); ?>" alt="<?php echo htmlspecialchars($row['event_name']); ?>">
+                        <?php else: ?>
+                            <div class="me-cover-empty">
+                                <i class="fa-regular fa-image"></i>
+                                <span>No Cover Banner</span>
+                            </div>
+                        <?php endif; ?>
+                        <div class="me-badges">
+                            <span class="me-badge <?php echo $isPrivate ? 'private' : 'public'; ?>">
+                                <i class="fa-solid <?php echo $isPrivate ? 'fa-lock' : 'fa-globe'; ?>"></i>
+                                <?php echo $isPrivate ? 'Private' : 'Public'; ?>
+                            </span>
+                            <span class="me-badge <?php echo $isUpcoming ? 'upcoming' : 'past'; ?>">
+                                <?php echo $isUpcoming ? 'Upcoming' : 'Completed'; ?>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="me-body">
+                        <h3 class="me-card-title"><?php echo htmlspecialchars($row['event_name']); ?></h3>
+                        <p class="me-card-desc"><?php echo htmlspecialchars($row['description']); ?></p>
+
+                        <div class="me-meta-grid">
+                            <div class="me-meta-item">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span><?php echo date("d/m/Y", strtotime($row['event_date'])); ?></span>
+                            </div>
+                            <div class="me-meta-item">
+                                <i class="fa-regular fa-clock"></i>
+                                <span><?php echo htmlspecialchars(date('h:i A', strtotime($row['event_time']))); ?></span>
+                            </div>
+                            <div class="me-meta-item full">
+                                <i class="fa-solid <?php echo $isOnline ? 'fa-video' : 'fa-location-dot'; ?>"></i>
+                                <span><?php echo htmlspecialchars($row['location']); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="me-code-box">
+                            <span class="me-code-text"><?php echo htmlspecialchars($row['event_code']); ?></span>
+                            <div class="me-copy-btns">
+                                <button type="button" class="me-mini-btn" data-copy="<?php echo htmlspecialchars($row['event_code']); ?>">
+                                    <i class="fa-regular fa-copy"></i> Code
+                                </button>
+                                <button type="button" class="me-mini-btn" data-copy="<?php echo htmlspecialchars($inviteLink); ?>">
+                                    <i class="fa-solid fa-link"></i> Link
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="me-ticket-row">
+                            <span>
+                                <i class="fa-solid fa-ticket" style="color:#0B462B;"></i>
+                                <?php echo $approvedCount; ?> / <?php echo $totalTickets; ?> Joined (<?php echo $remainingTickets; ?> left)
+                            </span>
+                            <?php if ($pendingCount > 0): ?>
+                                <span class="me-pending-pill">
+                                    <i class="fa-solid fa-hourglass-half"></i> <?php echo $pendingCount; ?> Pending
+                                </span>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="me-actions">
+                            <a href="../events/view_participants.php?event_code=<?php echo urlencode($row['event_code']); ?>" class="me-btn me-btn-primary">
+                                <i class="fa-solid fa-users"></i> Participants
+                            </a>
+                            <a href="../events/edit_event.php?id=<?php echo (int) $row['event_id']; ?>" class="me-btn me-btn-secondary">
+                                <i class="fa-regular fa-pen-to-square"></i> Edit
+                            </a>
+                            <a href="../tickets/host_ticket_scanner.php" class="me-btn me-btn-outline">
+                                <i class="fa-solid fa-qrcode"></i> Scan Entry
+                            </a>
+                            <form method="POST" class="me-delete-form" onsubmit="return confirm('Delete this event and all participant records?');">
+                                <input type="hidden" name="delete_event_id" value="<?php echo (int) $row['event_id']; ?>">
+                                <button type="submit" class="me-btn me-btn-danger">
+                                    <i class="fa-regular fa-trash-can"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="me-empty">
+                <div class="me-empty-icon"><i class="fa-regular fa-calendar-plus"></i></div>
+                <h3>No created events yet</h3>
+                <p>Create your first event to share an invite code, manage attendees, and issue QR tickets.</p>
+                <a href="../events/create_event.php" class="me-create-btn">
+                    <i class="fa-solid fa-plus"></i> Create Your First Event
+                </a>
+            </div>
+        <?php endif; ?>
     </div>
-    <?php else: ?>
-        <div class="no-events">😔 You have not created any events yet!</div>
-    <?php endif; ?>
 </div>
 
-<?php include'../includes/footer.php'?>
+<script>
+(function () {
+    const searchInput = document.getElementById('meSearchInput');
+    const filterPills = document.querySelectorAll('.me-pill[data-filter]');
+    const cards = Array.from(document.querySelectorAll('.me-card'));
+    let activeFilter = 'all';
+
+    function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        cards.forEach(card => {
+            const status = card.getAttribute('data-status');
+            const hay = card.getAttribute('data-search') || '';
+            const matchesFilter = activeFilter === 'all' || status === activeFilter;
+            const matchesSearch = !q || hay.indexOf(q) !== -1;
+            card.style.display = (matchesFilter && matchesSearch) ? '' : 'none';
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+    }
+
+    filterPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            activeFilter = pill.getAttribute('data-filter');
+            filterPills.forEach(p => p.classList.toggle('active', p === pill));
+            applyFilters();
+        });
+    });
+
+    document.querySelectorAll('.me-mini-btn[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-copy');
+            if (!val) return;
+            const origHtml = btn.innerHTML;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(val).then(() => {
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+                    setTimeout(() => { btn.innerHTML = origHtml; }, 1400);
+                });
+            }
+        });
+    });
+})();
+</script>
+
+<?php include '../includes/footer.php'; ?>
