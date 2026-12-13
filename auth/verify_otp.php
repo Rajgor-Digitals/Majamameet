@@ -146,16 +146,20 @@ $initialNotice = (isset($_GET['notice']) && $_GET['notice'] === 'unverified')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="../frontend/MajamaMeet_logo_design.png" type="image/x-icon">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=1">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/verify_otp.css?v=11">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=2">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/verify_otp.css?v=13">
 </head>
 
 <body>
     <div class="otp-card" id="otpCard">
         <!-- Minimal Form View -->
         <div class="otp-form-view" id="formView">
-            <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" class="otp-logo">
-            <h1 class="otp-title">Verify Email</h1>
+            <a href="../index.php" class="otp-wordmark">MajamaMeet</a>
+            <div class="otp-icon-badge" aria-hidden="true">
+                <i class="fa-solid fa-envelope-open-text"></i>
+            </div>
+            <h1 class="otp-title">Verify your email</h1>
             <p class="otp-subtitle">
                 Enter the 6-digit code sent to<br>
                 <strong><?php echo htmlspecialchars($email); ?></strong>
@@ -197,13 +201,15 @@ $initialNotice = (isset($_GET['notice']) && $_GET['notice'] === 'unverified')
         <!-- Animated Success View -->
         <div class="otp-success-view" id="successView">
             <div class="checkmark-wrapper">
+                <div class="checkmark-halo"></div>
                 <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
                     <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none" />
                     <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
                 </svg>
             </div>
             <h2 class="success-title">Email Verified!</h2>
-            <p class="success-subtitle">Redirecting to dashboard...</p>
+            <p class="success-subtitle">Redirecting to your dashboard...</p>
+            <div class="otp-progress" aria-hidden="true"><span></span></div>
         </div>
     </div>
 

@@ -5,14 +5,15 @@
 }
 
 body {
-    background: radial-gradient(circle at 50% 0%, #B8FF9E 0%, #EDFFE5 48%, #F6FFF2 100%);
+    background: linear-gradient(180deg, #EDFFE5 0%, #F6FFF2 48%, #FFFFFF 100%);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #181A18;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 16px;
+    padding: 20px 16px;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .otp-card {
@@ -20,9 +21,9 @@ body {
     max-width: 440px;
     background: #FFFFFF;
     border: 1px solid #D9EBD3;
-    border-radius: 20px;
-    padding: 36px 32px 32px;
-    box-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
+    border-radius: 24px;
+    padding: 34px 28px 30px;
+    box-shadow: 0 20px 50px rgba(11, 70, 43, 0.08);
     text-align: center;
     animation: fadeIn 0.35s ease-out;
 }
@@ -42,6 +43,31 @@ body {
     40%, 80% { transform: translateX(7px); }
 }
 
+.otp-wordmark {
+    display: inline-block;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #00875A;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    margin-bottom: 18px;
+}
+
+.otp-icon-badge {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+    background: #EDFFE5;
+    border: 1px solid #C6F0B8;
+    color: #0B462B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+}
+
 .otp-logo {
     width: 56px;
     height: auto;
@@ -51,11 +77,11 @@ body {
 
 .otp-title {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-size: 1.65rem;
+    font-size: 1.7rem;
     font-weight: 800;
-    color: #1B1B1B;
-    letter-spacing: -0.02em;
-    margin-bottom: 6px;
+    color: #181A18;
+    letter-spacing: -0.025em;
+    margin-bottom: 8px;
 }
 
 .otp-subtitle {
@@ -109,19 +135,20 @@ body {
     height: 54px;
     border: 1.5px solid #D1D5DB;
     border-radius: 12px;
-    background: #FFFFFF;
+    background: #F9FFF7;
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: 1.35rem;
     font-weight: 700;
     text-align: center;
-    color: #1B1B1B;
+    color: #181A18;
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .otp-digit:focus {
+    background: #FFFFFF;
     border-color: #0B462B;
-    box-shadow: 0 0 0 3px rgba(11, 70, 43, 0.14);
+    box-shadow: 0 0 0 4px rgba(11, 70, 43, 0.12);
 }
 
 .otp-digit.filled {
@@ -131,6 +158,7 @@ body {
 
 .otp-verify-btn {
     width: 100%;
+    min-height: 48px;
     padding: 13px 20px;
     border: none;
     border-radius: 12px;
@@ -138,10 +166,10 @@ body {
     color: #FFFFFF;
     font-family: 'Inter', sans-serif;
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(24, 26, 24, 0.16);
-    transition: background-color 0.2s ease, transform 0.15s ease;
+    box-shadow: 0 6px 16px rgba(24, 26, 24, 0.14);
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -149,8 +177,9 @@ body {
 }
 
 .otp-verify-btn:hover:not(:disabled) {
-    background: #0B462B;
-    transform: translateY(-1px);
+    background: #FFFFFF;
+    color: #181A18;
+    box-shadow: inset 0 0 0 1.5px #181A18, 0 8px 18px rgba(24, 26, 24, 0.1);
 }
 
 .otp-verify-btn:disabled {
@@ -213,13 +242,15 @@ body {
 }
 
 .otp-timer {
+    margin-top: 16px;
+    font-size: 0.86rem;
     font-weight: 600;
     color: #525866;
 }
 
 .otp-back-link {
     display: inline-block;
-    margin-top: 14px;
+    margin-top: 12px;
     font-size: 0.85rem;
     font-weight: 600;
     color: #525866;
@@ -259,20 +290,45 @@ body {
 }
 
 .checkmark-wrapper {
-    margin: 0 auto 18px;
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.checkmark-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #EDFFE5;
+    border: 1px solid #B8FF9E;
+    opacity: 0;
+    animation: otpHalo 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+@keyframes otpHalo {
+    0% { opacity: 0; transform: scale(0.7); }
+    60% { opacity: 1; transform: scale(1.06); }
+    100% { opacity: 1; transform: scale(1); }
 }
 
 .checkmark {
+    position: relative;
+    z-index: 1;
     width: 72px;
     height: 72px;
     border-radius: 50%;
     display: block;
-    stroke-width: 3;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     stroke: #FFFFFF;
     stroke-miterlimit: 10;
-    margin: 0 auto;
     box-shadow: inset 0px 0px 0px #0B462B;
-    animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+    animation: fill .38s ease-out .32s forwards;
 }
 
 .checkmark-circle {
@@ -316,6 +372,31 @@ body {
 .success-subtitle {
     font-size: 0.92rem;
     color: #525866;
+    margin-bottom: 18px;
+}
+
+.otp-progress {
+    width: 180px;
+    height: 5px;
+    margin: 0 auto;
+    background: #EDFFE5;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #C6F0B8;
+}
+
+.otp-progress span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #0B462B 0%, #00875A 100%);
+    border-radius: 999px;
+    animation: otpProgressFill 1.25s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+
+@keyframes otpProgressFill {
+    from { width: 0%; }
+    to { width: 100%; }
 }
 
 .otp-field-wrap {
