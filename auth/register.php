@@ -100,57 +100,143 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link rel="icon" href="../frontend/MajamaMeet_logo_design.png" type="image/x-icon">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=1">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=6">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=2">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=22">
+    <!-- Google Sign-In -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
-<body>
-    <div class="wrappers <?php echo !empty($error) ? 'shake' : ''; ?>">
-        <h2 style="font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; color: #181A18; margin-bottom: 16px;">Join MajamaMeet!</h2>
-        <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo">
+<body class="auth-body">
+    <div class="auth-split signup-split">
+        <!-- Left (Desktop): Brevo Lime-Mint Decorative Line-Art & Trust Card -->
+        <aside class="auth-brand-side signup-art-side" aria-hidden="true">
+            <svg class="signup-line-art" viewBox="0 0 600 700" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <path d="M-10 590 H95 C120 590 130 578 130 555 V455 C130 432 142 420 165 420 H240" stroke="#181A18" stroke-width="1.3"/>
+                <path d="M360 350 H485 C510 350 520 338 520 315 V145 C520 122 532 110 555 110 H610" stroke="#181A18" stroke-width="1.3"/>
+                <!-- 4-point sparkles -->
+                <path d="M130 486 L134 497 L145 501 L134 505 L130 516 L126 505 L115 501 L126 497 Z" fill="#FFFFFF" stroke="#181A18" stroke-width="1.3"/>
+                <path d="M520 202 L525 215 L538 220 L525 225 L520 238 L515 225 L502 220 L515 215 Z" fill="#FFFFFF" stroke="#181A18" stroke-width="1.3"/>
+            </svg>
 
-        <form method="POST">
-            <h1>Sign Up</h1>
+            <div class="signup-trust-card">
+                <h3>Trusted by event organizers &amp; campuses</h3>
+                <div class="trust-pill-row">
+                    <span class="trust-badge-icon"><i class="fa-solid fa-star"></i></span>
+                    <span class="trust-score">4.8</span>
+                    <span class="trust-stars">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i>
+                    </span>
+                </div>
+                <div class="trust-pill-row">
+                    <span class="trust-badge-icon green"><i class="fa-solid fa-qrcode"></i></span>
+                    <span class="trust-score">Instant</span>
+                    <span class="trust-label-text">QR Ticketing</span>
+                </div>
+                <div class="trust-pill-row">
+                    <span class="trust-badge-icon dark"><i class="fa-solid fa-envelope-circle-check"></i></span>
+                    <span class="trust-score">100%</span>
+                    <span class="trust-label-text">Free Platform</span>
+                </div>
+            </div>
+        </aside>
 
-            <?php if (!empty($error)): ?>
-                <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
-            <?php endif; ?>
-
-            <div class="inputbox">
-                <input type="text" name="name" placeholder="Full Name"
-                    value="<?php echo htmlspecialchars($_POST['name'] ?? ''); ?>" required>
+        <!-- Right (Desktop) / Main (Mobile): Clean White Sign-Up Form -->
+        <div class="auth-form-side signup-form-side">
+            <div class="auth-brand-bar signup-mobile-bar">
+                <div class="auth-brand-inner">
+                    <a href="../index.php" class="auth-wordmark">MajamaMeet</a>
+                    <a href="login.php" class="auth-top-link">Log in</a>
+                </div>
             </div>
 
-            <div class="inputbox">
-                <input type="email" name="email" placeholder="Enter your email"
-                    value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+            <div class="auth-card signup-card <?php echo !empty($error) ? 'shake' : ''; ?>">
+                <a href="../index.php" class="signup-desktop-wordmark">MajamaMeet</a>
+                <div class="auth-head signup-head">
+                    <h1>Events made simple</h1>
+                    <p>Free to use &ndash; no credit card required.</p>
+                </div>
+
+                <?php if (!empty($error)): ?>
+                    <div class="error-message"><i class="fa-solid fa-circle-exclamation"></i> <?php echo htmlspecialchars($error); ?></div>
+                <?php endif; ?>
+                <div class="error-message" id="googleError" style="display: none;"></div>
+
+                <!-- Google Sign-Up Button at Top (Brevo-matched) -->
+                <div class="google-btn-wrapper google-outline-wrap" id="googleBtnWrapper">
+                    <div class="google-visual-btn google-outline-btn" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        <span>Sign up with Google</span>
+                    </div>
+                    <div id="googleSignInBtn" class="google-gsi-overlay"></div>
+                </div>
+
+                <div class="auth-divider"><span>OR</span></div>
+
+                <form method="POST">
+                    <div class="auth-field">
+                        <label for="name">Full name <span class="req-star">*</span></label>
+                        <div class="inputbox has-icon">
+                            <i class="fa-regular fa-user field-icon"></i>
+                            <input type="text" id="name" name="name" placeholder="Your full name"
+                                autocomplete="name"
+                                value="<?php echo htmlspecialchars($_POST['name'] ?? ''); ?>" required>
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="email">Email address <span class="req-star">*</span></label>
+                        <div class="inputbox has-icon">
+                            <i class="fa-regular fa-envelope field-icon"></i>
+                            <input type="email" id="email" name="email" placeholder="you@example.com"
+                                autocomplete="email"
+                                value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="password">Create your password <span class="req-star">*</span></label>
+                        <div class="inputbox has-icon">
+                            <i class="fa-solid fa-lock field-icon"></i>
+                            <input type="password" id="password" name="password" placeholder="Create a strong password"
+                                autocomplete="new-password" required>
+                            <button type="button" class="eye-toggle-btn" id="togglePassword" aria-label="Toggle password visibility">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="confirm_password">Confirm password <span class="req-star">*</span></label>
+                        <div class="inputbox has-icon">
+                            <i class="fa-solid fa-shield-halved field-icon"></i>
+                            <input type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter your password"
+                                autocomplete="new-password" required>
+                            <button type="button" class="eye-toggle-btn" id="toggleConfirmPassword" aria-label="Toggle confirm password visibility">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <ul class="pwd-rules" aria-label="Password requirements">
+                        <li class="pwd-rule" id="rule-length"><input type="checkbox" tabindex="-1"> <span>8+ characters</span></li>
+                        <li class="pwd-rule" id="rule-upper"><input type="checkbox" tabindex="-1"> <span>1 uppercase (A-Z)</span></li>
+                        <li class="pwd-rule" id="rule-number"><input type="checkbox" tabindex="-1"> <span>1 number (0-9)</span></li>
+                        <li class="pwd-rule" id="rule-symbol"><input type="checkbox" tabindex="-1"> <span>1 special character</span></li>
+                    </ul>
+
+                    <button type="submit" class="auth-submit-btn">Create your account</button>
+
+                    <p class="auth-switch">
+                        Already have an account? <a href="login.php" class="acc">Log in</a>
+                    </p>
+                </form>
             </div>
-
-            <div class="inputbox">
-                <input type="password" id="password" name="password" placeholder="Create password" required>
-                <i class="fa-regular fa-eye" id="togglePassword"></i>
-            </div>
-
-            <div class="inputbox">
-                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm password" required>
-                <i class="fa-regular fa-eye" id="toggleConfirmPassword"></i>
-            </div>
-
-            <ul class="pwd-rules" aria-label="Password requirements">
-                <li class="pwd-rule" id="rule-length"><input type="checkbox" tabindex="-1"> <span>8+ characters</span></li>
-                <li class="pwd-rule" id="rule-upper"><input type="checkbox" tabindex="-1"> <span>1 uppercase (A-Z)</span></li>
-                <li class="pwd-rule" id="rule-number"><input type="checkbox" tabindex="-1"> <span>1 number (0-9)</span></li>
-                <li class="pwd-rule" id="rule-symbol"><input type="checkbox" tabindex="-1"> <span>1 special character</span></li>
-            </ul>
-
-            <div class="btw">
-                <button type="submit">Send Verification Code</button>
-            </div>
-
-            <p style="margin-top: 14px;">
-                Already have an account? <a href="login.php" class="acc" style="margin-top: 0;">Login</a>
-            </p>
-        </form>
+        </div>
     </div>
 
     <script>
@@ -162,15 +248,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         togglePassword.addEventListener("click", function () {
             const type = password.getAttribute("type") === "password" ? "text" : "password";
             password.setAttribute("type", type);
-            this.classList.toggle('fa-eye');
-            this.classList.toggle('fa-eye-slash');
+            const icon = this.querySelector("i");
+            if (icon) {
+                icon.classList.toggle('fa-eye');
+                icon.classList.toggle('fa-eye-slash');
+            }
         });
 
         toggleConfirmPassword.addEventListener("click", function () {
             const type = confirmPassword.getAttribute("type") === "password" ? "text" : "password";
             confirmPassword.setAttribute("type", type);
-            this.classList.toggle('fa-eye');
-            this.classList.toggle('fa-eye-slash');
+            const icon = this.querySelector("i");
+            if (icon) {
+                icon.classList.toggle('fa-eye');
+                icon.classList.toggle('fa-eye-slash');
+            }
         });
 
         function checkPasswordRules() {
@@ -190,6 +282,55 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         password.addEventListener("input", checkPasswordRules);
+
+        function showGoogleError(message) {
+            const errEl = document.getElementById("googleError");
+            if (!errEl) return;
+            errEl.textContent = message;
+            errEl.style.display = "block";
+        }
+
+        function handleCredentialResponse(response) {
+            fetch("../BackendFiles/google_login.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ credential: response.credential })
+            })
+                .then(res => res.json())
+                .then(result => {
+                    if (result.success) {
+                        window.location.href = result.redirect || "../user/dashboard.php";
+                    } else {
+                        showGoogleError("Google Sign-Up failed: " + result.message);
+                    }
+                })
+                .catch(() => {
+                    showGoogleError("Google Sign-Up failed: Network error. Please try again.");
+                });
+        }
+
+        window.addEventListener("load", function () {
+            const btnTarget = document.getElementById("googleSignInBtn");
+            const wrapper = document.getElementById("googleBtnWrapper");
+            if (!btnTarget || !wrapper || typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+                return;
+            }
+            google.accounts.id.initialize({
+                client_id: "729914594815-r93e13tc1jrtflsil0u5jd141j8ob7sj.apps.googleusercontent.com",
+                callback: handleCredentialResponse,
+                auto_prompt: false
+            });
+            const btnWidth = Math.max(240, Math.min(420, wrapper.offsetWidth || 400));
+            google.accounts.id.renderButton(btnTarget, {
+                type: "standard",
+                theme: "outline",
+                size: "large",
+                shape: "rectangular",
+                text: "signup_with",
+                logo_alignment: "center",
+                width: btnWidth
+            });
+        });
     </script>
 </body>
 

@@ -827,3 +827,164 @@ body.auth-body {
     color: #4A554A;
     margin: 0;
 }
+
+/* =========================================================
+   Brevo Sign-Up Reference Layout (register.php)
+========================================================= */
+.signup-desktop-wordmark {
+    display: none;
+}
+
+.req-star {
+    color: #DC2626;
+    font-weight: 700;
+}
+
+.google-outline-wrap {
+    box-shadow: none;
+    border: 1px solid #D1D5DB;
+    background: #FFFFFF;
+    margin: 0 0 18px;
+}
+
+.google-outline-btn {
+    background: #FFFFFF;
+    color: #181A18;
+    font-weight: 600;
+}
+
+.google-outline-wrap:hover .google-outline-btn {
+    background: #F6FFF2;
+    color: #181A18;
+    box-shadow: none;
+}
+
+.google-outline-wrap:hover {
+    border-color: #181A18;
+}
+
+.signup-head {
+    margin-bottom: 20px;
+}
+
+.signup-head h1 {
+    font-size: clamp(1.7rem, 3vw, 2.05rem);
+}
+
+@media (min-width: 900px) {
+    .signup-mobile-bar {
+        display: none;
+    }
+
+    .signup-desktop-wordmark {
+        display: inline-block;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #00875A;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+        margin-bottom: 14px;
+    }
+
+    .signup-art-side {
+        position: relative;
+        background: #B8FF9E;
+        border-left: none;
+        border-right: 1px solid #9AE680;
+        padding: 40px;
+    }
+
+    .signup-line-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .signup-trust-card {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 300px;
+        background: #EDFFE5;
+        border: 1.3px solid #181A18;
+        border-radius: 22px;
+        padding: 26px 22px;
+        text-align: center;
+        box-shadow: 0 14px 36px rgba(11, 70, 43, 0.08);
+    }
+
+    .signup-trust-card h3 {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #181A18;
+        line-height: 1.3;
+        margin: 0 0 18px;
+    }
+
+    .trust-pill-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: #FFFFFF;
+        border: 1px solid #181A18;
+        border-radius: 999px;
+        padding: 8px 14px;
+        margin-bottom: 11px;
+    }
+
+    .trust-pill-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .trust-badge-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #FF492C;
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        flex-shrink: 0;
+    }
+
+    .trust-badge-icon.green {
+        background: #0B462B;
+        color: #B8FF9E;
+    }
+
+    .trust-badge-icon.dark {
+        background: #181A18;
+        color: #FFFFFF;
+    }
+
+    .trust-score {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-weight: 800;
+        font-size: 0.92rem;
+        color: #181A18;
+    }
+
+    .trust-stars {
+        display: inline-flex;
+        gap: 2px;
+        font-size: 0.78rem;
+        color: #6366F1;
+    }
+
+    .trust-label-text {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #181A18;
+    }
+
+    .signup-card {
+        max-width: 420px;
+    }
+}
