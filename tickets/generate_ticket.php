@@ -31,7 +31,7 @@ if ($result->num_rows === 0) {
 
 $row = $result->fetch_assoc();
 $event_name = strtoupper($row['event_name']);
-$event_date = $row['event_date'];
+$event_date = date('d/m/Y', strtotime($row['event_date']));
 $event_time = $row['event_time'];
 $host_name = strtoupper($row['host_name']);
 $participant_name = strtoupper($row['participant_name']);

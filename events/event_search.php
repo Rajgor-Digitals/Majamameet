@@ -96,7 +96,7 @@ if ($searched_code !== '') {
             </div>
 
             <h3><?php echo htmlspecialchars($event_details['event_name']); ?></h3>
-            <p><strong>Date:</strong> <?php echo htmlspecialchars($event_details['event_date']); ?> at <?php echo htmlspecialchars($event_details['event_time']); ?></p>
+            <p><strong>Date:</strong> <?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?> at <?php echo htmlspecialchars(date("g:i A", strtotime($event_details['event_time']))); ?></p>
             <p><strong>Location:</strong> <?php echo htmlspecialchars($event_details['location']); ?></p>
             <p><strong>Description:</strong> <?php echo htmlspecialchars($event_details['description']); ?></p>
             <p><strong>Host:</strong> <?php echo htmlspecialchars($host_name); ?></p>
@@ -105,20 +105,24 @@ if ($searched_code !== '') {
             <?php if ($event_details['host_email'] === $user_email): ?>
                 <div class="status-box host">
                     <span>👑 You are the host of this event.</span>
-                    <a href="view_participants.php?event_code=<?php echo urlencode($event_details['event_code']); ?>" class="ticket-link-btn">Manage Participants</a>
+                    <a href="view_participants.php?event_code=<?php echo urlencode($event_details['event_code']); ?>"
+                        class="ticket-link-btn">Manage Participants</a>
                 </div>
             <?php elseif ($participant_status === 'approved'): ?>
                 <div class="status-box approved">
                     <span>✅ Approved &mdash; You're going!</span>
-                    <a href="../tickets/ticket.php?event_code=<?php echo urlencode($event_details['event_code']); ?>" class="ticket-link-btn">
+                    <a href="../tickets/ticket.php?event_code=<?php echo urlencode($event_details['event_code']); ?>"
+                        class="ticket-link-btn">
                         <i class="fas fa-ticket-alt"></i> View Ticket
                     </a>
                 </div>
             <?php elseif ($participant_status === 'pending'): ?>
                 <div class="status-box pending">
                     <span>⏳ Request Pending Approval</span>
-                    <form method="POST" action="../BackendFiles/cancel_request.php" onsubmit="return confirm('Cancel your join request?');">
-                        <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
+                    <form method="POST" action="../BackendFiles/cancel_request.php"
+                        onsubmit="return confirm('Cancel your join request?');">
+                        <input type="hidden" name="event_code"
+                            value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                         <button type="submit" class="cancel-req-btn">Cancel Request</button>
                     </form>
                 </div>

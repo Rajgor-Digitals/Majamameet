@@ -224,7 +224,7 @@ include '../includes/header.php';
                                 <input type="date" name="event_date" id="event_date" class="ce-input"
                                        value="<?php echo htmlspecialchars($old['event_date'] ?? ''); ?>"
                                        required min="<?php echo $today; ?>" max="<?php echo $max_date; ?>">
-                                <div class="ce-hint">Up to <?php echo date('d M Y', strtotime('+3 years')); ?></div>
+                                <div class="ce-hint">Up to <?php echo date('d/m/Y', strtotime('+3 years')); ?></div>
                             </div>
 
                             <div class="ce-field">
@@ -455,7 +455,7 @@ include '../includes/header.php';
         let parts = [];
         if (dateStr) {
             const d = new Date(dateStr + 'T00:00:00');
-            parts.push(d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+            parts.push(d.toLocaleDateString('en-GB'));
         }
         if (timeStr) {
             const [hh, mm] = timeStr.split(':');

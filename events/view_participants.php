@@ -256,7 +256,7 @@ if (isset($_POST['search'])) {
     <?php if ($event_details): ?>
         <div class="event-info">
             <h3><?php echo htmlspecialchars($event_details['event_name']); ?></h3>
-            <p><strong>Date:</strong> <?php echo htmlspecialchars($event_details['event_date']); ?></p>
+            <p><strong>Date:</strong> <?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?></p>
             <p><strong>Location:</strong> <?php echo htmlspecialchars($event_details['location']); ?></p>
             <p><strong>Description:</strong> <?php echo htmlspecialchars($event_details['description']); ?></p>
             <p><strong>Host:</strong> <?php echo htmlspecialchars($host_name); ?></p>
@@ -286,7 +286,7 @@ if (isset($_POST['search'])) {
                             <tr>
                                 <td data-label="Name"><?php echo htmlspecialchars($p['name']); ?></td>
                                 <td data-label="Email"><?php echo htmlspecialchars($p['user_email']); ?></td>
-                                <td data-label="Requested"><?php echo htmlspecialchars($p['requested_at']); ?></td>
+                                <td data-label="Requested"><?php echo date("d/m/Y, g:i A", strtotime($p['requested_at'])); ?></td>
                                 <td data-label="Action">
                                     <div style="display:flex; gap:10px; justify-content: flex-end;">
                                         <form method="POST" action="../BackendFiles/approve_participant.php">

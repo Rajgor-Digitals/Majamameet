@@ -34,7 +34,7 @@ $result = mysqli_query($conn, $sql);
                         <span class="ticket-badge">Active</span>
 
                         <div class="ticket-info">
-                            <p><strong>Date:</strong> <?php echo $row['event_date']; ?></p>
+                            <p><strong>Date:</strong> <?php echo date('d/m/Y', strtotime($row['event_date'])); ?></p>
                             <p><strong>Time:</strong> <?php echo $row['event_time']; ?></p>
                             <p><strong>Ticket Code:</strong> <?php echo strtoupper($row['event_code']); ?></p>
                             <p><strong>Host:</strong> <?php echo $row['host_email']; ?></p>

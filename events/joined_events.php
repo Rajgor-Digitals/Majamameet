@@ -45,7 +45,7 @@ while ($row = mysqli_fetch_assoc($result)) {
                     <div class="event-title"><i class="fa-solid fa-calendar-day"></i> <?php echo htmlspecialchars($row['event_name']); ?></div>
                     <div class="event-info"><i class="fa-solid fa-key"></i> <?php echo htmlspecialchars($row['event_code']); ?></div>
                     <div class="event-info"><i class="fa-solid fa-user-tie"></i> <?php echo htmlspecialchars($row['host_email']); ?></div>
-                    <div class="event-info event-date"><i class="fa-solid fa-clock"></i> <?php echo date("d M Y", strtotime($row['event_date'])); ?></div>
+                    <div class="event-info event-date"><i class="fa-solid fa-clock"></i> <?php echo date("d/m/Y", strtotime($row['event_date'])); ?></div>
 
                     <div>
                         <?php if ($st === 'approved'): ?>

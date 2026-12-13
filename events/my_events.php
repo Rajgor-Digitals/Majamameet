@@ -219,7 +219,7 @@ body.dark-mode .no-events {
                 <?php while ($row = mysqli_fetch_assoc($result)): ?>
                     <tr>
                         <td data-label="Event Name"><?php echo htmlspecialchars($row['event_name']); ?></td>
-                        <td data-label="Date"><?php echo htmlspecialchars($row['event_date']); ?></td>
+                        <td data-label="Date"><?php echo date("d/m/Y", strtotime($row['event_date'])); ?></td>
                         <td data-label="Time"><?php echo htmlspecialchars(date('h:i A', strtotime($row['event_time']))); ?></td>
                         <td data-label="Location"><?php echo htmlspecialchars($row['location']); ?></td>
                         <td data-label="Description"><?php echo htmlspecialchars($row['description']); ?></td>

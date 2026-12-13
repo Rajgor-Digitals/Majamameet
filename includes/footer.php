@@ -28,7 +28,7 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
         style="color:#25D366; text-decoration:none;">
         <i class="fab fa-whatsapp"></i> (+91) 8849051678
     </a><br>
-    <?php echo date("l, j F , Y, g:i A"); ?>
+    <?php echo date("d/m/Y, g:i A"); ?>
 </footer>
 <!-- Sidebar & Dark Mode Script -->
 <script>

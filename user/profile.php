@@ -202,7 +202,7 @@ $recent_activity = mysqli_stmt_get_result($stmt);
                                         </div>
                                         <div
                                             class="text-[10px] font-black text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                            <?php echo date('M d', strtotime($act['event_date'])); ?>
+                                            <?php echo date('d/m/Y', strtotime($act['event_date'])); ?>
                                         </div>
                                     </div>
                                 <?php endwhile; ?>

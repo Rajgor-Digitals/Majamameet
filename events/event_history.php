@@ -40,7 +40,7 @@ $joined_events_result = mysqli_stmt_get_result($joined_stmt);
         <?php while ($row = mysqli_fetch_assoc($created_events_result)): ?>
             <div class="event-card">
                 <h3><?php echo htmlspecialchars($row['event_name']); ?></h3>
-                <p><strong>Date:</strong> <?php echo htmlspecialchars($row['event_date']); ?></p>
+                <p><strong>Date:</strong> <?php echo date('d/m/Y', strtotime($row['event_date'])); ?></p>
                 <p><strong>Location:</strong> <?php echo htmlspecialchars($row['location']); ?></p>
                 <p><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
                 <p><strong>Status:</strong> Created</p>
@@ -57,7 +57,7 @@ $joined_events_result = mysqli_stmt_get_result($joined_stmt);
         <?php while ($row = mysqli_fetch_assoc($joined_events_result)): ?>
             <div class="event-card">
                 <h3><?php echo htmlspecialchars($row['event_name']); ?></h3>
-                <p><strong>Date:</strong> <?php echo htmlspecialchars($row['event_date']); ?></p>
+                <p><strong>Date:</strong> <?php echo date('d/m/Y', strtotime($row['event_date'])); ?></p>
                 <p><strong>Location:</strong> <?php echo htmlspecialchars($row['location']); ?></p>
                 <p><strong>Description:</strong> <?php echo htmlspecialchars($row['description']); ?></p>
                 <p><strong>Status:</strong> Joined</p>
