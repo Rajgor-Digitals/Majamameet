@@ -125,7 +125,7 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Create Event</title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=9">
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=10">
 
 <div class="create-page-wrap">
     <div class="create-inner">
