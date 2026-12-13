@@ -367,14 +367,8 @@ include '../includes/header.php';
                             Your event description will appear here as you type.
                         </p>
 
-                        <div class="ce-preview-tags">
-                            <span class="ce-tag teal">Free Entry</span>
-                            <span class="ce-tag" id="livePrivacyTag">Public Event</span>
-                            <span class="ce-tag teal" id="liveTicketsTag">0 Tickets</span>
-                        </div>
-
                         <div class="ce-preview-cta">
-                            Register Now <i class="fas fa-arrow-right" style="margin-left:5px;"></i>
+                            Join Event <i class="fas fa-arrow-right" style="margin-left:5px;"></i>
                         </div>
                     </div>
 
@@ -420,8 +414,6 @@ include '../includes/header.php';
     const liveLocation = document.getElementById('liveLocation');
     const liveLocIcon = document.getElementById('liveLocIcon');
     const liveDesc = document.getElementById('liveDesc');
-    const livePrivacyTag = document.getElementById('livePrivacyTag');
-    const liveTicketsTag = document.getElementById('liveTicketsTag');
 
     // Restrict past dates
     dateInput.setAttribute('min', new Date().toISOString().split('T')[0]);
@@ -504,9 +496,6 @@ include '../includes/header.php';
         liveDateTime.textContent = formatDateTime(dateInput.value, timeInput.value);
         liveLocation.textContent = locationInput.value.trim() || 'Event venue or link';
 
-        const qty = parseInt(ticketsInput.value, 10);
-        liveTicketsTag.textContent = qty > 0 ? `${qty} Tickets` : '0 Tickets';
-        livePrivacyTag.textContent = privateInput.checked ? '🔒 Private • Approval' : 'Public Event';
         const privateToggleRow = document.getElementById('privateToggleRow');
         if (privateToggleRow) {
             privateToggleRow.classList.toggle('is-on', privateInput.checked);

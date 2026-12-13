@@ -1,5 +1,5 @@
 ---
-description: Always include practical test strategies after every update, target InfinityFree free hosting compatibility, and never commit/push without explicit user approval in MajamaMeet.
+description: Always include Problem Statement, Solution Strategy, and Test Strategy after every task, target InfinityFree free hosting compatibility, and never commit/push without explicit user approval in MajamaMeet.
 ---
 
 # MajamaMeet Project Rules
@@ -11,6 +11,11 @@ This website will be hosted on **InfinityFree's free hosting plan** (Apache + PH
 
 ## Never Commit Without Explicit Approval
 You **MUST NEVER** run `git commit` or `git push` unless the user explicitly asks or approves committing/pushing the changes.
+
+## Always Include Problem Statement & Solution Strategy
+After finishing any assigned task in this workspace, you **MUST** include a concise **Problem Statement & Solution Strategy** section near the end of your final response:
+1. **Problem Statement:** Clearly state the core problem, bug, or gap that needed to be solved.
+2. **Solution Strategy:** Explain the technical approach used to solve it and why that approach fits MajamaMeet.
 
 ## Always Provide Test Strategies After Every Update
 Whenever you make any code, database, backend, or UI/CSS update in this workspace, you **MUST** include a concise **Test Strategy** section in your final response.
