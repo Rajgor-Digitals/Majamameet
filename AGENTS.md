@@ -1,8 +1,14 @@
 ---
-description: Always include Problem Statement, Solution Strategy, and Test Strategy after every task, target InfinityFree free hosting compatibility, and never commit/push without explicit user approval in MajamaMeet.
+description: Design mobile-first (while keeping desktop premium), always include Problem Statement, Solution Strategy, and Test Strategy after every task, target InfinityFree free hosting compatibility, and never commit/push without explicit user approval in MajamaMeet.
 ---
 
 # MajamaMeet Project Rules
+
+## Mobile-First UX, Premium Desktop Polish
+This website is designed **primarily for mobile and small-screen users**, while maintaining a **premium, refined desktop experience**:
+- **Mobile-first ergonomics:** Prioritize thumb-friendly tap targets (`>= 44px` height), readable typography without zooming (`>= 14–16px` body), `initial-scale=1.0`, single-column stacking without horizontal overflow (`overflow-x: hidden` / `min-width: 0`), and clean spacing on `360px–480px` screens.
+- **Desktop polish:** Enhance larger viewports (`>= 768px` / `>= 1024px`) with balanced multi-column grids, generous whitespace, subtle hover/focus transitions, and crisp card hierarchy so desktop users also get a flagship SaaS experience.
+- **No unrequested shrink-on-click animations:** Do **NOT** add `transform: scale(...)` / `active:scale-[...]` shrink-on-click effects to buttons, inputs, or cards—they feel generic and AI-generated. Use clean color/border/shadow feedback instead, and only add click-shrink animations when the user explicitly asks for them.
 
 ## Target Hosting: InfinityFree Free Plan
 This website will be hosted on **InfinityFree's free hosting plan** (Apache + PHP + MySQL). Always suggest and implement solutions that work cleanly within InfinityFree's limits:

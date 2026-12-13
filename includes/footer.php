@@ -9,7 +9,7 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <!-- Footer -->
-<footer style="background:#083D24; color:#D7F5DF; text-align:center; padding:22px 15px; line-height:1.9; border-top:1px solid rgba(184,255,158,0.16); font-family:'Inter', sans-serif; font-size:0.9rem;">
+<footer class="mm-footer" style="background:#1B4D36; color:#E8FAEE; text-align:center; padding:26px 16px; line-height:1.9; border-top:1px solid #2D6A4F; font-family:'Inter', sans-serif; font-size:0.9rem;">
     &copy; <?php echo date("Y"); ?> <strong style="color:#FFFFFF;">MajamaMeet</strong><br>
     <strong style="color:#FFFFFF;">Founder:</strong> Shrikant Rajgor<br>
     Contact us :
@@ -19,13 +19,13 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
     <br>
     <!-- Instagram -->
     <a href="https://instagram.com/majamaMeet_" target="_blank"
-        style="color:#E1306C; text-decoration:none; margin-right:10px;">
+        style="color:#FF9EC4; text-decoration:none; margin-right:12px; font-weight:600;">
         <i class="fab fa-instagram"></i> @MajamaMeet_
     </a>
 
     <!-- WhatsApp -->
     <a href="https://wa.me/918849051678?text=Hello%20MajamaMeet%2C%20I%20have%20a%20query!" target="_blank"
-        style="color:#25D366; text-decoration:none;">
+        style="color:#B8FF9E; text-decoration:none; font-weight:600;">
         <i class="fab fa-whatsapp"></i> (+91) 8849051678
     </a><br>
     <?php echo date("d/m/Y, g:i A"); ?>

@@ -42,3 +42,17 @@ h1, h2, h3, h4, .brand-text {
     font-family: var(--mm-font-heading);
     letter-spacing: -0.02em;
 }
+
+body.dark-mode .mm-footer {
+    background: #101D17 !important;
+    color: #A7C4B5 !important;
+    border-top-color: rgba(184, 255, 158, 0.14) !important;
+}
+
+body.dark-mode .mm-footer strong {
+    color: #F0FDF4 !important;
+}
+
+body.dark-mode .mm-footer a {
+    color: #B8FF9E !important;
+}
