@@ -1,6 +1,6 @@
  body {
             background: #eee;
-            font-family: Arial, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             padding: 30px;
         }
         .ticket-container {
@@ -18,7 +18,7 @@
         }
         .left {
             width: 75%;
-            background: #fbbd08;
+            background: #0B462B;
             padding: 30px;
             color: white;
             display: flex;
@@ -45,7 +45,7 @@
             text-align: center;
         }
         .box h5 {
-            color: #fbbd08;
+            color: #0B462B;
             margin: 0 0 8px;
         }
         .box p {
@@ -61,7 +61,7 @@
         }
         .code small {
             display: block;
-            color: #fbbd08;
+            color: #0B462B;
         }
         .code strong {
             font-size: 18px;
@@ -96,11 +96,11 @@
             padding: 10px 20px;
             font-size: 16px;
             border: none;
-            background: #fbbd08;
+            background: #0B462B;
             color: black;
             border-radius: 8px;
             cursor: pointer;
         }
         #downloadBtn:hover {
-            background: #e0a800;
+            background: #083621;
         }

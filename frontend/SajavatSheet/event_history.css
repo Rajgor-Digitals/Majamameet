@@ -5,9 +5,9 @@
 
 .section-title {
     font-size: 1.6rem;
-    color: #FF6B6B;
+    color: #0B462B;
     margin-bottom: 20px;
-    font-family: 'Baloo 2', cursive;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     display: flex;
     justify-content: center;
 }

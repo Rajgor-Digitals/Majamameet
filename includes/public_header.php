@@ -13,8 +13,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
 <head>
     <meta charset="UTF-8">
     <link rel="icon" href="<?= $base ?>frontend/MajamaMeet_logo_design.png" type="image/x-icon">
-    <meta name="viewport" content="width=device-width, initial-scale=0.7">
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2&family=Montserrat&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         * {
@@ -24,31 +24,34 @@ $current_page = basename($_SERVER['PHP_SELF']);
         }
 
         body {
-            font-family: 'Montserrat', sans-serif;
-            background: #FEF8F0;
-            background-image: radial-gradient(circle at top left, #FFD93D 10%, transparent 30%),
-                radial-gradient(circle at bottom right, #FF6B6B 10%, transparent 30%);
+            font-family: 'Inter', sans-serif;
+            background: #F6FFF2;
             display: flex;
             flex-direction: column;
             min-height: 100vh;
-            transition: 0.4s ease;
+            color: #1B1B1B;
+            transition: 0.3s ease;
         }
 
         .navbar {
-            background: linear-gradient(to right, #ff6b6b, #ffd93d);
-            padding: 15px 30px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #D9EBD3;
+            padding: 14px 28px;
             display: flex;
             align-items: center;
             position: relative;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             z-index: 20;
         }
 
         #toggleBtn {
-            background: none;
-            border: none;
-            font-size: 24px;
-            color: white;
+            background: #F3F4F6;
+            border: 1px solid #D9EBD3;
+            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+            color: #1B1B1B;
             cursor: pointer;
             position: absolute;
             left: 20px;
@@ -64,24 +67,25 @@ $current_page = basename($_SERVER['PHP_SELF']);
         }
 
         .center-content img {
-            height: 40px;
+            height: 36px;
         }
 
         .brand-text {
-            font-family: 'Baloo 2', cursive;
-            font-size: 1.8rem;
-            color: white;
-            font-weight: bold;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 1.45rem;
+            color: #1B1B1B;
+            font-weight: 800;
         }
 
         .user-icon {
             margin-left: auto;
-            margin-right: 20px;
+            margin-right: 16px;
         }
 
         .user-icon a {
-            color: white;
-            font-size: 2rem;
+            color: #0B462B;
+            font-size: 1rem;
+            font-weight: 700;
             text-decoration: none;
         }
 
@@ -90,13 +94,13 @@ $current_page = basename($_SERVER['PHP_SELF']);
         }
 
         .mode-toggle {
-            margin-left: 10px;
+            margin-left: 6px;
         }
 
         .switch {
             position: relative;
             display: inline-block;
-            width: 50px;
+            width: 48px;
             height: 24px;
         }
 
@@ -107,13 +111,13 @@ $current_page = basename($_SERVER['PHP_SELF']);
         .slider {
             position: absolute;
             cursor: pointer;
-            background-color: #ccc;
+            background-color: #CBD5E1;
             border-radius: 24px;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
-            transition: 0.4s;
+            transition: 0.3s;
         }
 
         .slider:before {
@@ -125,15 +129,15 @@ $current_page = basename($_SERVER['PHP_SELF']);
             bottom: 3px;
             background-color: white;
             border-radius: 50%;
-            transition: 0.4s;
+            transition: 0.3s;
         }
 
         input:checked+.slider {
-            background-color: #00BFA6;
+            background-color: #0B462B;
         }
 
         input:checked+.slider:before {
-            transform: translateX(26px);
+            transform: translateX(24px);
         }
 
         .main {
@@ -143,9 +147,10 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
         .sidebar {
             width: 250px;
-            background-color: #fff;
-            padding-top: 30px;
-            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+            background-color: #FFFFFF;
+            border-right: 1px solid #D9EBD3;
+            padding: 22px 12px;
             min-height: 100vh;
             transition: 0.3s;
             z-index: 11;
@@ -154,47 +159,60 @@ $current_page = basename($_SERVER['PHP_SELF']);
         .sidebar a {
             display: flex;
             align-items: center;
-            padding: 15px 20px;
+            padding: 11px 16px;
+            margin-bottom: 4px;
             text-decoration: none;
-            color: #333;
-            font-weight: bold;
-            transition: background 0.3s, color 0.3s;
-            gap: 15px;
+            color: #4B5563;
+            font-weight: 600;
+            font-size: 0.92rem;
+            border-radius: 10px;
+            transition: background 0.2s, color 0.2s;
+            gap: 13px;
         }
 
         .sidebar a:hover {
-            background-color: #FF6B6B;
-            color: white;
-            border-radius: 10px;
+            background-color: #F3F4F6;
+            color: #1B1B1B;
         }
 
         .sidebar a.active {
-            background-color: #FF6B6B;
-            color: white;
-            border-radius: 10px;
+            background-color: #EDFFE5;
+            color: #0B462B;
+            font-weight: 700;
         }
 
         /* Dark Mode */
         body.dark-mode {
-            background-color: #121212;
-            color: white;
+            background-color: #0B1410;
+            color: #F3F4F6;
         }
 
         body.dark-mode .navbar {
-            background: linear-gradient(to right, #333, #555);
+            background: #14221B;
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-mode .brand-text {
+            color: #F3F4F6;
         }
 
         body.dark-mode .sidebar {
-            background-color: #1e1e1e;
+            background-color: #14221B;
+            border-right-color: rgba(255, 255, 255, 0.08);
         }
 
         body.dark-mode .sidebar a {
-            color: white;
+            color: #9CA3AF;
         }
 
-        body.dark-mode .sidebar a:hover,
+        body.dark-mode .sidebar a:hover {
+            background-color: #242C3A;
+            color: #FFFFFF;
+        }
+
         body.dark-mode .sidebar a.active {
-            background-color: #555;
+            background-color: rgba(11, 70, 43, 0.18);
+            color: #B8FF9E;
         }
 
         /* Overlay for mobile */
@@ -253,7 +271,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
             <span class="brand-text">MajamaMeet</span>
         </div>
         <div class="user-icon">
-            <a href="<?= $base ?>BackendFiles/logout.php" style="color: #ff6b6b;"><i class="fa-solid fa-right-from-bracket"></i>
+            <a href="<?= $base ?>BackendFiles/logout.php" style="color: #DC2626;"><i class="fa-solid fa-right-from-bracket"></i>
                 Logout</a>
         </div>
         <div class="mode-toggle">

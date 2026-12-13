@@ -5,38 +5,51 @@
     box-sizing: border-box;
 }
 
-/* Body */
 body {
-    font-family: 'Montserrat', sans-serif;
-    background: #FEF8F0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #F6FFF2;
     background-image:
-        radial-gradient(circle at top left, #FFD93D 10%, transparent 30%),
-        radial-gradient(circle at bottom right, #FF6B6B 10%, transparent 30%);
+        radial-gradient(circle at 8% 10%, rgba(11, 70, 43, 0.06) 0%, transparent 32%),
+        radial-gradient(circle at 92% 90%, rgba(13, 110, 253, 0.05) 0%, transparent 32%);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    transition: 0.4s ease;
+    color: #1B1B1B;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Navbar */
+/* Navbar (Brevo Clean White Top Bar) */
 .navbar {
-    background: linear-gradient(to right, #ff6b6b, #ffd93d);
-    padding: 15px 30px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #D9EBD3;
+    padding: 14px 28px;
     display: flex;
     align-items: center;
     position: relative;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     z-index: 20;
 }
 
 #toggleBtn {
-    background: none;
-    border: none;
-    font-size: 24px;
-    color: white;
+    background: #F3F4F6;
+    border: 1px solid #D9EBD3;
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+    color: #1B1B1B;
     cursor: pointer;
     position: absolute;
     left: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#toggleBtn:hover {
+    background: #EDFFE5;
+    color: #0B462B;
 }
 
 .center-content {
@@ -49,41 +62,41 @@ body {
 }
 
 .center-content img {
-    height: 40px;
+    height: 36px;
 }
 
 .brand-text {
-    font-family: 'Baloo 2', cursive;
-    font-size: 1.8rem;
-    color: white;
-    font-weight: bold;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.45rem;
+    color: #1B1B1B;
+    font-weight: 800;
+    letter-spacing: -0.02em;
 }
 
-/* User Icon */
 .user-icon {
     margin-left: auto;
-    margin-right: 20px;
+    margin-right: 16px;
 }
 
 .user-icon a {
-    color: white;
-    font-size: 2rem;
+    color: #1B1B1B;
+    font-size: 1.75rem;
     text-decoration: none;
+    transition: color 0.2s ease;
 }
 
 .user-icon a:hover {
-    opacity: 0.8;
+    color: #0B462B;
 }
 
-/* Mode Toggle */
 .mode-toggle {
-    margin-left: 10px;
+    margin-left: 6px;
 }
 
 .switch {
     position: relative;
     display: inline-block;
-    width: 50px;
+    width: 48px;
     height: 24px;
 }
 
@@ -94,10 +107,10 @@ body {
 .slider {
     position: absolute;
     cursor: pointer;
-    background-color: #ccc;
+    background-color: #CBD5E1;
     border-radius: 24px;
     top: 0; left: 0; right: 0; bottom: 0;
-    transition: 0.4s;
+    transition: 0.3s;
 }
 
 .slider:before {
@@ -109,15 +122,15 @@ body {
     bottom: 3px;
     background-color: white;
     border-radius: 50%;
-    transition: 0.4s;
+    transition: 0.3s;
 }
 
 input:checked + .slider {
-    background-color: #00BFA6;
+    background-color: #0B462B;
 }
 
 input:checked + .slider:before {
-    transform: translateX(26px);
+    transform: translateX(24px);
 }
 
 /* Layout */
@@ -129,9 +142,9 @@ input:checked + .slider:before {
 .sidebar {
     width: 250px;
     flex-shrink: 0;
-    background-color: #fff;
-    padding-top: 30px;
-    box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+    background-color: #FFFFFF;
+    border-right: 1px solid #D9EBD3;
+    padding: 22px 12px;
     min-height: 100vh;
     transition: 0.3s;
     z-index: 11;
@@ -140,58 +153,84 @@ input:checked + .slider:before {
 .sidebar a {
     display: flex;
     align-items: center;
-    padding: 15px 20px;
+    padding: 11px 16px;
+    margin-bottom: 4px;
     text-decoration: none;
-    color: #333;
-    font-weight: bold;
-    transition: background 0.3s, color 0.3s;
-    gap: 15px;
+    color: #4B5563;
+    font-weight: 600;
+    font-size: 0.92rem;
+    border-radius: 10px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    gap: 13px;
+}
+
+.sidebar a i {
+    width: 18px;
+    text-align: center;
+    font-size: 0.95rem;
 }
 
 .sidebar a:hover {
-    background-color: #FF6B6B;
-    color: white;
-    border-radius: 10px;
+    background-color: #F3F4F6;
+    color: #1B1B1B;
 }
 
 .sidebar a.active {
-    background-color: #FF6B6B;
-    color: white;
-    border-radius: 10px;
+    background-color: #EDFFE5;
+    color: #0B462B;
+    font-weight: 700;
 }
 
 /* Dark Mode */
 body.dark-mode {
-    background-color: #121212;
-    color: white;
+    background-color: #0B1410;
+    background-image: none;
+    color: #F3F4F6;
 }
 
 body.dark-mode .navbar {
-    background: linear-gradient(to right, #333, #555);
+    background: #14221B;
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .brand-text,
+body.dark-mode .user-icon a {
+    color: #F3F4F6;
+}
+
+body.dark-mode #toggleBtn {
+    background: #242C3A;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #F3F4F6;
 }
 
 body.dark-mode .sidebar {
-    background-color: #1e1e1e;
+    background-color: #14221B;
+    border-right-color: rgba(255, 255, 255, 0.08);
 }
 
 body.dark-mode .sidebar a {
-    color: white;
+    color: #9CA3AF;
 }
 
-body.dark-mode .sidebar a:hover,
+body.dark-mode .sidebar a:hover {
+    background-color: #242C3A;
+    color: #FFFFFF;
+}
+
 body.dark-mode .sidebar a.active {
-    background-color: #555;
+    background-color: rgba(11, 70, 43, 0.18);
+    color: #B8FF9E;
 }
 
-/* Overlay */
+/* Overlay for mobile */
 #overlay {
     display: none;
     position: fixed;
     top: 0; left: 0;
-    width: 100%;
-    height: 100%;
+    width: 100%; height: 100%;
     backdrop-filter: blur(5px);
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: rgba(15, 23, 42, 0.35);
     z-index: 10;
 }
 
@@ -199,23 +238,23 @@ body.dark-mode .sidebar a.active {
     display: block;
 }
 
-/* Desktop Sidebar Toggle */
+/* Responsive */
 @media (min-width: 769px) {
     .sidebar.collapsed {
         width: 0;
         padding: 0;
+        border-right: none;
         overflow: hidden;
     }
 }
 
-/* Mobile */
 @media (max-width: 768px) {
     .sidebar {
         transform: translateX(-100%);
         position: fixed;
         left: 0;
-        top: 70px;
-        height: calc(100% - 70px);
+        top: 66px;
+        height: calc(100% - 66px);
     }
 
     .sidebar.collapsed {

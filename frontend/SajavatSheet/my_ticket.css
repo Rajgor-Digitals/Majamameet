@@ -19,7 +19,7 @@
     margin: 20px auto 30px auto;
     font-size: 28px;
     font-weight: bold;
-    background: linear-gradient(90deg, #ff6f61, #ff9966);
+    background: linear-gradient(90deg, #0B462B, #083621);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -56,7 +56,7 @@
 
 .ticket-badge {
     display: inline-block;
-    background: linear-gradient(135deg, #ff6f61, #ff9966);
+    background: linear-gradient(135deg, #0B462B, #083621);
     color: #fff;
     padding: 4px 12px;
     border-radius: 10px;
@@ -75,7 +75,7 @@
     margin: 15px auto 0 auto;
     width: 80%;
     padding: 10px;
-    background: linear-gradient(135deg, #ff6f61, #ff9966);
+    background: linear-gradient(135deg, #0B462B, #083621);
     color: #fff;
     text-decoration: none;
     border-radius: 8px;
@@ -85,7 +85,7 @@
     text-align: center;
 }
 .btn-view:hover {
-    background: linear-gradient(135deg, #ff8a65, #ff7043);
+    background: linear-gradient(135deg, #0B462B, #083621);
 }
 
 /* ✅ Empty State Center */

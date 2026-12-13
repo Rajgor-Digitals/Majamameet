@@ -1,5 +1,5 @@
 body {
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .ticket-container {
@@ -35,7 +35,7 @@ body {
 
 .ticket-right {
     flex: 1;
-    background: linear-gradient(160deg, #FF4B5C, #FFB347);
+    background: linear-gradient(160deg, #0B462B, #083621);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -60,7 +60,7 @@ body {
 
 .valid-status { background: #28a745; color: #fff; }
 .unauth-status { background: #FF9800; color: #fff; }
-.invalid-status { background: #FF4B5C; color: #fff; }
+.invalid-status { background: #0B462B; color: #fff; }
 
 .event-name {
     font-size: 26px;
@@ -72,14 +72,14 @@ body {
 .ticket-info {
     margin: 12px 0;
     padding: 12px;
-    border-left: 5px solid #FFB347;
-    background: #fff7f0;
+    border-left: 5px solid #083621;
+    background: #EDFFE5;
     border-radius: 10px;
     font-size: 16px;
 }
 
 .ticket-info i {
-    color: #FF4B5C;
+    color: #0B462B;
     margin-right: 8px;
 }
 
@@ -99,12 +99,12 @@ body {
 }
 
 .scan-again {
-    background: #FF4B5C;
+    background: #0B462B;
     color: white;
 }
 
 .scan-again:hover {
-    background: #ff6d7c;
+    background: #083621;
 }
 
 .back-btn {

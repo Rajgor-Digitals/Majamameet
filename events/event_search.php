@@ -66,7 +66,7 @@ if ($searched_code !== '') {
 }
 ?>
 
-<link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=2">
+<link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=4">
 
 <div class="main-content">
     <div class="search-form">
@@ -96,7 +96,9 @@ if ($searched_code !== '') {
             </div>
 
             <h3><?php echo htmlspecialchars($event_details['event_name']); ?></h3>
-            <p><strong>Date:</strong> <?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?> at <?php echo htmlspecialchars(date("g:i A", strtotime($event_details['event_time']))); ?></p>
+            <p><strong>Date:</strong> <?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?> at
+                <?php echo htmlspecialchars(date("g:i A", strtotime($event_details['event_time']))); ?>
+            </p>
             <p><strong>Location:</strong> <?php echo htmlspecialchars($event_details['location']); ?></p>
             <p><strong>Description:</strong> <?php echo htmlspecialchars($event_details['description']); ?></p>
             <p><strong>Host:</strong> <?php echo htmlspecialchars($host_name); ?></p>

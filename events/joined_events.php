@@ -31,7 +31,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 }
 ?>
 
-<link rel="stylesheet" href="../frontend/SajavatSheet/joined_events.css?v=2">
+<link rel="stylesheet" href="../frontend/SajavatSheet/joined_events.css?v=3">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
 <div class="main-content">
@@ -96,7 +96,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 
         if (distance < 0) {
             countdownElem.textContent = "Event Started!";
-            countdownElem.style.background = "#00BFA6";
+            countdownElem.style.background = "#0B462B";
             countdownElem.style.animation = "none";
             clearInterval(timer);
         } else {

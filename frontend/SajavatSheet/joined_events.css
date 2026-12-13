@@ -10,8 +10,8 @@
 
 /* Headings */
 h2 {
-    font-family: 'Baloo 2', cursive;
-    color: #FF6B6B;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    color: #0B462B;
     font-size: 2rem;
     margin-bottom: 30px;
     text-align: center;
@@ -33,7 +33,7 @@ h2 {
     backdrop-filter: blur(14px) saturate(180%);
     border-radius: 20px;
     box-shadow: 0 6px 20px rgba(0,0,0,0.1),
-                0 2px 8px rgba(255,107,107,0.15);
+                0 2px 8px rgba(11, 70, 43,0.15);
     padding: 22px;
     text-align: center;
     position: relative;
@@ -52,7 +52,7 @@ h2 {
     right: -2px;
     bottom: -2px;
     border-radius: 22px;
-    background: linear-gradient(120deg, #FF6B6B, #FFB84C, #00BFA6, #FF6B6B);
+    background: linear-gradient(120deg, #0B462B, #10B981, #0B462B, #0B462B);
     background-size: 300% 300%;
     animation: glowBorder 6s ease infinite;
     z-index: 0;
@@ -67,7 +67,7 @@ h2 {
 .event-card:hover {
     transform: translateY(-8px) scale(1.02);
     box-shadow: 0 10px 30px rgba(0,0,0,0.15),
-                0 4px 12px rgba(255,107,107,0.2);
+                0 4px 12px rgba(11, 70, 43,0.2);
 }
 
 /* Event Card Text */
@@ -85,13 +85,13 @@ h2 {
 }
 
 .event-info i {
-    color: #FF6B6B;
+    color: #0B462B;
     margin-right: 6px;
 }
 
 .event-date {
     font-weight: bold;
-    color: #00BFA6;
+    color: #0B462B;
 }
 
 /* Countdown */
@@ -100,12 +100,12 @@ h2 {
     margin-top: 16px;
     padding: 10px 18px;
     border-radius: 25px;
-    background: linear-gradient(90deg, #FF6B6B, #FF8787);
+    background: linear-gradient(90deg, #0B462B, #B8FF9E);
     color: white;
     font-weight: bold;
     font-size: 1rem;
     animation: pulse 1.5s infinite;
-    box-shadow: 0 4px 10px rgba(255,107,107,0.3);
+    box-shadow: 0 4px 10px rgba(11, 70, 43,0.3);
     white-space: nowrap;
 }
 
@@ -120,8 +120,8 @@ h2 {
 
 .status-badge.approved {
     background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
+    color: #083D24;
+    border: 1px solid #B8FF9E;
 }
 
 .status-badge.pending {
@@ -149,7 +149,7 @@ h2 {
     gap: 6px;
     padding: 8px 16px;
     border-radius: 999px;
-    background: #00BFA6;
+    background: #0B462B;
     color: #ffffff;
     text-decoration: none;
     font-size: 0.84rem;
@@ -190,7 +190,7 @@ h2 {
     text-align: center;
     margin-top: 30px;
     text-decoration: none;
-    color: #00BFA6;
+    color: #0B462B;
     font-weight: bold;
 }
 
@@ -206,9 +206,9 @@ h2 {
 }
 
 @keyframes pulse {
-    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,107,107,0.6); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255,107,107,0); }
-    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(11, 70, 43,0.6); }
+    70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(11, 70, 43,0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(11, 70, 43,0); }
 }
 
 @keyframes fadeIn {

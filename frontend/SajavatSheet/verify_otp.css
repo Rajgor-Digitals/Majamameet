@@ -1,107 +1,84 @@
 * {
-    box-sizing: border-box;
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
 }
 
 body {
-    font-family: 'Montserrat', sans-serif;
-    background: #FEF8F0;
-    background-image:
-        radial-gradient(circle at top left, #FFD93D 5%, transparent 22%),
-        radial-gradient(circle at bottom right, #FF6B6B 5%, transparent 22%);
-    background-repeat: no-repeat;
+    background: radial-gradient(circle at 50% 0%, #B8FF9E 0%, #EDFFE5 48%, #F6FFF2 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #181A18;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px 16px;
-    color: #333;
 }
 
 .otp-card {
     width: 100%;
-    max-width: 400px;
-    background: #ffffff;
-    border-radius: 36px;
-    box-shadow:
-        0 18px 44px rgba(0, 0, 0, 0.08),
-        0 4px 14px rgba(255, 107, 107, 0.07);
-    border: 1px solid rgba(255, 107, 107, 0.08);
-    padding: 38px 30px 32px;
+    max-width: 440px;
+    background: #FFFFFF;
+    border: 1px solid #D9EBD3;
+    border-radius: 20px;
+    padding: 36px 32px 32px;
+    box-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
     text-align: center;
-    animation: fadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: fadeIn 0.35s ease-out;
 }
 
 @keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-14px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .otp-card.shake {
-    animation: shake 0.36s ease-in-out;
+    animation: shake 0.4s ease;
 }
 
 @keyframes shake {
-
-    0%,
-    100% {
-        transform: translateX(0);
-    }
-
-    25% {
-        transform: translateX(-8px);
-    }
-
-    50% {
-        transform: translateX(8px);
-    }
-
-    75% {
-        transform: translateX(-6px);
-    }
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-7px); }
+    40%, 80% { transform: translateX(7px); }
 }
 
 .otp-logo {
-    width: 72px;
+    width: 56px;
     height: auto;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    border-radius: 10px;
 }
 
 .otp-title {
-    font-family: 'Baloo 2', cursive;
-    font-size: 1.75rem;
-    color: #ff6b6b;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #1B1B1B;
+    letter-spacing: -0.02em;
     margin-bottom: 6px;
 }
 
 .otp-subtitle {
-    font-size: 0.86rem;
-    color: #666;
+    font-size: 0.92rem;
+    color: #525866;
     line-height: 1.5;
     margin-bottom: 22px;
 }
 
 .otp-subtitle strong {
-    color: #333;
+    color: #1B1B1B;
+    font-weight: 600;
     word-break: break-all;
 }
 
-/* Status Banners */
 .otp-alert {
-    padding: 10px 14px;
-    border-radius: 14px;
-    font-size: 0.84rem;
+    font-size: 0.86rem;
     font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
     margin-bottom: 16px;
     display: none;
+    text-align: left;
 }
 
 .otp-alert.show {
@@ -109,88 +86,85 @@ body {
 }
 
 .otp-alert.error {
-    background: #ffe0e0;
-    color: #d10000;
+    background: #FEF2F2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
 }
 
 .otp-alert.success {
-    background: #e6fffa;
-    color: #0f766e;
+    background: #EDFFE5;
+    color: #083D24;
+    border: 1px solid #B8FF9E;
 }
 
-/* 6 Minimal OTP Digit Boxes */
 .otp-inputs {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-    margin-bottom: 18px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 22px;
 }
 
 .otp-digit {
-    width: 100%;
-    height: 52px;
-    text-align: center;
-    font-family: 'Baloo 2', cursive;
-    font-size: 1.45rem;
+    width: 48px;
+    height: 54px;
+    border: 1.5px solid #D1D5DB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.35rem;
     font-weight: 700;
-    color: #222;
-    background: #fafafa;
-    border: 1.5px solid #d1d5db;
-    border-radius: 16px;
+    text-align: center;
+    color: #1B1B1B;
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
-    caret-color: #00BFA6;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .otp-digit:focus {
-    background: #ffffff;
-    border-color: #00BFA6;
-    box-shadow: 0 0 0 3px rgba(0, 191, 166, 0.16);
-    transform: translateY(-2px);
+    border-color: #0B462B;
+    box-shadow: 0 0 0 3px rgba(11, 70, 43, 0.14);
 }
 
 .otp-digit.filled {
-    background: #ffffff;
-    border-color: #00BFA6;
+    border-color: #0B462B;
+    background: #EDFFE5;
 }
 
-/* Primary Verify Button (Matches login.css) */
 .otp-verify-btn {
-    position: relative;
     width: 100%;
     padding: 13px 20px;
     border: none;
-    border-radius: 999px;
-    background-color: #00BFA6;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 0.96rem;
-    font-weight: 700;
+    border-radius: 12px;
+    background: #181A18;
+    color: #FFFFFF;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 8px 20px rgba(0, 191, 166, 0.25);
-    transition: background-color 0.25s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    box-shadow: 0 6px 16px rgba(24, 26, 24, 0.16);
+    transition: background-color 0.2s ease, transform 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
 .otp-verify-btn:hover:not(:disabled) {
-    background-color: #009e8c;
+    background: #0B462B;
     transform: translateY(-1px);
-    box-shadow: 0 10px 24px rgba(0, 191, 166, 0.34);
 }
 
 .otp-verify-btn:disabled {
-    background-color: #cbd5e1;
-    box-shadow: none;
+    opacity: 0.7;
     cursor: not-allowed;
 }
 
 .btn-spinner {
     display: none;
-    width: 19px;
-    height: 19px;
-    border: 3px solid rgba(255, 255, 255, 0.35);
-    border-top-color: #ffffff;
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
     border-radius: 50%;
-    margin: 0 auto;
     animation: spin 0.7s linear infinite;
 }
 
@@ -199,80 +173,75 @@ body {
 }
 
 .otp-verify-btn.loading .btn-spinner {
-    display: block;
+    display: inline-block;
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
-/* Minimal Footer */
 .otp-meta-row {
-    margin-top: 16px;
-    font-size: 0.82rem;
-    color: #666;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #D9EBD3;
+    font-size: 0.85rem;
+    color: #525866;
 }
 
 .otp-resend-btn {
     background: none;
     border: none;
-    color: #FF6B6B;
-    font-family: inherit;
-    font-size: 0.82rem;
-    font-weight: 700;
+    color: #0B462B;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
     cursor: pointer;
     padding: 0;
 }
 
 .otp-resend-btn:hover:not(:disabled) {
+    color: #083621;
     text-decoration: underline;
 }
 
 .otp-resend-btn:disabled {
-    color: #9ca3af;
-    cursor: default;
+    color: #9CA3AF;
+    cursor: not-allowed;
 }
 
 .otp-timer {
-    font-size: 0.78rem;
-    color: #888;
-    margin-top: 6px;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #525866;
 }
 
 .otp-back-link {
     display: inline-block;
-    margin-top: 12px;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: #FF6B6B;
+    margin-top: 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #525866;
     text-decoration: none;
 }
 
 .otp-back-link:hover {
-    text-decoration: underline;
+    color: #0B462B;
 }
 
-/* Success Checkmark View */
 .otp-success-view {
     display: none;
-    padding: 20px 0 10px;
+    padding: 12px 0;
 }
 
 .otp-success-view.active {
     display: block;
-    animation: successIn 0.35s ease-out forwards;
+    animation: successIn 0.4s ease forwards;
 }
 
 .otp-form-view.fade-out {
-    animation: fadeOut 0.25s ease-out forwards;
+    animation: fadeOut 0.25s ease forwards;
 }
 
 .otp-form-view.hidden {
@@ -280,50 +249,38 @@ body {
 }
 
 @keyframes successIn {
-    from {
-        opacity: 0;
-        transform: scale(0.96);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-    }
+    from { opacity: 1; }
+    to { opacity: 0; }
 }
 
 .checkmark-wrapper {
-    margin-bottom: 16px;
+    margin: 0 auto 18px;
 }
 
 .checkmark {
-    width: 60px;
-    height: 60px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     display: block;
-    stroke-width: 2;
-    stroke: #fff;
+    stroke-width: 3;
+    stroke: #FFFFFF;
     stroke-miterlimit: 10;
     margin: 0 auto;
-    box-shadow: inset 0px 0px 0px #10b981;
-    animation: fill 0.4s ease-in-out 0.4s forwards, scale 0.3s ease-in-out 0.9s both;
+    box-shadow: inset 0px 0px 0px #0B462B;
+    animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
 }
 
 .checkmark-circle {
     stroke-dasharray: 166;
     stroke-dashoffset: 166;
-    stroke-width: 2;
+    stroke-width: 3;
     stroke-miterlimit: 10;
-    stroke: #10b981;
+    stroke: #0B462B;
     fill: none;
     animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
 }
@@ -336,42 +293,31 @@ body {
 }
 
 @keyframes stroke {
-    100% {
-        stroke-dashoffset: 0;
-    }
+    100% { stroke-dashoffset: 0; }
 }
 
 @keyframes scale {
-
-    0%,
-    100% {
-        transform: none;
-    }
-
-    50% {
-        transform: scale3d(1.1, 1.1, 1);
-    }
+    0%, 100% { transform: none; }
+    50% { transform: scale3d(1.1, 1.1, 1); }
 }
 
 @keyframes fill {
-    100% {
-        box-shadow: inset 0px 0px 0px 35px #10b981;
-    }
+    100% { box-shadow: inset 0px 0px 0px 40px #0B462B; }
 }
 
 .success-title {
-    font-family: 'Baloo 2', cursive;
-    font-size: 1.65rem;
-    color: #222;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1B1B1B;
     margin-bottom: 6px;
 }
 
 .success-subtitle {
-    font-size: 0.88rem;
-    color: #666;
+    font-size: 0.92rem;
+    color: #525866;
 }
 
-/* Password Reset Inputs (reused by reset_password.php) */
 .otp-field-wrap {
     position: relative;
     margin-bottom: 14px;
@@ -379,24 +325,22 @@ body {
 
 .otp-text-input {
     width: 100%;
-    padding: 12px 40px 12px 14px;
-    border: 1.5px solid #d1d5db;
-    border-radius: 14px;
-    font-family: inherit;
-    font-size: 0.9rem;
-    color: #222;
-    background: #fafafa;
+    padding: 13px 44px 13px 16px;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: #1B1B1B;
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .otp-text-input:focus {
-    background: #ffffff;
-    border-color: #00BFA6;
-    box-shadow: 0 0 0 3px rgba(0, 191, 166, 0.14);
+    border-color: #0B462B;
+    box-shadow: 0 0 0 3px rgba(11, 70, 43, 0.14);
 }
 
-/* Hide browser-native password reveal icon (e.g., Edge) */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
     display: none;
@@ -404,103 +348,97 @@ input[type="password"]::-ms-clear {
 
 .otp-eye-btn {
     position: absolute;
-    top: 50%;
     right: 14px;
+    top: 50%;
     transform: translateY(-50%);
+    background: none;
+    border: none;
     cursor: pointer;
-    color: #888;
-    font-size: 0.95rem;
+    color: #6B7280;
+    font-size: 1rem;
 }
 
 .otp-eye-btn:hover {
-    color: #444;
+    color: #1B1B1B;
 }
 
-/* Live Password Condition Checkboxes (Custom Minimal MajamaMeet Theme) */
 .pwd-rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 18px;
+    padding: 0;
     list-style: none;
     text-align: left;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 6px 0 20px;
-    padding: 0;
 }
 
 .pwd-rule {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: #f8fafc;
-    border: 1px solid #d1d5db;
+    gap: 7px;
     font-size: 0.78rem;
     font-weight: 600;
-    color: #374151;
-    transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    color: #4B5563;
+    background: #F6FFF2;
+    border: 1px solid #D9EBD3;
+    border-radius: 999px;
+    padding: 5px 11px;
+    transition: all 0.2s ease;
 }
 
 .pwd-rule input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
-    position: relative;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid #9CA3AF;
     border-radius: 50%;
-    border: 1.5px solid #cbd5e1;
-    background: #ffffff;
-    pointer-events: none;
-    margin: 0;
+    background: #FFFFFF;
+    position: relative;
+    cursor: default;
     flex-shrink: 0;
-    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
+    transition: all 0.2s ease;
 }
 
 .pwd-rule input[type="checkbox"]::after {
     content: "";
     position: absolute;
-    left: 4.5px;
-    top: 2px;
+    left: 4px;
+    top: 1px;
     width: 4px;
-    height: 7.5px;
-    border: solid #ffffff;
-    border-width: 0 1.8px 1.8px 0;
+    height: 8px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
     transform: rotate(45deg) scale(0);
-    opacity: 0;
-    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+    transition: transform 0.15s ease;
 }
 
 .pwd-rule.met {
-    background: #e6fffa;
-    border-color: rgba(0, 191, 166, 0.55);
-    color: #065f46;
-    font-weight: 700;
+    color: #083D24;
+    background: #EDFFE5;
+    border-color: #0B462B;
 }
 
 .pwd-rule.met input[type="checkbox"] {
-    background: #00BFA6;
-    border-color: #00BFA6;
-    transform: scale(1.05);
+    background: #0B462B;
+    border-color: #0B462B;
 }
 
 .pwd-rule.met input[type="checkbox"]::after {
     transform: rotate(45deg) scale(1);
-    opacity: 1;
 }
 
 @media (max-width: 440px) {
     .otp-card {
-        padding: 30px 18px 26px;
-        border-radius: 28px;
+        padding: 28px 20px 24px;
+        border-radius: 16px;
     }
-
     .otp-inputs {
         gap: 6px;
     }
-
     .otp-digit {
-        height: 46px;
-        font-size: 1.25rem;
-        border-radius: 13px;
+        width: 42px;
+        height: 48px;
+        font-size: 1.2rem;
     }
 }

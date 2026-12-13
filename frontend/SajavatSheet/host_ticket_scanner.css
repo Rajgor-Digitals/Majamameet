@@ -19,12 +19,12 @@
 .scanner-card h1 {
     font-size: 24px;
     margin-bottom: 15px;
-    color: #ff6b6b;
+    color: #0B462B;
 }
 
 #reader {
     width: 100%;
-    border: 3px solid #ff6b6b;
+    border: 3px solid #0B462B;
     border-radius: 12px;
     margin: 20px 0;
 }
@@ -33,7 +33,7 @@
     display: inline-block;
     margin-top: 15px;
     padding: 10px 20px;
-    background: #ff6b6b;
+    background: #0B462B;
     color: white;
     font-weight: bold;
     border-radius: 10px;

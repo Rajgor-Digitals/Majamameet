@@ -87,9 +87,10 @@ if (isset($_POST['update'])) {
     <meta charset="UTF-8">
     <title>MajamaMeet | Edit Profile </title>
     <link rel="icon" href="../frontend/MajamaMeet_logo_design.png" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2&family=Montserrat&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_profile.css">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=2">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_profile.css?v=2">
 
 </head>
 

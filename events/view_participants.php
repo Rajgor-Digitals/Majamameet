@@ -97,10 +97,10 @@ if (isset($_POST['search'])) {
     }
 
     .search-form h2 {
-        font-family: 'Baloo 2', cursive;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
         font-size: 2rem;
         margin-bottom: 20px;
-        color: #00BFA6;
+        color: #0B462B;
     }
 
     .search-form input[type="text"] {
@@ -117,7 +117,7 @@ if (isset($_POST['search'])) {
         padding: 10px 20px;
         border: none;
         border-radius: 8px;
-        background-color: #FF6B6B;
+        background-color: #0B462B;
         color: white;
         cursor: pointer;
     }
@@ -145,7 +145,7 @@ if (isset($_POST['search'])) {
 
     .event-info h3,
     .participants-list h3 {
-        color: #FF6B6B;
+        color: #0B462B;
         margin-bottom: 15px;
     }
 

@@ -5,7 +5,7 @@ body.dark-mode .contact-header {
 }
 
 body.dark-mode .direct-contact {
-    background: #1e1e1e;
+    background: #14221B;
     box-shadow: 0 4px 12px rgba(255,255,255,0.05);
 }
 
@@ -41,7 +41,7 @@ body.dark-mode .direct-contact i {
 .contact-header h2 {
     font-size: 2.5rem;
     margin-bottom: 10px;
-    font-family: 'Baloo 2', cursive;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
 }
 .contact-header p {
     font-size: 1.1rem;
@@ -58,7 +58,7 @@ body.dark-mode .direct-contact i {
     animation: fadeIn 1s ease-in-out;
 }
 .direct-contact h3 {
-    color: #FF6B6B;
+    color: #0B462B;
     margin-bottom: 20px;
     text-align: center;
 }
@@ -92,7 +92,7 @@ body.dark-mode .direct-contact i {
 .direct-contact li:nth-child(3) { animation-delay: 0.6s; }
 .direct-contact li:nth-child(4) { animation-delay: 0.8s; }
 .direct-contact a {
-    color: #FF6B6B;
+    color: #0B462B;
     text-decoration: none;
     font-weight: bold;
     transition: color 0.3s;

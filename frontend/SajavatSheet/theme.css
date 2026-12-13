@@ -1,0 +1,44 @@
+/* Brevo Mint & Forest Green Design System for MajamaMeet */
+:root {
+    --mm-primary: #0B462B;
+    --mm-primary-hover: #083621;
+    --mm-primary-soft: #EDFFE5;
+    --mm-lime: #B8FF9E;
+    --mm-cta: #181A18;
+    --mm-cta-hover: #0B462B;
+    --mm-primary-border: rgba(11, 70, 43, 0.25);
+    --mm-bg: #F6FFF2;
+    --mm-bg-warm: #EDFFE5;
+    --mm-card-bg: #FFFFFF;
+    --mm-input-bg: #F9FFF7;
+    --mm-text: #181A18;
+    --mm-muted: #4A554A;
+    --mm-border: #D9EBD3;
+    --mm-shadow: 0 10px 30px rgba(11, 70, 43, 0.06);
+    --mm-font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --mm-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body.dark-mode {
+    --mm-bg: #0B1410;
+    --mm-bg-warm: #101D17;
+    --mm-card-bg: #14221B;
+    --mm-input-bg: #1B2D24;
+    --mm-text: #F0FDF4;
+    --mm-muted: #A7C4B5;
+    --mm-border: rgba(184, 255, 158, 0.14);
+    --mm-primary-soft: rgba(184, 255, 158, 0.12);
+    --mm-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+body {
+    font-family: var(--mm-font-body);
+    background-color: var(--mm-bg);
+    color: var(--mm-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .brand-text {
+    font-family: var(--mm-font-heading);
+    letter-spacing: -0.02em;
+}

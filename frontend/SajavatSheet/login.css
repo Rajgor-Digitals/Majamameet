@@ -1,134 +1,80 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    padding: 0;
-    font-family: 'Montserrat', sans-serif;
-    background: #FEF8F0;
-    background-image: radial-gradient(circle at top left, #FFD93D 5%, transparent 20%),
-                      radial-gradient(circle at bottom right, #FF6B6B 5%, transparent 20%);
-    background-repeat: no-repeat;
-    height: 100vh;
+    padding: 24px 16px;
+    background: radial-gradient(circle at 50% 0%, #B8FF9E 0%, #EDFFE5 48%, #F6FFF2 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #181A18;
     display: flex;
     justify-content: center;
     align-items: center;
+    min-height: 100vh;
 }
 
 .wrappers {
-    background-color: white;
-    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.1);
-    width: 350px;
+    width: 100%;
+    max-width: 440px;
+    background: #FFFFFF;
+    border: 1px solid #D9EBD3;
+    border-radius: 20px;
+    padding: 36px 32px;
     text-align: center;
-}
-
-h1.login {
-    font-family: 'Baloo 2', cursive;
-    color: #FF6B6B;
-    font-size: 32px;
-}
-
-.wrappers h1 {
-    color: #ff6b6b;
-    margin-bottom: 20px;
-}
-
-.inputbox input{
-    margin: 15px 0;
-    width: 100%;
-    padding: 12px;
-    border-radius: 9px;
-    border: 1px solid #ccc;
-    font-size: 14px;
-}
-
-button {
-    background-color: #00BFA6;
-    color: white;
-    padding: 12px 25px;
-    border: none;
-    width: 100%;
-    font-weight: bold;
-    border-radius: 10px;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-}
-
-button:hover {
-    background-color: #009e8c;
-}
-
-p {
-    margin-top: 15px;
-    font-size: 14px;
-    color: #666;
-}
-
-.acc {
-    color: #FF6B6B;
-    text-decoration: none;
-    font-weight: bold;
-}
-
-.acc:hover {
-    text-decoration: underline;
+    box-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
+    animation: fadeIn 0.4s ease-out;
 }
 
 .wrappers img {
-    width: 100px;
-    margin-bottom: 10px;
+    width: 56px;
+    height: auto;
+    margin-bottom: 12px;
+    border-radius: 10px;
 }
 
-.acc {
-    display: inline-block;
-    margin-top: 10px;
-    text-decoration: none;
-    color: #ff6b6b;
-    font-weight: bold;
+h1.login,
+.wrappers h1 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #1B1B1B;
+    letter-spacing: -0.02em;
+    margin: 4px 0 22px;
 }
 
-.error-message {
-    background-color: #ffe0e0;
-    color: #d10000;
-    padding: 10px;
-    margin-bottom: 15px;
-    border-radius: 8px;
-    font-weight: bold;
-    font-size: 0.95rem;
-}
-
-.wrappers {
-    padding: 51px;
-    border-radius: 82px;
-    animation: fadeIn 1s ease forwards;
-    position: relative;
-}
-
-/* Shake animation for error case */
-@keyframes shake {
-    0% { transform: translateX(0); }
-    25% { transform: translateX(-10px); }
-    50% { transform: translateX(10px); }
-    75% { transform: translateX(-10px); }
-    100% { transform: translateX(0); }
-}
-
-/* Smooth entry animation */
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-30px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Eye icon inside password box */
 .inputbox {
     position: relative;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+.inputbox input,
+.inputbox input[type="password"],
+.inputbox input[type="text"],
+.inputbox input[type="email"] {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #1B1B1B;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .inputbox input[type="password"],
 .inputbox input[type="text"] {
-    width: 100%;
-    padding-right: 40px; /* space for eye icon */
+    padding-right: 42px;
 }
 
-/* Hide browser-native password reveal icon (e.g., Edge) so only FontAwesome eye shows */
+.inputbox input:focus {
+    border-color: #0B462B;
+    box-shadow: 0 0 0 3px rgba(11, 70, 43, 0.14);
+}
+
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
     display: none;
@@ -137,90 +83,159 @@ input[type="password"]::-ms-clear {
 #togglePassword,
 #toggleConfirmPassword {
     position: absolute;
-    top: 40%;
-    right: -8px;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
     cursor: pointer;
-    color: #888;
+    color: #6B7280;
+    transition: color 0.2s ease;
 }
 
-.inputbox input[type="password"], 
-.inputbox input[type="text"] {
+#togglePassword:hover,
+#toggleConfirmPassword:hover {
+    color: #1B1B1B;
+}
+
+button,
+.btn {
     width: 100%;
-    padding-right: 13px;
+    margin-top: 10px;
+    padding: 13px 20px;
+    background-color: #181A18;
+    border: none;
+    border-radius: 12px;
+    color: #FFFFFF;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(24, 26, 24, 0.16);
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+button:hover,
+.btn:hover {
+    background-color: #0B462B;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(11, 70, 43, 0.22);
+}
+
+p {
+    margin-top: 16px;
+    color: #525866;
+    font-size: 0.92rem;
+}
+
+.acc {
+    color: #0B462B;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: color 0.2s ease;
+}
+
+.acc:hover {
+    color: #083621;
+    text-decoration: underline;
+}
+
+.error-message {
+    color: #B91C1C;
+    background-color: #FEF2F2;
+    border: 1px solid #FECACA;
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
 }
 
 .shake {
     animation: shake 0.4s;
 }
 
-/* Live Password Condition Checkboxes (Custom Minimal MajamaMeet Theme) */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Password Rules Pills */
 .pwd-rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 14px;
+    padding: 0;
     list-style: none;
     text-align: left;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-    margin: -2px 0 16px;
-    padding: 0;
 }
 
 .pwd-rule {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: #f8fafc;
-    border: 1px solid #d1d5db;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    color: #374151;
-    transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    color: #4B5563;
+    background: #F6FFF2;
+    border: 1px solid #D9EBD3;
+    border-radius: 999px;
+    padding: 5px 11px;
+    transition: all 0.2s ease;
 }
 
 .pwd-rule input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
-    position: relative;
     width: 15px;
     height: 15px;
+    border: 1.5px solid #9CA3AF;
     border-radius: 50%;
-    border: 1.5px solid #cbd5e1;
-    background: #ffffff;
-    pointer-events: none;
-    margin: 0;
+    background: #FFFFFF;
+    position: relative;
+    cursor: default;
     flex-shrink: 0;
-    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
+    transition: all 0.2s ease;
 }
 
 .pwd-rule input[type="checkbox"]::after {
     content: "";
     position: absolute;
-    left: 4.2px;
-    top: 1.8px;
-    width: 3.8px;
-    height: 7px;
-    border: solid #ffffff;
-    border-width: 0 1.8px 1.8px 0;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
     transform: rotate(45deg) scale(0);
-    opacity: 0;
-    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+    transition: transform 0.15s ease;
 }
 
 .pwd-rule.met {
-    background: #e6fffa;
-    border-color: rgba(0, 191, 166, 0.55);
-    color: #065f46;
-    font-weight: 700;
+    color: #083D24;
+    background: #EDFFE5;
+    border-color: #0B462B;
 }
 
 .pwd-rule.met input[type="checkbox"] {
-    background: #00BFA6;
-    border-color: #00BFA6;
-    transform: scale(1.05);
+    background: #0B462B;
+    border-color: #0B462B;
 }
 
 .pwd-rule.met input[type="checkbox"]::after {
     transform: rotate(45deg) scale(1);
-    opacity: 1;
+}
+
+@media (max-width: 480px) {
+    .wrappers {
+        padding: 28px 20px;
+        border-radius: 16px;
+    }
 }

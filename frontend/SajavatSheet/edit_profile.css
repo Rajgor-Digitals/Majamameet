@@ -1,5 +1,5 @@
 body {
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background: linear-gradient(135deg, #FFDEE9, #B5FFFC);
             margin: 0;
         }
@@ -25,9 +25,9 @@ body {
         }
 
         .edit-profile-card h2 {
-            font-family: 'Baloo 2', cursive;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
             font-size: 2rem;
-            color: #FF6B6B;
+            color: #0B462B;
             margin-bottom: 20px;
         }
 
@@ -47,7 +47,7 @@ body {
         .edit-profile-card button {
             width: 100%;
             padding: 12px;
-            background: linear-gradient(to right, #00BFA6, #009e8c);
+            background: linear-gradient(to right, #0B462B, #083621);
             border: none;
             color: white;
             border-radius: 25px;
@@ -57,7 +57,7 @@ body {
         }
 
         .edit-profile-card button:hover {
-            background: linear-gradient(to right, #009e8c, #00BFA6);
+            background: linear-gradient(to right, #083621, #0B462B);
         }
 
         .error, .success {

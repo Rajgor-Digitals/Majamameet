@@ -13,8 +13,8 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
 <head>
     <title> MajamaMeet | Dashboard </title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/dashboard.css?v=2">
-<link rel="stylesheet" href="../frontend/SajavatSheet/event_carousel.css">
+<link rel="stylesheet" href="../frontend/SajavatSheet/dashboard.css?v=3">
+<link rel="stylesheet" href="../frontend/SajavatSheet/event_carousel.css?v=2">
 
 <?php include '../includes/header.php'; ?>
 
@@ -71,7 +71,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
             <div id="formContent">
                 <div class="text-center mb-8">
                     <div
-                        class="inline-flex items-center justify-center w-16 h-16 bg-[#FFF8E1] rounded-2xl mb-4 text-[#FFD93D] animate-float">
+                        class="inline-flex items-center justify-center w-16 h-16 bg-[#EDFFE5] rounded-2xl mb-4 text-[#0B462B] animate-float">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -86,7 +86,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                     <div class="space-y-2">
                         <div class="floating-label-group">
                             <input type="password" id="password" name="password" placeholder=" " required
-                                class="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#FF6B6B] focus:ring-4 focus:ring-red-50/50 transition-all">
+                                class="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#0B462B] focus:ring-4 focus:ring-emerald-50/50 transition-all">
                             <label for="password">New Password</label>
                             <button type="button" onclick="togglePassword('password', this)"
                                 class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600">
@@ -155,7 +155,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
 
                     <div class="floating-label-group">
                         <input type="password" id="confirmPassword" name="confirm_password" placeholder=" " required
-                            class="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#FF6B6B] focus:ring-4 focus:ring-red-50/50 transition-all">
+                            class="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#0B462B] focus:ring-4 focus:ring-emerald-50/50 transition-all">
                         <label for="confirmPassword">Confirm Password</label>
 
                         <!-- Toggle and Match Indicator Container -->
@@ -195,9 +195,9 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                     </div>
 
                     <button type="submit" id="submitBtn" disabled
-                        class="w-full py-4 bg-[#FF6B6B] disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-[#ff5252] text-white rounded-xl font-bold shadow-lg shadow-red-100 transition-all active:scale-[0.98] group relative overflow-hidden">
+                        class="w-full py-4 bg-[#181A18] disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-[#0B462B] text-white rounded-xl font-bold shadow-lg shadow-emerald-100 transition-all active:scale-[0.98] group relative overflow-hidden">
                         <span id="btnText">Save Password</span>
-                        <div id="btnLoader" class="hidden absolute inset-0 flex items-center justify-center bg-[#FF6B6B]">
+                        <div id="btnLoader" class="hidden absolute inset-0 flex items-center justify-center bg-[#181A18]">
                             <svg class="animate-spin h-6 w-6 text-white" stroke="currentColor" fill="none"
                                 viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke-width="4"></circle>
@@ -246,7 +246,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                 const matched = pwd === conf;
                 mS.classList.toggle('hidden', !matched); mE.classList.toggle('hidden', matched);
                 cInput.className = `w-full px-4 py-3.5 bg-white border rounded-xl outline-none focus:ring-4 transition-all ${matched ? 'border-green-500 focus:border-green-500 focus:ring-green-50/50' : 'border-red-300 focus:border-red-500 focus:ring-red-50/50'}`;
-            } else { matchInd.classList.add('hidden'); cInput.className = "w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#FF6B6B] focus:ring-4 focus:ring-red-50/50 transition-all"; }
+            } else { matchInd.classList.add('hidden'); cInput.className = "w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#0B462B] focus:ring-4 focus:ring-emerald-50/50 transition-all"; }
             document.getElementById('submitBtn').disabled = !(passCount === 4 && pwd === conf);
         }));
 

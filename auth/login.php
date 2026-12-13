@@ -72,10 +72,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
     <meta charset="UTF-8">
     <title>MajamaMeet | Login</title>
-    <meta name="viewport" content="width=device-width, initial-scale=0.7">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="../frontend/MajamaMeet_logo_design.png" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/theme.css?v=1">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/login.css?v=6">
     <!-- Google Sign-In -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
@@ -95,7 +97,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 <body>
     <div class="wrappers <?php echo !empty($error) ? 'shake' : ''; ?>" id="wrapper">
-        <h2 style="font-family: 'Baloo 2', cursive; color: #ff6b6b; margin-bottom: 20px;">Welcome to MajamaMeet!</h2>
+        <h2 style="font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; color: #181A18; margin-bottom: 20px;">Welcome to MajamaMeet!</h2>
         <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo">
 
         <form method="POST">

@@ -15,8 +15,9 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="frontend/SajavatSheet/index.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="frontend/SajavatSheet/theme.css?v=1">
+  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=2">
 
   <!-- Google Site Verification -->
   <meta name="google-site-verification" content="_jEycsfXpvVBwAUD3AbqrzipI4rPHjKhOfrD2I9OWHo" />

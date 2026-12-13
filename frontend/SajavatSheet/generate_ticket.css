@@ -2,7 +2,7 @@
 
 body {
     background: #f4f4f4;
-    font-family: Arial, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     padding: 30px;
 }
 
@@ -23,7 +23,7 @@ body {
 
 .left {
     width: 75%;
-    background: #fbbd08;
+    background: #0B462B;
     padding: 30px;
     color: white;
     display: flex;
@@ -54,7 +54,7 @@ body {
 }
 
 .box h5 {
-    color: #fbbd08;
+    color: #0B462B;
     margin: 0 0 8px;
 }
 
@@ -73,7 +73,7 @@ body {
 
 .code small {
     display: block;
-    color: #fbbd08;
+    color: #0B462B;
 }
 
 .code strong {
@@ -109,12 +109,12 @@ body {
     padding: 10px 20px;
     font-size: 16px;
     border: none;
-    background: #fbbd08;
+    background: #0B462B;
     color: black;
     border-radius: 8px;
     cursor: pointer;
 }
 
 #downloadBtn:hover {
-    background: #e0a800;
+    background: #083621;
 }

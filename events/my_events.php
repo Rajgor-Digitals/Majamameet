@@ -29,9 +29,9 @@ $result = mysqli_stmt_get_result($stmt);
     overflow-x: auto;
 }
 h2 {
-    font-family: 'Baloo 2', cursive;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: 2.5rem;
-    color: #FF6B6B;
+    color: #0B462B;
     text-align: center;
     margin-bottom: 30px;
 }
@@ -75,11 +75,11 @@ tr:hover {
     width: 90px;
 }
 .btn-edit {
-    background-color: #00BFA6;
+    background-color: #0B462B;
     color: white;
 }
 .btn-edit:hover {
-    background-color: #009e8c;
+    background-color: #083621;
 }
 .no-events {
     text-align: center;
@@ -135,7 +135,7 @@ tr:hover {
         font-weight: bold;
         display: block;
         margin-bottom: 4px;
-        color: #ff6b6b;
+        color: #0B462B;
         text-transform: uppercase;
         font-size: 0.85rem;
     }
@@ -154,17 +154,17 @@ body.dark-mode .main-content {
 }
 
 body.dark-mode .table-container {
-    background: #1e1e1e;
+    background: #14221B;
     box-shadow: 0px 8px 30px rgba(255, 255, 255, 0.05);
 }
 
 body.dark-mode table {
     color: #fff;
-    background-color: #1e1e1e;
+    background-color: #14221B;
 }
 
 body.dark-mode th {
-    background: linear-gradient(to right, #ff6b6b, #ffb3b3);
+    background: linear-gradient(to right, #0B462B, #B8FF9E);
     color: #fff;
 }
 
@@ -182,16 +182,16 @@ body.dark-mode .no-events {
 
 @media screen and (max-width: 768px) {
     body.dark-mode tr {
-        background-color: #1e1e1e;
+        background-color: #14221B;
     }
 
     body.dark-mode td {
-        background-color: #1e1e1e;
+        background-color: #14221B;
         color: #f0f0f0;
     }
 
     body.dark-mode td::before {
-        color: #ff6b6b;
+        color: #0B462B;
     }
 }
 </style>

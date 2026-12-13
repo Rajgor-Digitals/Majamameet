@@ -18,10 +18,10 @@
 }
 
 .edit-form h2 {
-    font-family: 'Baloo 2', cursive;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     font-size: 2rem;
     margin-bottom: 20px;
-    color: #FF6B6B;
+    color: #0B462B;
     text-align: center;
 }
 
@@ -43,7 +43,7 @@
     padding: 12px;
     border: none;
     border-radius: 25px;
-    background-color: #00BFA6;
+    background-color: #0B462B;
     color: white;
     font-size: 1rem;
     cursor: pointer;
@@ -51,7 +51,7 @@
 }
 
 .edit-form button:hover {
-    background-color: #009e8c;
+    background-color: #083621;
 }
 
 .success,
@@ -80,7 +80,7 @@
     margin: 20px auto;
     text-align: center;
     text-decoration: none;
-    color: #FF6B6B;
+    color: #0B462B;
     font-weight: bold;
 }
 
