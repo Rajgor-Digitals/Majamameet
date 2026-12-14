@@ -86,7 +86,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
 ?>
 <head>
     <title>MajamaMeet | View Participants</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/view_participants.css?v=8">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/view_participants.css?v=10">
 </head>
 
 <div class="vp-page">
@@ -98,25 +98,69 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
 
         <!-- Event Picker & Code Lookup -->
         <div class="vp-card vp-picker-card">
-            <form method="POST" class="vp-picker-grid <?php echo !empty($hostEvents) ? 'has-events' : ''; ?>" id="vpPickerForm">
-                <div class="vp-field">
-                    <label for="selected_event_code">Quick Select Your Event</label>
-                    <select id="selected_event_code" name="selected_event_code" class="vp-select" onchange="this.form.submit()">
-                        <option value="">-- Choose an event --</option>
-                        <?php foreach ($hostEvents as $he): ?>
-                            <option value="<?php echo htmlspecialchars($he['event_code']); ?>"
-                                <?php echo ($event_code === $he['event_code']) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($he['event_name']); ?> (<?php echo date("d/m/Y", strtotime($he['event_date'])); ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
+            <?php
+                $selectedEventLabel = '';
+                $selectedEventDate = '';
+                foreach ($hostEvents as $he) {
+                    if ($event_code === $he['event_code']) {
+                        $selectedEventLabel = $he['event_name'];
+                        $selectedEventDate = date("d/m/Y", strtotime($he['event_date']));
+                        break;
+                    }
+                }
+                $isManualCodeMode = !empty($hostEvents) && ((isset($_POST['search']) && $event_code !== '') || ($event_code !== '' && $selectedEventLabel === ''));
+            ?>
+            <form method="POST" class="vp-picker-grid <?php echo !empty($hostEvents) ? 'has-events' : ''; ?> <?php echo $isManualCodeMode ? 'mode-code' : ''; ?>" id="vpPickerForm">
                 <?php if (!empty($hostEvents)): ?>
-                    <button type="button" class="vp-code-toggle" id="vpCodeToggle" aria-expanded="false">
-                        <i class="fa-solid fa-key"></i> <span>Enter 12-char code instead</span>
-                    </button>
+                    <div class="vp-picker-mode-tabs" id="vpPickerModeTabs" role="tablist" aria-label="Event lookup method">
+                        <button type="button" class="vp-picker-mode-btn <?php echo !$isManualCodeMode ? 'active' : ''; ?>" data-mode="select" role="tab" aria-selected="<?php echo !$isManualCodeMode ? 'true' : 'false'; ?>">
+                            <i class="fa-solid fa-list-ul"></i> Select Event
+                        </button>
+                        <button type="button" class="vp-picker-mode-btn <?php echo $isManualCodeMode ? 'active' : ''; ?>" data-mode="code" role="tab" aria-selected="<?php echo $isManualCodeMode ? 'true' : 'false'; ?>">
+                            <i class="fa-solid fa-key"></i> Enter 12-Digit Code
+                        </button>
+                    </div>
                 <?php endif; ?>
+
+                <div class="vp-field vp-select-field">
+                    <label for="vpEventDropdownBtn">Quick Select Your Event</label>
+                    <input type="hidden" id="selected_event_code" name="selected_event_code" value="<?php echo htmlspecialchars($event_code); ?>">
+                    <div class="vp-dropdown" id="vpEventDropdown">
+                        <button type="button" class="vp-dd-trigger" id="vpEventDropdownBtn" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="vp-dd-value <?php echo $selectedEventLabel === '' ? 'is-placeholder' : ''; ?>">
+                                <?php if ($selectedEventLabel !== ''): ?>
+                                    <span class="vp-dd-text"><?php echo htmlspecialchars($selectedEventLabel); ?></span>
+                                    <span class="vp-dd-date-pill"><?php echo htmlspecialchars($selectedEventDate); ?></span>
+                                <?php else: ?>
+                                    <span class="vp-dd-text">Choose an event</span>
+                                <?php endif; ?>
+                            </span>
+                            <i class="fa-solid fa-chevron-down vp-dd-arrow" aria-hidden="true"></i>
+                        </button>
+                        <div class="vp-dd-menu" id="vpEventDropdownMenu" role="listbox" aria-label="Hosted Events">
+                            <?php if (!empty($hostEvents)): ?>
+                                <?php foreach ($hostEvents as $he):
+                                    $isSel = ($event_code === $he['event_code']);
+                                    $heDate = date("d/m/Y", strtotime($he['event_date']));
+                                ?>
+                                    <button type="button"
+                                        class="vp-dd-option <?php echo $isSel ? 'is-selected' : ''; ?>"
+                                        role="option"
+                                        aria-selected="<?php echo $isSel ? 'true' : 'false'; ?>"
+                                        data-value="<?php echo htmlspecialchars($he['event_code']); ?>">
+                                        <span class="vp-dd-opt-left">
+                                            <i class="fa-solid fa-check vp-dd-check" aria-hidden="true"></i>
+                                            <span class="vp-dd-opt-name"><?php echo htmlspecialchars($he['event_name']); ?></span>
+                                        </span>
+                                        <span class="vp-dd-date-pill"><?php echo htmlspecialchars($heDate); ?></span>
+                                    </button>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="vp-dd-empty">No hosted events found yet.</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="vp-field vp-code-field">
                     <label for="event_code_input">Or Enter 12-Character Code</label>
@@ -139,17 +183,8 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
             <div class="vp-card vp-welcome-card">
                 <div class="vp-welcome-icon"><i class="fa-solid fa-users-viewfinder"></i></div>
                 <h3>Select an event to view attendees</h3>
-                <p>Pick an event from your list below or enter a 12-character event code above.</p>
-                <?php if (!empty($hostEvents)): ?>
-                    <div class="vp-quick-events">
-                        <?php foreach (array_slice($hostEvents, 0, 6) as $he): ?>
-                            <a href="view_participants.php?event_code=<?php echo urlencode($he['event_code']); ?>" class="vp-quick-event-chip">
-                                <span class="vp-qe-name"><?php echo htmlspecialchars($he['event_name']); ?></span>
-                                <span class="vp-qe-date"><?php echo date("d/m/Y", strtotime($he['event_date'])); ?></span>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                <?php else: ?>
+                <p>Choose an event from the dropdown or enter a 12-character event code above.</p>
+                <?php if (empty($hostEvents)): ?>
                     <a href="create_event.php" class="vp-search-btn" style="text-decoration:none; display:inline-flex; margin-top:10px;">
                         <i class="fa-solid fa-plus"></i> Create Your First Event
                     </a>
@@ -381,19 +416,61 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
 <script>
 (function () {
     const pickerForm = document.getElementById('vpPickerForm');
-    const codeToggle = document.getElementById('vpCodeToggle');
-    if (pickerForm && codeToggle) {
-        codeToggle.addEventListener('click', function () {
-            const expanded = pickerForm.classList.toggle('show-code');
-            codeToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-            const labelSpan = codeToggle.querySelector('span');
-            if (labelSpan) {
-                labelSpan.textContent = expanded ? 'Hide code entry' : 'Enter 12-char code instead';
+    const ddWrap = document.getElementById('vpEventDropdown');
+    const ddBtn = document.getElementById('vpEventDropdownBtn');
+    const ddMenu = document.getElementById('vpEventDropdownMenu');
+    const ddHidden = document.getElementById('selected_event_code');
+    if (ddWrap && ddBtn && ddMenu && ddHidden && pickerForm) {
+        function closeDropdown() {
+            ddWrap.classList.remove('is-open');
+            ddBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        ddBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const isOpen = ddWrap.classList.toggle('is-open');
+            ddBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        ddMenu.querySelectorAll('.vp-dd-option').forEach(opt => {
+            opt.addEventListener('click', function () {
+                const val = opt.getAttribute('data-value') || '';
+                ddHidden.value = val;
+                closeDropdown();
+                pickerForm.submit();
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!ddWrap.contains(e.target)) {
+                closeDropdown();
             }
-            if (expanded) {
-                const input = document.getElementById('event_code_input');
-                if (input) input.focus();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeDropdown();
             }
+        });
+    }
+
+    const modeBtns = Array.from(document.querySelectorAll('.vp-picker-mode-btn'));
+    if (pickerForm && modeBtns.length > 0) {
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const mode = btn.getAttribute('data-mode');
+                const isCode = mode === 'code';
+                pickerForm.classList.toggle('mode-code', isCode);
+                modeBtns.forEach(b => {
+                    const active = b.getAttribute('data-mode') === mode;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                if (isCode) {
+                    const input = document.getElementById('event_code_input');
+                    if (input) input.focus();
+                }
+            });
         });
     }
 
