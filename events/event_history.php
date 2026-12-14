@@ -230,7 +230,7 @@ $totalCount = count($historyItems);
                                 </div>
                                 <div class="eh-actions">
                                     <?php if ($joinStatus === 'approved'): ?>
-                                        <a href="../tickets/my_ticket.php" class="eh-btn primary">
+                                        <a href="../tickets/ticket.php?event_code=<?php echo urlencode($item['event_code']); ?>" class="eh-btn primary">
                                             <i class="fa-solid fa-qrcode"></i> View Ticket
                                         </a>
                                     <?php else: ?>

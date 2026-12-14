@@ -8,20 +8,23 @@ if (!isset($_SESSION['email'])) {
 }
 
 $user_email = $_SESSION['email'];
-$event_code = $_GET['event_code'] ?? '';
+$event_code = trim($_GET['event_code'] ?? '');
 
 if (empty($event_code)) {
-    die("❌ Event code not provided.");
+    die("Event code not provided.");
 }
 
-// ✅ Fetch event + participant details including the REAL stored ticket_id
+// Fetch event + participant details including stored ticket_id, location, and status
 $sql = "SELECT 
-            e.event_name, 
-            e.event_date, 
-            e.event_time, 
-            s.Name AS host_name, 
-            ep.name AS participant_name, 
-            ep.ticket_id
+            e.event_name,
+            e.event_date,
+            e.event_time,
+            e.location,
+            e.is_private,
+            s.Name AS host_name,
+            ep.name AS participant_name,
+            ep.ticket_id,
+            ep.status
         FROM events e
         JOIN Users s ON e.host_email = s.email
         JOIN event_participants ep ON ep.event_code = e.event_code
@@ -32,85 +35,162 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 if ($result->num_rows === 0) {
-    die("❌ No ticket found for this event.");
+    die("No ticket found for this event.");
 }
 
 $row = $result->fetch_assoc();
-$event_name = strtoupper($row['event_name']);
-$event_date = date('d/m/Y', strtotime($row['event_date']));
-$event_time = $row['event_time'];
-$host_name = strtoupper($row['host_name']);
-$participant_name = strtoupper($row['participant_name']);
-$ticket_id = $row['ticket_id']; // ✅ Fetch from DB, don’t regenerate
+$participant_status = strtolower(trim($row['status'] ?? 'approved'));
+if ($participant_status !== 'approved' && $participant_status !== '') {
+    die("Your registration for this event is currently " . htmlspecialchars($participant_status) . ". Entry pass is available once approved.");
+}
 
-// ✅ Generate QR Code pointing to validation page with stored ticket_id
+$event_name = $row['event_name'];
+$event_date = !empty($row['event_date']) ? date('d/m/Y', strtotime($row['event_date'])) : 'TBD';
+$event_time = !empty($row['event_time']) ? date('h:i A', strtotime($row['event_time'])) : 'TBD';
+$event_location = !empty($row['location']) ? $row['location'] : 'Online / TBD';
+$is_private = !empty($row['is_private']);
+$host_name = $row['host_name'];
+$participant_name = !empty($row['participant_name']) ? $row['participant_name'] : $user_email;
+$ticket_id = $row['ticket_id'];
+
+// Generate QR Code pointing to validation page with stored ticket_id
 $ticket_url = $base_url . "/tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id);
-$qr_url = "https://api.qrserver.com/v1/create-qr-code/?data=" . urlencode($ticket_url) . "&size=100x100";
-$qr_image = base64_encode(file_get_contents($qr_url));
-$qr_src = 'data:image/png;base64,' . $qr_image;
+$qr_url = "https://api.qrserver.com/v1/create-qr-code/?data=" . urlencode($ticket_url) . "&size=220x220&margin=6";
+$qr_raw = @file_get_contents($qr_url);
+$qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)) : $qr_url;
 ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <title>MajamaMeet | Event Ticket</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/ticket.css" </head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MajamaMeet | Entry Pass - <?= htmlspecialchars($event_name) ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/ticket.css?v=2">
+</head>
 
 <body>
-
-    <div class="ticket-container">
-        <div class="ticket" id="ticket">
-            <div class="left">
-                <div class="title"><?= htmlspecialchars($event_name) ?></div>
-
-                <div class="info">
-                    <div class="box">
-                        <h5>DATE</h5>
-                        <p><?= $event_date ?></p>
-                    </div>
-                    <div class="box">
-                        <h5>TIME</h5>
-                        <p><?= $event_time ?></p>
-                    </div>
-                    <div class="box">
-                        <h5>HOST</h5>
-                        <p><?= $host_name ?></p>
-                    </div>
-                    <div class="box">
-                        <h5>PARTICIPANT</h5>
-                        <p><?= $participant_name ?></p>
-                    </div>
-                </div>
-
-                <div class="code">
-                    <small>Ticket ID</small>
-                    <strong><?= $ticket_id ?></strong>
-                    <small>Event Code: <?= htmlspecialchars($event_code) ?></small>
-                </div>
-            </div>
-            <div class="right">
-                <img src="<?= $qr_src ?>" alt="QR Code" class="qr-code">
-                <div class="right-text">MAJAMAMEET</div>
-                <div class="right-text">TICKET</div>
+    <div class="pass-page">
+        <!-- Top Actions (excluded from PNG download & print) -->
+        <div class="pass-toolbar">
+            <a href="../events/joined_events.php" class="pass-btn outline">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </a>
+            <div class="pass-toolbar-right">
+                <button type="button" class="pass-btn outline" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Print
+                </button>
+                <button type="button" class="pass-btn primary" id="downloadBtn">
+                    <i class="fa-solid fa-download"></i> Download Pass
+                </button>
             </div>
         </div>
-    </div>
 
-    <button id="downloadBtn">⬇ Download Ticket</button>
+        <!-- Digital Entry Pass -->
+        <div class="pass-wrapper">
+            <article class="pass-card" id="ticket">
+                <div class="pass-accent"></div>
+
+                <div class="pass-main">
+                    <div class="pass-brand-row">
+                        <div class="pass-brand">MajamaMeet</div>
+                        <span class="pass-status-pill">
+                            <i class="fa-solid fa-circle-check"></i> CONFIRMED ENTRY
+                        </span>
+                    </div>
+
+                    <div class="pass-event-head">
+                        <span class="pass-type-tag">
+                            <?php if ($is_private): ?>
+                                <i class="fa-solid fa-lock"></i> Private Event
+                            <?php else: ?>
+                                <i class="fa-solid fa-globe"></i> Public Event
+                            <?php endif; ?>
+                        </span>
+                        <h1><?= htmlspecialchars($event_name) ?></h1>
+                    </div>
+
+                    <div class="pass-details-grid">
+                        <div class="pass-detail">
+                            <span class="pass-label"><i class="fa-regular fa-calendar"></i> Date</span>
+                            <strong><?= htmlspecialchars($event_date) ?></strong>
+                        </div>
+                        <div class="pass-detail">
+                            <span class="pass-label"><i class="fa-regular fa-clock"></i> Time</span>
+                            <strong><?= htmlspecialchars($event_time) ?></strong>
+                        </div>
+                        <div class="pass-detail wide">
+                            <span class="pass-label"><i class="fa-solid fa-location-dot"></i> Venue / Location</span>
+                            <strong><?= htmlspecialchars($event_location) ?></strong>
+                        </div>
+                        <div class="pass-detail">
+                            <span class="pass-label"><i class="fa-regular fa-user"></i> Attendee</span>
+                            <strong><?= htmlspecialchars($participant_name) ?></strong>
+                        </div>
+                        <div class="pass-detail">
+                            <span class="pass-label"><i class="fa-regular fa-envelope"></i> Registered Email</span>
+                            <strong><?= htmlspecialchars($user_email) ?></strong>
+                        </div>
+                        <div class="pass-detail wide">
+                            <span class="pass-label"><i class="fa-solid fa-user-tie"></i> Hosted By</span>
+                            <strong><?= htmlspecialchars($host_name) ?></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Perforated Divider -->
+                <div class="pass-divider" aria-hidden="true">
+                    <span class="notch notch-a"></span>
+                    <span class="notch notch-b"></span>
+                </div>
+
+                <!-- QR Verification Stub -->
+                <div class="pass-stub">
+                    <div class="pass-qr-frame">
+                        <img src="<?= htmlspecialchars($qr_src) ?>" alt="Entry QR Code" class="pass-qr-img" crossorigin="anonymous">
+                    </div>
+
+                    <div class="pass-id-box">
+                        <small>TICKET ID</small>
+                        <strong><?= htmlspecialchars($ticket_id) ?></strong>
+                    </div>
+
+                    <div class="pass-code-meta">
+                        <span>Event Code: <strong><?= htmlspecialchars($event_code) ?></strong></span>
+                        <p>Present this QR pass at the entry gate for verification.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <script>
         document.getElementById('downloadBtn').addEventListener('click', function () {
-            html2canvas(document.getElementById('ticket')).then(function (canvas) {
+            const btn = this;
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+            html2canvas(document.getElementById('ticket'), {
+                scale: 2,
+                backgroundColor: null,
+                useCORS: true
+            }).then(function (canvas) {
                 const link = document.createElement('a');
-                link.download = 'event_ticket_<?= $ticket_id ?>.png';
-                link.href = canvas.toDataURL();
+                link.download = 'majamameet_pass_<?= htmlspecialchars($ticket_id) ?>.png';
+                link.href = canvas.toDataURL('image/png');
                 link.click();
+            }).finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = orig;
             });
         });
     </script>
-
 </body>
 
 </html>

@@ -1,11 +1,5 @@
 <?php
 include '../includes/header.php';
-?>
-
-<head>
-    <title>MajamaMeet | Search Event</title>
-</head>
-<?php
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -21,7 +15,12 @@ $error = "";
 $searched_code = "";
 
 if (isset($_POST['search'])) {
-    $searched_code = strtoupper(trim($_POST['event_code'] ?? ''));
+    $raw = trim($_POST['event_code'] ?? '');
+    if (preg_match('/code=([A-Za-z0-9]{12})/i', $raw, $m)) {
+        $searched_code = strtoupper($m[1]);
+    } else {
+        $searched_code = strtoupper($raw);
+    }
 } elseif (isset($_GET['code'])) {
     $searched_code = strtoupper(trim($_GET['code'] ?? ''));
 }
@@ -61,90 +60,208 @@ if ($searched_code !== '') {
             $participant_status = $part_row['status'];
         }
     } else {
-        $error = "❌ No event found with that code!";
+        $error = "No event found with code \"" . $searched_code . "\". Please check the 12-character code and try again.";
     }
 }
 ?>
+<head>
+    <title>MajamaMeet | Join Event</title>
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=6">
+</head>
 
-<link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=4">
+<div class="je-page">
+    <div class="je-container">
+        <!-- Page Header -->
+        <div class="je-header">
+            <h1>Join an Event</h1>
+            <p>Enter a 12-character invite code or paste an invite link to find and join an event.</p>
+        </div>
 
-<div class="main-content">
-    <div class="search-form">
-        <h2>🔎 Find Your Event</h2>
-        <form method="POST">
-            <input type="text" name="event_code" placeholder="Enter 12-digit Event Code" required maxlength="12"
-                minlength="12" value="<?php echo htmlspecialchars($searched_code); ?>">
-            <button type="submit" name="search">Search</button>
-        </form>
-
-        <?php if (!empty($error)): ?>
-            <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
-        <?php endif; ?>
-    </div>
-
-    <?php if ($event_details): ?>
-        <?php $is_private = !empty($event_details['is_private']); ?>
-        <div class="event-card">
-            <?php if (!empty($event_details['event_image'])): ?>
-                <div class="event-image">
-                    <img src="../<?php echo htmlspecialchars($event_details['event_image']); ?>" alt="Event Image">
-                </div>
-            <?php endif; ?>
-
-            <div class="event-badge <?php echo $is_private ? 'private' : 'public'; ?>">
-                <?php echo $is_private ? '🔒 Private Event &bull; Approval Required' : '🌐 Public Event &bull; Instant Ticket'; ?>
-            </div>
-
-            <h3><?php echo htmlspecialchars($event_details['event_name']); ?></h3>
-            <p><strong>Date:</strong> <?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?> at
-                <?php echo htmlspecialchars(date("g:i A", strtotime($event_details['event_time']))); ?>
-            </p>
-            <p><strong>Location:</strong> <?php echo htmlspecialchars($event_details['location']); ?></p>
-            <p><strong>Description:</strong> <?php echo htmlspecialchars($event_details['description']); ?></p>
-            <p><strong>Host:</strong> <?php echo htmlspecialchars($host_name); ?></p>
-            <p><strong>Tickets Left:</strong> <?php echo (int) $event_details['remaining_tickets']; ?></p>
-
-            <?php if ($event_details['host_email'] === $user_email): ?>
-                <div class="status-box host">
-                    <span>👑 You are the host of this event.</span>
-                    <a href="view_participants.php?event_code=<?php echo urlencode($event_details['event_code']); ?>"
-                        class="ticket-link-btn">Manage Participants</a>
-                </div>
-            <?php elseif ($participant_status === 'approved'): ?>
-                <div class="status-box approved">
-                    <span>✅ Approved &mdash; You're going!</span>
-                    <a href="../tickets/ticket.php?event_code=<?php echo urlencode($event_details['event_code']); ?>"
-                        class="ticket-link-btn">
-                        <i class="fas fa-ticket-alt"></i> View Ticket
-                    </a>
-                </div>
-            <?php elseif ($participant_status === 'pending'): ?>
-                <div class="status-box pending">
-                    <span>⏳ Request Pending Approval</span>
-                    <form method="POST" action="../BackendFiles/cancel_request.php"
-                        onsubmit="return confirm('Cancel your join request?');">
-                        <input type="hidden" name="event_code"
-                            value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
-                        <button type="submit" class="cancel-req-btn">Cancel Request</button>
-                    </form>
-                </div>
-            <?php elseif ($participant_status === 'rejected'): ?>
-                <div class="status-box rejected">
-                    <span>🚫 Your join request was declined by the host.</span>
-                </div>
-            <?php elseif ((int) $event_details['remaining_tickets'] > 0): ?>
-                <form method="POST" action="../BackendFiles/join_handler.php">
-                    <input type="hidden" name="event_code"
-                        value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
-                    <button class="join-btn" type="submit">
-                        <?php echo $is_private ? '🔒 Request to Join' : 'Join Now'; ?>
+        <!-- Code / Invite Link Lookup Card -->
+        <div class="je-card je-finder-card">
+            <form method="POST" class="je-finder-form" id="jeCodeForm">
+                <div class="je-input-group">
+                    <i class="fa-solid fa-key je-input-icon"></i>
+                    <input type="text" id="jeCodeInput" name="event_code" class="je-input"
+                        placeholder="Enter 12-char code or link..."
+                        required maxlength="120"
+                        value="<?php echo htmlspecialchars($searched_code); ?>">
+                    <button type="button" class="je-paste-btn" id="jePasteBtn" title="Paste from clipboard">
+                        <i class="fa-regular fa-clipboard"></i> <span>Paste</span>
                     </button>
-                </form>
-            <?php else: ?>
-                <p style="color: red; font-weight: bold; margin-top: 15px;">❌ Tickets are sold out!</p>
+                </div>
+                <button type="submit" name="search" class="je-submit-btn">
+                    <i class="fa-solid fa-magnifying-glass"></i> Find Event
+                </button>
+            </form>
+
+            <?php if (!empty($error)): ?>
+                <div class="je-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span><?php echo htmlspecialchars($error); ?></span>
+                </div>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
+
+        <!-- Searched Event Result -->
+        <?php if ($event_details): ?>
+            <?php
+                $is_private = !empty($event_details['is_private']);
+                $remTickets = (int) ($event_details['remaining_tickets'] ?? 0);
+                $totTickets = (int) ($event_details['total_tickets'] ?? 0);
+                $fillPct = $totTickets > 0 ? max(0, min(100, round((($totTickets - $remTickets) / $totTickets) * 100))) : 0;
+            ?>
+            <div class="je-card je-result-card">
+                <div class="je-result-topbar">
+                    <span class="je-badge <?php echo $is_private ? 'private' : 'public'; ?>">
+                        <?php if ($is_private): ?>
+                            <i class="fa-solid fa-lock"></i> Private Event &bull; Approval Required
+                        <?php else: ?>
+                            <i class="fa-solid fa-globe"></i> Public Event &bull; Instant Ticket
+                        <?php endif; ?>
+                    </span>
+                    <a href="event_search.php" class="je-clear-link"><i class="fa-solid fa-xmark"></i> Clear</a>
+                </div>
+
+                <div class="je-result-body <?php echo !empty($event_details['event_image']) ? 'has-media' : ''; ?>">
+                    <?php if (!empty($event_details['event_image'])): ?>
+                        <div class="je-result-media">
+                            <img src="../<?php echo htmlspecialchars($event_details['event_image']); ?>" alt="<?php echo htmlspecialchars($event_details['event_name']); ?>">
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="je-result-info">
+                        <h2><?php echo htmlspecialchars($event_details['event_name']); ?></h2>
+
+                        <div class="je-meta-grid">
+                            <div class="je-meta-item">
+                                <i class="fa-regular fa-calendar"></i>
+                                <div>
+                                    <small>Date</small>
+                                    <strong><?php echo date("d/m/Y", strtotime($event_details['event_date'])); ?></strong>
+                                </div>
+                            </div>
+                            <div class="je-meta-item">
+                                <i class="fa-regular fa-clock"></i>
+                                <div>
+                                    <small>Time</small>
+                                    <strong><?php echo htmlspecialchars(date("h:i A", strtotime($event_details['event_time']))); ?></strong>
+                                </div>
+                            </div>
+                            <div class="je-meta-item">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <div>
+                                    <small>Location</small>
+                                    <strong><?php echo htmlspecialchars($event_details['location'] ?: 'Online / TBD'); ?></strong>
+                                </div>
+                            </div>
+                            <div class="je-meta-item">
+                                <i class="fa-solid fa-user-tie"></i>
+                                <div>
+                                    <small>Hosted By</small>
+                                    <strong><?php echo htmlspecialchars($host_name); ?></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($event_details['description'])): ?>
+                            <p class="je-desc"><?php echo nl2br(htmlspecialchars($event_details['description'])); ?></p>
+                        <?php endif; ?>
+
+                        <div class="je-capacity-box">
+                            <div class="je-capacity-head">
+                                <span><i class="fa-solid fa-ticket"></i> Tickets Available</span>
+                                <strong><?php echo $remTickets; ?> left<?php echo $totTickets > 0 ? ' of ' . $totTickets : ''; ?></strong>
+                            </div>
+                            <?php if ($totTickets > 0): ?>
+                                <div class="je-capacity-bar">
+                                    <div class="je-capacity-fill" style="width: <?php echo $fillPct; ?>%;"></div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Action / Status Box -->
+                        <div class="je-action-area">
+                            <?php if ($event_details['host_email'] === $user_email): ?>
+                                <div class="je-status-box host">
+                                    <span><i class="fa-solid fa-crown"></i> You are the host of this event.</span>
+                                    <a href="view_participants.php?event_code=<?php echo urlencode($event_details['event_code']); ?>" class="je-btn primary">
+                                        Manage Participants
+                                    </a>
+                                </div>
+                            <?php elseif ($participant_status === 'approved'): ?>
+                                <div class="je-status-box approved">
+                                    <span><i class="fa-solid fa-circle-check"></i> Approved &mdash; You're going!</span>
+                                    <a href="../tickets/ticket.php?event_code=<?php echo urlencode($event_details['event_code']); ?>" class="je-btn primary">
+                                        <i class="fa-solid fa-qrcode"></i> View Ticket
+                                    </a>
+                                </div>
+                            <?php elseif ($participant_status === 'pending'): ?>
+                                <div class="je-status-box pending">
+                                    <span><i class="fa-solid fa-hourglass-half"></i> Join request pending host approval</span>
+                                    <form method="POST" action="../BackendFiles/cancel_request.php" onsubmit="return confirm('Cancel your join request?');">
+                                        <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
+                                        <button type="submit" class="je-btn danger">Cancel Request</button>
+                                    </form>
+                                </div>
+                            <?php elseif ($participant_status === 'rejected'): ?>
+                                <div class="je-status-box rejected">
+                                    <span><i class="fa-solid fa-ban"></i> Your join request was declined by the host.</span>
+                                </div>
+                            <?php elseif ($remTickets > 0): ?>
+                                <form method="POST" action="../BackendFiles/join_handler.php">
+                                    <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
+                                    <button class="je-btn primary full" type="submit">
+                                        <?php if ($is_private): ?>
+                                            <i class="fa-solid fa-paper-plane"></i> Request to Join Event
+                                        <?php else: ?>
+                                            <i class="fa-solid fa-ticket"></i> Join Event &amp; Get Ticket
+                                        <?php endif; ?>
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <div class="je-status-box rejected">
+                                    <span><i class="fa-solid fa-circle-xmark"></i> Sold Out &mdash; No tickets remaining.</span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
 </div>
 
-<?php include '../includes/footer.php' ?>
+<script>
+(function () {
+    const codeInput = document.getElementById('jeCodeInput');
+    const codeForm = document.getElementById('jeCodeForm');
+    const pasteBtn = document.getElementById('jePasteBtn');
+
+    function extractCode(raw) {
+        const val = (raw || '').trim();
+        const match = val.match(/code=([A-Za-z0-9]{12})/i);
+        return (match ? match[1] : val).toUpperCase().slice(0, 12);
+    }
+
+    if (codeForm && codeInput) {
+        codeForm.addEventListener('submit', function () {
+            codeInput.value = extractCode(codeInput.value);
+        });
+    }
+
+    if (pasteBtn && codeInput && navigator.clipboard && navigator.clipboard.readText) {
+        pasteBtn.addEventListener('click', function () {
+            navigator.clipboard.readText().then(text => {
+                const extracted = extractCode(text);
+                if (extracted) {
+                    codeInput.value = extracted;
+                    codeInput.focus();
+                }
+            }).catch(() => {});
+        });
+    }
+})();
+</script>
+
+<?php include '../includes/footer.php'; ?>
