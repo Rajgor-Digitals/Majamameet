@@ -7,7 +7,45 @@ if (!isset($_SESSION['email'])) {
     exit();
 }
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['delete'])) {
+    header("Location: ../user/profile.php");
+    exit();
+}
+
 $user_email = $_SESSION['email'];
+$confirm_password = $_POST['confirm_password'] ?? '';
+
+if ($confirm_password === '') {
+    header("Location: ../user/profile.php?err=PasswordRequired");
+    exit();
+}
+
+// Verify current password before deleting account
+$pwStmt = $conn->prepare("SELECT password FROM Users WHERE email = ? LIMIT 1");
+$pwStmt->bind_param("s", $user_email);
+$pwStmt->execute();
+$pwRes = $pwStmt->get_result();
+$userRow = $pwRes->fetch_assoc();
+$pwStmt->close();
+
+$stored_password = $userRow['password'] ?? '';
+$pw_info = password_get_info($stored_password);
+$password_matches = false;
+
+if ($stored_password !== '') {
+    if (!empty($pw_info['algo'])) {
+        $password_matches = password_verify($confirm_password, $stored_password);
+    } else {
+        // Legacy plaintext fallback for accounts created before password_hash()
+        $password_matches = hash_equals($stored_password, $confirm_password);
+    }
+}
+unset($stored_password, $userRow);
+
+if (!$password_matches) {
+    header("Location: ../user/profile.php?err=WrongDeletePassword");
+    exit();
+}
 
 // Start transaction
 $conn->begin_transaction();
@@ -36,7 +74,7 @@ try {
     }
     $stmt->close();
 
-    // Step 2: Delete user’s participation in other events
+    // Step 2: Delete user's participation in other events
     $del_user_part = $conn->prepare("DELETE FROM event_participants WHERE user_email = ?");
     $del_user_part->bind_param("s", $user_email);
     $del_user_part->execute();
@@ -61,7 +99,7 @@ try {
 } catch (Exception $e) {
     // Rollback if something goes wrong
     $conn->rollback();
-    echo "Error deleting account: " . $e->getMessage();
+    echo "Error deleting account: " . htmlspecialchars($e->getMessage());
 }
 
 $conn->close();

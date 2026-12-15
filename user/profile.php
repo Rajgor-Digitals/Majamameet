@@ -18,6 +18,16 @@ if (isset($_GET['msg']) && $_GET['msg'] === 'ProfileUpdated') {
     $flashSuccess = 'Your profile has been updated successfully.';
 }
 
+if (isset($_GET['err'])) {
+    if ($_GET['err'] === 'PasswordRequired') {
+        $flashError = 'Please enter your current password to delete your account.';
+        $activeTab = 'settings';
+    } elseif ($_GET['err'] === 'WrongDeletePassword') {
+        $flashError = 'Incorrect password. Account deletion was cancelled.';
+        $activeTab = 'settings';
+    }
+}
+
 // Ensure 7-day cooldown tracking columns exist on Users
 foreach (['name_changed_at', 'password_changed_at'] as $col) {
     $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM Users LIKE '" . $col . "'");
@@ -218,13 +228,22 @@ while ($row = mysqli_fetch_assoc($actRes)) {
             </div>
         <?php endif; ?>
 
+        <?php
+            $nameParts = preg_split('/\s+/', trim($name));
+            $initials = '';
+            foreach ($nameParts as $part) {
+                if ($part !== '') {
+                    $initials .= strtoupper(substr($part, 0, 1));
+                }
+                if (strlen($initials) >= 2) break;
+            }
+            if ($initials === '') $initials = 'MM';
+        ?>
+
         <!-- Clean Top Profile Header + Tabs -->
         <section class="up-header-card">
             <div class="up-header-top">
-                <div class="up-avatar">
-                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=<?php echo urlencode($name); ?>"
-                        alt="<?php echo htmlspecialchars($name); ?> avatar">
-                </div>
+                <div class="up-initials-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials); ?></div>
 
                 <div class="up-user-meta">
                     <div class="up-user-title">
@@ -502,15 +521,21 @@ while ($row = mysqli_fetch_assoc($actRes)) {
 <div class="up-modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="up-modal">
         <h4 id="deleteModalTitle">Delete your account?</h4>
-        <p>This permanently deletes <strong><?php echo htmlspecialchars($email); ?></strong>, your hosted events, and your registrations.</p>
-        <div class="up-modal-actions">
-            <button type="button" class="up-btn up-btn-secondary" id="cancelDeleteBtn">Cancel</button>
-            <form action="../BackendFiles/delete_account.php" method="POST" style="margin: 0;">
-                <button type="submit" name="delete" class="up-btn up-btn-danger" style="width: 100%;">
+        <p>This permanently deletes <strong><?php echo htmlspecialchars($email); ?></strong>, your hosted events, and your registrations. Enter your current password to confirm.</p>
+        <form action="../BackendFiles/delete_account.php" method="POST" class="up-form" autocomplete="off" style="margin: 0;">
+            <div class="up-field">
+                <label for="deleteConfirmPw">Current Password</label>
+                <input type="password" id="deleteConfirmPw" name="confirm_password" class="up-input"
+                    placeholder="Enter your current password" autocomplete="new-password"
+                    readonly onfocus="this.removeAttribute('readonly');" required>
+            </div>
+            <div class="up-modal-actions">
+                <button type="button" class="up-btn up-btn-secondary" id="cancelDeleteBtn">Cancel</button>
+                <button type="submit" name="delete" class="up-btn up-btn-danger">
                     <i class="fa-solid fa-trash-can"></i> Yes, Delete
                 </button>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -575,20 +600,29 @@ while ($row = mysqli_fetch_assoc($actRes)) {
     const modal = document.getElementById('deleteModal');
     const openBtn = document.getElementById('openDeleteModalBtn');
     const cancelBtn = document.getElementById('cancelDeleteBtn');
+    const deletePwInput = document.getElementById('deleteConfirmPw');
+
+    function closeDeleteModal() {
+        if (modal) modal.classList.remove('open');
+        if (deletePwInput) deletePwInput.value = '';
+    }
 
     if (openBtn && modal) {
-        openBtn.addEventListener('click', function () { modal.classList.add('open'); });
+        openBtn.addEventListener('click', function () {
+            if (deletePwInput) deletePwInput.value = '';
+            modal.classList.add('open');
+        });
     }
     if (cancelBtn && modal) {
-        cancelBtn.addEventListener('click', function () { modal.classList.remove('open'); });
+        cancelBtn.addEventListener('click', closeDeleteModal);
     }
     if (modal) {
         modal.addEventListener('click', function (e) {
-            if (e.target === modal) modal.classList.remove('open');
+            if (e.target === modal) closeDeleteModal();
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modal.classList.contains('open')) {
-                modal.classList.remove('open');
+                closeDeleteModal();
             }
         });
     }
