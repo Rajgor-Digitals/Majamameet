@@ -1,0 +1,197 @@
+<?php
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+require '../DataBaseConn/db.php';
+
+if (!isset($_SESSION['email'])) {
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'message' => 'Session expired. Please log in again.']);
+    exit();
+}
+
+$host_email = $_SESSION['email'];
+$action = $_POST['action'] ?? $_GET['action'] ?? '';
+
+function getEventCheckinStats($conn, $event_code, $host_email) {
+    $statsSql = "SELECT
+                    COUNT(CASE WHEN ep.status = 'approved' THEN 1 END) AS total_approved,
+                    COUNT(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN 1 END) AS checked_in
+                 FROM event_participants ep
+                 JOIN events e ON ep.event_code = e.event_code
+                 WHERE ep.event_code = ? AND e.host_email = ?";
+    $st = $conn->prepare($statsSql);
+    $st->bind_param("ss", $event_code, $host_email);
+    $st->execute();
+    $res = $st->get_result()->fetch_assoc();
+    $st->close();
+    return [
+        'total_approved' => (int) ($res['total_approved'] ?? 0),
+        'checked_in' => (int) ($res['checked_in'] ?? 0)
+    ];
+}
+
+if ($action === 'verify_scan' || $action === 'checkin_ticket') {
+    $rawTicket = trim($_POST['ticket_id'] ?? '');
+    if (preg_match('/ticket_id=([^&\s]+)/i', $rawTicket, $m)) {
+        $ticket_id = urldecode($m[1]);
+    } else {
+        $ticket_id = $rawTicket;
+    }
+
+    $locked_event_code = trim($_POST['locked_event_code'] ?? '');
+
+    if ($ticket_id === '') {
+        echo json_encode(['status' => 'invalid', 'message' => 'No Ticket ID provided.']);
+        exit();
+    }
+
+    // Ensure checked_in_at column exists so staff see exact timestamp on 2nd scan
+    $colCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
+    $hasCheckedInAt = ($colCheck && $colCheck->num_rows > 0);
+    if (!$hasCheckedInAt) {
+        if ($conn->query("ALTER TABLE event_participants ADD COLUMN checked_in_at DATETIME NULL")) {
+            $hasCheckedInAt = true;
+        }
+    }
+
+    $checkedInCol = $hasCheckedInAt ? ", ep.checked_in_at" : "";
+    $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code,
+                   ep.status AS reg_status, ep.ticket_status{$checkedInCol},
+                   e.event_name, e.event_date, e.event_time, e.host_email
+            FROM event_participants ep
+            JOIN events e ON ep.event_code = e.event_code
+            WHERE ep.ticket_id = ?
+            LIMIT 1";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("s", $ticket_id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$row) {
+        echo json_encode([
+            'status' => 'invalid',
+            'message' => 'Ticket ID "' . $ticket_id . '" was not found.',
+            'ticket_id' => $ticket_id
+        ]);
+        exit();
+    }
+
+    if (strcasecmp($row['host_email'], $host_email) !== 0) {
+        echo json_encode([
+            'status' => 'unauthorized',
+            'message' => 'Unauthorized: This ticket belongs to another host.',
+            'ticket_id' => $row['ticket_id']
+        ]);
+        exit();
+    }
+
+    $attendee = [
+        'name' => $row['participant_name'],
+        'email' => $row['user_email'],
+        'ticket_id' => $row['ticket_id'],
+        'event_code' => $row['event_code'],
+        'event_name' => $row['event_name'],
+        'event_date' => !empty($row['event_date']) ? date('d/m/Y', strtotime($row['event_date'])) : '',
+        'event_time' => !empty($row['event_time']) ? date('h:i A', strtotime($row['event_time'])) : ''
+    ];
+
+    if ($locked_event_code !== '' && strcasecmp($row['event_code'], $locked_event_code) !== 0) {
+        echo json_encode([
+            'status' => 'wrong_event',
+            'message' => 'Wrong Event: Ticket is for "' . $row['event_name'] . '".',
+            'attendee' => $attendee
+        ]);
+        exit();
+    }
+
+    $regStatus = strtolower(trim($row['reg_status'] ?? 'approved'));
+    if ($regStatus !== 'approved' && $regStatus !== '') {
+        echo json_encode([
+            'status' => 'invalid',
+            'message' => 'Registration is currently "' . $regStatus . '" (not approved).',
+            'attendee' => $attendee
+        ]);
+        exit();
+    }
+
+    if (strtolower(trim($row['ticket_status'] ?? '')) === 'used') {
+        $checkedAtFormatted = !empty($row['checked_in_at'])
+            ? date('d/m/Y, h:i A', strtotime($row['checked_in_at']))
+            : 'an earlier time';
+        $attendee['checked_in_at'] = $checkedAtFormatted;
+        echo json_encode([
+            'status' => 'used',
+            'checked_in_at' => $checkedAtFormatted,
+            'message' => 'Duplicate Scan! Already checked in on ' . $checkedAtFormatted . '.',
+            'attendee' => $attendee,
+            'event_stats' => getEventCheckinStats($conn, $row['event_code'], $host_email)
+        ]);
+        exit();
+    }
+
+    // Single-use enforcement: 1st valid scan atomically marks ticket as 'used'
+    $updSql = $hasCheckedInAt
+        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND ticket_status = 'unused'"
+        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND ticket_status = 'unused'";
+    $upd = $conn->prepare($updSql);
+    $upd->bind_param("s", $ticket_id);
+    $upd->execute();
+    $checkedInNow = ($upd->affected_rows > 0);
+    $upd->close();
+
+    echo json_encode([
+        'status' => 'valid',
+        'checked_in' => $checkedInNow,
+        'message' => 'Entry Granted! Ticket marked as used (single-scan complete).',
+        'attendee' => $attendee,
+        'event_stats' => getEventCheckinStats($conn, $row['event_code'], $host_email)
+    ]);
+    exit();
+}
+
+if ($action === 'search_attendee') {
+    $q = trim($_GET['q'] ?? $_POST['q'] ?? '');
+    $locked_event_code = trim($_GET['locked_event_code'] ?? $_POST['locked_event_code'] ?? '');
+
+    if ($q === '') {
+        echo json_encode(['status' => 'ok', 'matches' => []]);
+        exit();
+    }
+
+    $like = '%' . $q . '%';
+    if ($locked_event_code !== '') {
+        $sql = "SELECT ep.ticket_id, ep.name, ep.user_email, ep.ticket_status, ep.event_code, e.event_name
+                FROM event_participants ep
+                JOIN events e ON ep.event_code = e.event_code
+                WHERE e.host_email = ? AND ep.status = 'approved' AND ep.event_code = ?
+                  AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
+                ORDER BY ep.name ASC
+                LIMIT 8";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("sssss", $host_email, $locked_event_code, $like, $like, $like);
+    } else {
+        $sql = "SELECT ep.ticket_id, ep.name, ep.user_email, ep.ticket_status, ep.event_code, e.event_name
+                FROM event_participants ep
+                JOIN events e ON ep.event_code = e.event_code
+                WHERE e.host_email = ? AND ep.status = 'approved'
+                  AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
+                ORDER BY e.event_date DESC, ep.name ASC
+                LIMIT 8";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("ssss", $host_email, $like, $like, $like);
+    }
+
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $matches = [];
+    while ($r = $res->fetch_assoc()) {
+        $matches[] = $r;
+    }
+    $stmt->close();
+
+    echo json_encode(['status' => 'ok', 'matches' => $matches]);
+    exit();
+}
+
+echo json_encode(['status' => 'error', 'message' => 'Unknown action.']);
