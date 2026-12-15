@@ -311,7 +311,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 <i class="fas fa-users"></i> <span>Join Event</span>
             </a>
             <a href="<?= $base ?>events/joined_events.php" class="<?= ($current_page == 'joined_events.php') ? 'active' : ''; ?>">
-                <i class="fas fa-user-friends"></i> <span>Joined Events</span>
+                <i class="fas fa-user-friends"></i> <span>My Events</span>
             </a>
             <a href="<?= $base ?>tickets/my_tickets.php" class="<?= ($current_page == 'my_tickets.php') ? 'active' : ''; ?>">
                 <i class="fas fa-ticket-alt"></i> <span>My Tickets</span>
