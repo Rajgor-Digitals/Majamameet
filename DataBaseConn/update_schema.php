@@ -31,9 +31,11 @@ run_query($conn, "ALTER TABLE event_participants ADD COLUMN approved_at DATETIME
 // Add unique constraint
 run_query($conn, "ALTER TABLE event_participants ADD UNIQUE KEY unique_participant (user_email, event_code)");
 
-// 3. Update Users table for Email verification
+// 3. Update Users table for Email verification & 7-day change cooldowns
 echo "Updating Users table...\n";
 run_query($conn, "ALTER TABLE Users ADD COLUMN is_verified TINYINT(1) NOT NULL DEFAULT 0");
+run_query($conn, "ALTER TABLE Users ADD COLUMN name_changed_at DATETIME NULL");
+run_query($conn, "ALTER TABLE Users ADD COLUMN password_changed_at DATETIME NULL");
 run_query($conn, "ALTER TABLE Users DROP COLUMN otp_code");
 run_query($conn, "ALTER TABLE Users DROP COLUMN otp_expires_at");
 

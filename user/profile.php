@@ -1,5 +1,5 @@
 <?php
-session_start();
+include '../includes/header.php';
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -7,243 +7,592 @@ if (!isset($_SESSION['email'])) {
     exit();
 }
 
-$name = $_SESSION['name'];
 $email = $_SESSION['email'];
+$name = $_SESSION['name'] ?? 'Member';
 
-// --- Fetch Real Stats ---
-// 1. Events Created
-$stmt = mysqli_prepare($conn, "SELECT COUNT(*) as count FROM events WHERE host_email = ?");
-mysqli_stmt_bind_param($stmt, "s", $email);
-mysqli_stmt_execute($stmt);
-$res = mysqli_stmt_get_result($stmt);
-$events_created = mysqli_fetch_assoc($res)['count'] ?? 0;
+$flashSuccess = '';
+$flashError = '';
+$activeTab = 'overview';
 
-// 2. Events Joined
-$stmt = mysqli_prepare($conn, "SELECT COUNT(*) as count FROM event_participants WHERE user_email = ?");
-mysqli_stmt_bind_param($stmt, "s", $email);
-mysqli_stmt_execute($stmt);
-$res = mysqli_stmt_get_result($stmt);
-$events_joined = mysqli_fetch_assoc($res)['count'] ?? 0;
+if (isset($_GET['msg']) && $_GET['msg'] === 'ProfileUpdated') {
+    $flashSuccess = 'Your profile has been updated successfully.';
+}
 
-// 3. Recent Activity (Latest 3 events)
-$stmt = mysqli_prepare($conn, "
-    (SELECT event_name, event_date, 'created' as type FROM events WHERE host_email = ?)
-    UNION
-    (SELECT e.event_name, e.event_date, 'joined' as type FROM event_participants ep JOIN events e ON ep.event_code = e.event_code WHERE ep.user_email = ?)
-    ORDER BY event_date DESC LIMIT 3
-");
-mysqli_stmt_bind_param($stmt, "ss", $email, $email);
-mysqli_stmt_execute($stmt);
-$recent_activity = mysqli_stmt_get_result($stmt);
-?>
+// Ensure 7-day cooldown tracking columns exist on Users
+foreach (['name_changed_at', 'password_changed_at'] as $col) {
+    $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM Users LIKE '" . $col . "'");
+    if ($colCheck && mysqli_num_rows($colCheck) === 0) {
+        @mysqli_query($conn, "ALTER TABLE Users ADD COLUMN " . $col . " DATETIME NULL");
+    }
+}
 
-<!DOCTYPE html>
-<html lang="en">
+function up_cooldown_state($lastChangedAt, $cooldownDays = 7) {
+    if (empty($lastChangedAt)) {
+        return ['locked' => false, 'unlock_ts' => 0, 'days_left' => 0];
+    }
+    $lastTs = strtotime($lastChangedAt);
+    if ($lastTs === false) {
+        return ['locked' => false, 'unlock_ts' => 0, 'days_left' => 0];
+    }
+    $unlockTs = $lastTs + ($cooldownDays * 86400);
+    if (time() < $unlockTs) {
+        return [
+            'locked' => true,
+            'unlock_ts' => $unlockTs,
+            'days_left' => (int) ceil(($unlockTs - time()) / 86400)
+        ];
+    }
+    return ['locked' => false, 'unlock_ts' => 0, 'days_left' => 0];
+}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MajamaMeet | User Profile</title>
+// Fetch user record
+$userStmt = mysqli_prepare($conn, "SELECT Name, email, is_verified, password, name_changed_at, password_changed_at FROM Users WHERE email = ? LIMIT 1");
+mysqli_stmt_bind_param($userStmt, "s", $email);
+mysqli_stmt_execute($userStmt);
+$userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($userStmt));
 
-    <!-- Modern Stack -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+$nameCooldown = up_cooldown_state($userRow['name_changed_at'] ?? null);
+$pwCooldown = up_cooldown_state($userRow['password_changed_at'] ?? null);
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
-                    animation: {
-                        'float': 'float 6s ease-in-out infinite',
-                        'fade-in': 'fadeIn 0.8s ease-out forwards',
-                        'slide-up': 'slideUp 0.6s ease-out forwards',
-                    },
-                    keyframes: {
-                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-20px)' } },
-                        fadeIn: { 'from': { opacity: '0' }, 'to': { opacity: '1' } },
-                        slideUp: { 'from': { opacity: '0', transform: 'translateY(20px)' }, 'to': { opacity: '1', transform: 'translateY(0)' } }
-                    }
+// Handle inline profile & password update
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
+    $activeTab = 'settings';
+    $currentName = $userRow['Name'] ?? $name;
+    $newName = $nameCooldown['locked'] ? $currentName : trim($_POST['name'] ?? '');
+    $oldPassword = $_POST['old_password'] ?? '';
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+
+    $nameChanged = ($newName !== $currentName);
+    $passwordChanged = ($newPassword !== '');
+
+    $storedPassword = $userRow['password'] ?? '';
+    $pwInfo = password_get_info($storedPassword);
+    $oldMatches = false;
+    if ($storedPassword !== '') {
+        if (!empty($pwInfo['algo'])) {
+            $oldMatches = password_verify($oldPassword, $storedPassword);
+        } else {
+            $oldMatches = hash_equals($storedPassword, $oldPassword);
+        }
+    }
+    unset($storedPassword);
+
+    if ($newName === '') {
+        $flashError = 'Please enter a valid full name.';
+    } elseif ($nameChanged && $nameCooldown['locked']) {
+        $flashError = 'You can change your name again on ' . date('d M Y', $nameCooldown['unlock_ts']) . ' (7-day limit).';
+    } elseif ($passwordChanged && $pwCooldown['locked']) {
+        $flashError = 'You can change your password again on ' . date('d M Y', $pwCooldown['unlock_ts']) . ' (7-day limit).';
+    } elseif (!$nameChanged && !$passwordChanged) {
+        $flashError = 'No changes detected. Update your name or enter a new password.';
+    } elseif (!$oldMatches) {
+        $flashError = 'Current password does not match.';
+    } elseif ($passwordChanged) {
+        if ($newPassword !== $confirmPassword) {
+            $flashError = 'New passwords do not match.';
+        } elseif (hash_equals($oldPassword, $newPassword)) {
+            $flashError = 'New password cannot be the same as your current password.';
+        } elseif (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/', $newPassword)) {
+            $flashError = 'New password must be 12+ characters with uppercase, lowercase, number, and symbol.';
+        } else {
+            $hashedNew = password_hash($newPassword, PASSWORD_DEFAULT);
+            $nowStr = date('Y-m-d H:i:s');
+            if ($nameChanged) {
+                $upStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, password = ?, name_changed_at = ?, password_changed_at = ? WHERE email = ?");
+                mysqli_stmt_bind_param($upStmt, "sssss", $newName, $hashedNew, $nowStr, $nowStr, $email);
+            } else {
+                $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ?, password_changed_at = ? WHERE email = ?");
+                mysqli_stmt_bind_param($upStmt, "sss", $hashedNew, $nowStr, $email);
+            }
+            if (mysqli_stmt_execute($upStmt)) {
+                if ($nameChanged) {
+                    $_SESSION['name'] = $newName;
+                    $name = $newName;
+                    $userRow['Name'] = $newName;
+                    $userRow['name_changed_at'] = $nowStr;
+                    $nameCooldown = up_cooldown_state($nowStr);
                 }
+                $userRow['password'] = $hashedNew;
+                $userRow['password_changed_at'] = $nowStr;
+                $pwCooldown = up_cooldown_state($nowStr);
+                $flashSuccess = ($nameChanged ? 'Name and password' : 'Password') . ' updated. Next change available in 7 days.';
+            } else {
+                $flashError = 'Could not update profile. Please try again.';
             }
         }
-    </script>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/profile.css">
+    } else {
+        $nowStr = date('Y-m-d H:i:s');
+        $upStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, name_changed_at = ? WHERE email = ?");
+        mysqli_stmt_bind_param($upStmt, "sss", $newName, $nowStr, $email);
+        if (mysqli_stmt_execute($upStmt)) {
+            $_SESSION['name'] = $newName;
+            $name = $newName;
+            $userRow['Name'] = $newName;
+            $userRow['name_changed_at'] = $nowStr;
+            $nameCooldown = up_cooldown_state($nowStr);
+            $flashSuccess = 'Name updated. Next name change available in 7 days.';
+        } else {
+            $flashError = 'Could not update profile. Please try again.';
+        }
+    }
+}
+
+$name = $userRow['Name'] ?? $name;
+$isVerified = !empty($userRow['is_verified']);
+$hasPassword = !empty($userRow['password']);
+
+// Stats
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM events WHERE host_email = ?");
+mysqli_stmt_bind_param($stmt, "s", $email);
+mysqli_stmt_execute($stmt);
+$events_created = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
+
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM event_participants WHERE user_email = ?");
+mysqli_stmt_bind_param($stmt, "s", $email);
+mysqli_stmt_execute($stmt);
+$events_joined = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
+
+$stmt = mysqli_prepare(
+    $conn,
+    "SELECT COUNT(*) AS count
+     FROM event_participants ep
+     JOIN events e ON ep.event_code = e.event_code
+     WHERE ep.user_email = ? AND ep.status = 'approved' AND e.event_date >= CURDATE()"
+);
+mysqli_stmt_bind_param($stmt, "s", $email);
+mysqli_stmt_execute($stmt);
+$active_tickets = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
+
+// Recent Activity (up to 10 items)
+$stmt = mysqli_prepare(
+    $conn,
+    "(SELECT event_name, event_date, location, 'created' AS type, 'host' AS status
+      FROM events WHERE host_email = ?)
+     UNION ALL
+     (SELECT e.event_name, e.event_date, e.location, 'joined' AS type, ep.status AS status
+      FROM event_participants ep
+      JOIN events e ON ep.event_code = e.event_code
+      WHERE ep.user_email = ?)
+     ORDER BY event_date DESC
+     LIMIT 10"
+);
+mysqli_stmt_bind_param($stmt, "ss", $email, $email);
+mysqli_stmt_execute($stmt);
+$actRes = mysqli_stmt_get_result($stmt);
+$activities = [];
+while ($row = mysqli_fetch_assoc($actRes)) {
+    $activities[] = $row;
+}
+?>
+<head>
+    <title>MajamaMeet | Profile</title>
+    <link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=3">
 </head>
 
-<body class="font-sans transition-colors duration-500">
+<div class="up-page">
+    <div class="up-shell">
+        <?php if ($flashSuccess !== ''): ?>
+            <div class="up-alert success" id="upAlert" role="status">
+                <div class="up-alert-main">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span><?php echo htmlspecialchars($flashSuccess); ?></span>
+                </div>
+                <button type="button" class="up-alert-close" aria-label="Dismiss"
+                    onclick="document.getElementById('upAlert').remove()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        <?php endif; ?>
 
-    <?php include '../includes/header.php'; ?>
+        <?php if ($flashError !== ''): ?>
+            <div class="up-alert error" id="upAlertErr" role="alert">
+                <div class="up-alert-main">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span><?php echo htmlspecialchars($flashError); ?></span>
+                </div>
+                <button type="button" class="up-alert-close" aria-label="Dismiss"
+                    onclick="document.getElementById('upAlertErr').remove()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        <?php endif; ?>
 
-    <div class="main-content">
-        <div class="max-w-6xl mx-auto">
-            <!-- Header Section -->
-            <header class="mb-10 animate-fade-in">
-                <h1 class="text-3xl font-extrabold text-slate-800 dark:text-white">Profile Dashboard</h1>
-                <p class="text-slate-500 dark:text-slate-400 font-medium">Manage your identity and track your event
-                    journey.</p>
-            </header>
+        <!-- Clean Top Profile Header + Tabs -->
+        <section class="up-header-card">
+            <div class="up-header-top">
+                <div class="up-avatar">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=<?php echo urlencode($name); ?>"
+                        alt="<?php echo htmlspecialchars($name); ?> avatar">
+                </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <!-- Left Side: Profile & Stats -->
-                <div class="lg:col-span-8 space-y-8">
-                    <!-- Profile Glass Card -->
-                    <div
-                        class="glass-card rounded-[2.5rem] p-8 md:p-10 relative overflow-hidden animate-slide-up stagger-1">
-                        <div class="flex flex-col md:flex-row items-center gap-8 relative z-10">
-                            <!-- Floating Avatar -->
-                            <div class="relative group">
-                                <div
-                                    class="w-28 h-28 md:w-36 md:h-36 rounded-full border-4 border-white dark:border-slate-700 shadow-2xl overflow-hidden animate-float">
-                                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=<?php echo urlencode($name); ?>"
-                                        alt="Avatar" class="w-full h-full object-cover">
-                                </div>
-                                <a href="../user/edit_profile.php"
-                                    class="absolute bottom-1 right-1 p-2.5 bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-transform cursor-pointer"
-                                    title="Edit Avatar">
-                                    <i class="fas fa-camera text-sm"></i>
-                                </a>
-                            </div>
-
-                            <div class="text-center md:text-left flex-1">
-                                <h2 class="text-3xl font-extrabold dark:text-white capitalize leading-tight">
-                                    <?php echo htmlspecialchars($name); ?>
-                                </h2>
-                                <p class="text-slate-500 dark:text-slate-400 font-medium mb-6">
-                                    <?php echo htmlspecialchars($email); ?>
-                                </p>
-
-                                <div class="flex flex-wrap gap-4 justify-center md:justify-start">
-                                    <a href="../user/edit_profile.php"
-                                        class="px-6 py-2.5 bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white rounded-xl flex items-center gap-2.5 font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all text-sm">
-                                        <i class="fas fa-edit text-xs"></i> Edit Profile
-                                    </a>
-                                    <a href="../BackendFiles/logout.php"
-                                        class="px-6 py-2.5 bg-white dark:bg-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl flex items-center gap-2.5 font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all text-sm shadow-sm">
-                                        <i class="fas fa-sign-out-alt text-xs"></i> Logout
-                                    </a>
-                                    <form action="../BackendFiles/delete_account.php" method="POST"
-                                        onsubmit="return confirm('⚠️ Permanently delete account?');" class="inline">
-                                        <button name="delete"
-                                            class="px-6 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-500 rounded-xl flex items-center gap-2.5 font-bold hover:bg-red-100 dark:hover:bg-red-900/40 transition-all text-sm">
-                                            <i class="fas fa-trash-alt text-xs"></i> Delete Account
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
+                <div class="up-user-meta">
+                    <div class="up-user-title">
+                        <h1><?php echo htmlspecialchars($name); ?></h1>
+                        <?php if ($isVerified): ?>
+                            <span class="up-pill verified"><i class="fa-solid fa-circle-check"></i> Verified</span>
+                        <?php else: ?>
+                            <span class="up-pill unverified"><i class="fa-solid fa-clock"></i> Unverified</span>
+                        <?php endif; ?>
                     </div>
-
-                    <!-- Stats Grid -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up stagger-2">
-                        <div class="glass-card p-6 rounded-3xl group hover:border-red-500/50 transition-colors">
-                            <div
-                                class="w-11 h-11 bg-red-100 dark:bg-red-500/10 rounded-xl flex items-center justify-center text-red-500 mb-4 group-hover:scale-110 transition-transform">
-                                <i class="fas fa-calendar-plus text-lg"></i>
-                            </div>
-                            <div class="text-2xl font-bold dark:text-white leading-none mb-1">
-                                <?php echo $events_created; ?>
-                            </div>
-                            <div class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                                Events Created</div>
-                        </div>
-                        <div class="glass-card p-6 rounded-3xl group hover:border-blue-500/50 transition-colors">
-                            <div
-                                class="w-11 h-11 bg-blue-100 dark:bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-500 mb-4 group-hover:scale-110 transition-transform">
-                                <i class="fas fa-users text-lg"></i>
-                            </div>
-                            <div class="text-2xl font-bold dark:text-white leading-none mb-1">
-                                <?php echo $events_joined; ?>
-                            </div>
-                            <div class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                                Events Joined</div>
-                        </div>
-                        <div class="glass-card p-6 rounded-3xl group hover:border-orange-500/50 transition-colors">
-                            <div
-                                class="w-11 h-11 bg-orange-100 dark:bg-orange-500/10 rounded-xl flex items-center justify-center text-orange-500 mb-4 group-hover:scale-110 transition-transform">
-                                <i class="fas fa-ticket-alt text-lg"></i>
-                            </div>
-                            <div class="text-2xl font-bold dark:text-white leading-none mb-1">
-                                <?php echo $events_joined; ?>
-                            </div>
-                            <div class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                                Active Tickets</div>
-                        </div>
+                    <div class="up-user-sub">
+                        <span><?php echo htmlspecialchars($email); ?></span>
+                        <button type="button" class="up-copy-chip" id="copyEmailBtn"
+                            data-email="<?php echo htmlspecialchars($email); ?>">
+                            <i class="fa-regular fa-copy"></i> Copy
+                        </button>
                     </div>
                 </div>
 
-                <!-- Right Activity Panel -->
-                <div class="lg:col-span-4 gap-8">
-                    <div class="glass-card rounded-[2rem] p-8 animate-slide-up stagger-3 h-full">
-                        <div class="flex items-center justify-between mb-8">
-                            <h3 class="text-lg font-bold dark:text-white ring-offset-2">Recent Activity</h3>
-                            <div
-                                class="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center text-white text-xs animate-pulse">
-                                <i class="fas fa-bolt"></i>
-                            </div>
-                        </div>
-
-                        <div class="space-y-6">
-                            <?php if (mysqli_num_rows($recent_activity) > 0): ?>
-                                <?php while ($act = mysqli_fetch_assoc($recent_activity)): ?>
-                                    <div class="flex items-center gap-4 group">
-                                        <div
-                                            class="w-2.5 h-2.5 rounded-full <?php echo $act['type'] == 'created' ? 'bg-red-500 shadow-lg shadow-red-200' : 'bg-blue-500 shadow-lg shadow-blue-200'; ?> group-hover:scale-150 transition-transform duration-300">
-                                        </div>
-                                        <div class="flex-1">
-                                            <div
-                                                class="font-bold text-sm dark:text-slate-200 capitalize truncate w-full max-w-[120px]">
-                                                <?php echo htmlspecialchars($act['event_name']); ?>
-                                            </div>
-                                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
-                                                <?php echo $act['type'] == 'created' ? 'Host' : 'Participant'; ?>
-                                            </div>
-                                        </div>
-                                        <div
-                                            class="text-[10px] font-black text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                            <?php echo date('d/m/Y', strtotime($act['event_date'])); ?>
-                                        </div>
-                                    </div>
-                                <?php endwhile; ?>
-                            <?php else: ?>
-                                <div class="text-center py-12">
-                                    <div class="text-slate-200 dark:text-slate-700 mb-4"><i
-                                            class="fas fa-calendar-times text-5xl"></i></div>
-                                    <p class="text-slate-400 text-xs font-bold italic uppercase">No recent activity</p>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-
-                        <!-- Pro Promo -->
-                        <div
-                            class="mt-12 p-6 bg-gradient-to-br from-red-500 via-red-600 to-orange-500 rounded-3xl text-white shadow-xl shadow-red-200 dark:shadow-none border border-white/20">
-                            <div class="flex items-center gap-3 mb-3">
-                                <div class="p-2 bg-white/20 rounded-lg backdrop-blur-md">
-                                    <i class="fas fa-star text-white"></i>
-                                </div>
-                                <h4 class="font-bold text-sm">Majama Pro ✨</h4>
-                            </div>
-                            <p class="text-[11px] leading-relaxed opacity-90 mb-6">Unlock priority event listing,
-                                premium analytics, and custom ticket designs.</p>
-                            <button
-                                class="w-full py-2.5 bg-white text-red-600 rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-md">Upgrade
-                                Profile</button>
-                        </div>
-                    </div>
+                <div class="up-header-actions">
+                    <button type="button" class="up-btn up-btn-primary" data-switch-tab="settings">
+                        <i class="fa-solid fa-sliders"></i> Edit Profile
+                    </button>
+                    <a href="../BackendFiles/logout.php" class="up-btn up-btn-secondary">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </a>
                 </div>
             </div>
+
+            <div class="up-tabs" role="tablist" aria-label="Profile sections">
+                <button type="button" class="up-tab <?php echo $activeTab === 'overview' ? 'active' : ''; ?>"
+                    data-tab="overview" role="tab" aria-selected="<?php echo $activeTab === 'overview' ? 'true' : 'false'; ?>">
+                    <i class="fa-regular fa-user"></i> Overview
+                </button>
+                <button type="button" class="up-tab <?php echo $activeTab === 'activity' ? 'active' : ''; ?>"
+                    data-tab="activity" role="tab" aria-selected="<?php echo $activeTab === 'activity' ? 'true' : 'false'; ?>">
+                    <i class="fa-solid fa-bolt"></i> Activity
+                </button>
+                <button type="button" class="up-tab <?php echo $activeTab === 'settings' ? 'active' : ''; ?>"
+                    data-tab="settings" role="tab" aria-selected="<?php echo $activeTab === 'settings' ? 'true' : 'false'; ?>">
+                    <i class="fa-solid fa-shield-halved"></i> Settings
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div class="up-panel <?php echo $activeTab === 'overview' ? 'active' : ''; ?>" id="panel-overview">
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-solid fa-chart-simple"></i> Your Summary</span>
+                </h2>
+                <div class="up-metrics">
+                    <a href="../events/my_events.php" class="up-metric">
+                        <strong><?php echo $events_created; ?></strong>
+                        <span>Hosted</span>
+                    </a>
+                    <a href="../events/joined_events.php" class="up-metric">
+                        <strong><?php echo $events_joined; ?></strong>
+                        <span>Joined</span>
+                    </a>
+                    <a href="../tickets/my_tickets.php" class="up-metric">
+                        <strong><?php echo $active_tickets; ?></strong>
+                        <span>Active Passes</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-regular fa-id-card"></i> Account Information</span>
+                </h2>
+                <div class="up-info-grid">
+                    <div class="up-info-item">
+                        <div class="up-info-label">Full Name</div>
+                        <div class="up-info-value"><?php echo htmlspecialchars($name); ?></div>
+                    </div>
+                    <div class="up-info-item">
+                        <div class="up-info-label">Email Address</div>
+                        <div class="up-info-value"><?php echo htmlspecialchars($email); ?></div>
+                    </div>
+                    <div class="up-info-item">
+                        <div class="up-info-label">Verification Status</div>
+                        <div class="up-info-value"><?php echo $isVerified ? 'Verified Account' : 'Pending Verification'; ?></div>
+                    </div>
+                    <div class="up-info-item">
+                        <div class="up-info-label">Password Security</div>
+                        <div class="up-info-value"><?php echo $hasPassword ? 'Password Configured' : 'Not Set'; ?></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-solid fa-clock-rotate-left"></i> Latest Activity</span>
+                    <?php if (count($activities) > 3): ?>
+                        <button type="button" class="up-copy-chip" data-switch-tab="activity">View All</button>
+                    <?php endif; ?>
+                </h2>
+
+                <?php if (!empty($activities)): ?>
+                    <div class="up-act-list">
+                        <?php foreach (array_slice($activities, 0, 3) as $act):
+                            $isCreated = ($act['type'] === 'created');
+                            $href = $isCreated ? '../events/my_events.php' : '../tickets/my_tickets.php';
+                            $st = strtolower($act['status'] ?? 'approved');
+                            if (!in_array($st, ['host', 'approved', 'pending', 'rejected'], true)) $st = 'approved';
+                        ?>
+                            <a href="<?php echo $href; ?>" class="up-act-row">
+                                <span class="up-act-badge <?php echo $isCreated ? 'created' : 'joined'; ?>">
+                                    <i class="fa-solid <?php echo $isCreated ? 'fa-bullhorn' : 'fa-ticket'; ?>"></i>
+                                </span>
+                                <div class="up-act-body">
+                                    <div class="up-act-name"><?php echo htmlspecialchars($act['event_name']); ?></div>
+                                    <div class="up-act-sub">
+                                        <?php echo date('d M Y', strtotime($act['event_date'])); ?>
+                                        <?php if (!empty($act['location'])): ?>
+                                            &middot; <?php echo htmlspecialchars($act['location']); ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <span class="up-status-tag <?php echo $st; ?>"><?php echo $isCreated ? 'Host' : ucfirst($st); ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="up-empty">
+                        <i class="fa-regular fa-calendar-xmark"></i>
+                        <p>No recent events yet. Create or join an event to get started.</p>
+                        <a href="../events/event_search.php" class="up-btn up-btn-primary">Explore Events</a>
+                    </div>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <!-- TAB 2: ACTIVITY -->
+        <div class="up-panel <?php echo $activeTab === 'activity' ? 'active' : ''; ?>" id="panel-activity">
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-solid fa-bolt"></i> All Recent Activity</span>
+                </h2>
+                <?php if (!empty($activities)): ?>
+                    <div class="up-act-list">
+                        <?php foreach ($activities as $act):
+                            $isCreated = ($act['type'] === 'created');
+                            $href = $isCreated ? '../events/my_events.php' : '../tickets/my_tickets.php';
+                            $st = strtolower($act['status'] ?? 'approved');
+                            if (!in_array($st, ['host', 'approved', 'pending', 'rejected'], true)) $st = 'approved';
+                        ?>
+                            <a href="<?php echo $href; ?>" class="up-act-row">
+                                <span class="up-act-badge <?php echo $isCreated ? 'created' : 'joined'; ?>">
+                                    <i class="fa-solid <?php echo $isCreated ? 'fa-bullhorn' : 'fa-ticket'; ?>"></i>
+                                </span>
+                                <div class="up-act-body">
+                                    <div class="up-act-name"><?php echo htmlspecialchars($act['event_name']); ?></div>
+                                    <div class="up-act-sub">
+                                        <?php echo date('d M Y', strtotime($act['event_date'])); ?>
+                                        <?php if (!empty($act['location'])): ?>
+                                            &middot; <?php echo htmlspecialchars($act['location']); ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <span class="up-status-tag <?php echo $st; ?>"><?php echo $isCreated ? 'Host' : ucfirst($st); ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="up-empty">
+                        <i class="fa-regular fa-calendar-xmark"></i>
+                        <p>You haven't hosted or joined any events yet.</p>
+                        <a href="../events/create_event.php" class="up-btn up-btn-primary">Create an Event</a>
+                    </div>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <!-- TAB 3: SETTINGS (Inline Edit + Danger Zone) -->
+        <div class="up-panel <?php echo $activeTab === 'settings' ? 'active' : ''; ?>" id="panel-settings">
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-solid fa-user-pen"></i> Edit Profile & Password</span>
+                </h2>
+                <form method="POST" class="up-form" autocomplete="off">
+                    <div class="up-form-grid">
+                        <div class="up-field">
+                            <label for="upName">Full Name</label>
+                            <?php if ($nameCooldown['locked']): ?>
+                                <input type="text" id="upName" class="up-input up-input-locked"
+                                    value="<?php echo htmlspecialchars($name); ?>" readonly disabled>
+                                <p class="up-hint">Name can be changed again in <?php echo $nameCooldown['days_left']; ?> day(s) (on <?php echo date('d M Y', $nameCooldown['unlock_ts']); ?>).</p>
+                            <?php else: ?>
+                                <input type="text" id="upName" name="name" class="up-input"
+                                    value="<?php echo htmlspecialchars($name); ?>" required>
+                                <p class="up-hint">Once changed, your name can only be updated again after 7 days.</p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="up-field">
+                            <label for="upEmail">Email Address</label>
+                            <input type="email" id="upEmail" class="up-input up-input-locked"
+                                value="<?php echo htmlspecialchars($email); ?>" readonly disabled>
+                            <p class="up-hint">Email address cannot be changed.</p>
+                        </div>
+                    </div>
+
+                    <div class="up-divider"></div>
+
+                    <?php $bothLocked = ($nameCooldown['locked'] && $pwCooldown['locked']); ?>
+
+                    <div class="up-field">
+                        <label for="upOldPw">Current Password (required to save changes)</label>
+                        <input type="password" id="upOldPw" name="old_password"
+                            class="up-input <?php echo $bothLocked ? 'up-input-locked' : ''; ?>"
+                            placeholder="<?php echo $bothLocked ? 'All changes are currently on 7-day cooldown' : 'Enter current password'; ?>"
+                            autocomplete="new-password"
+                            readonly <?php echo $bothLocked ? 'disabled' : 'onfocus="this.removeAttribute(\'readonly\');" required'; ?>>
+                    </div>
+
+                    <div class="up-form-grid">
+                        <div class="up-field">
+                            <label for="upNewPw">New Password (optional)</label>
+                            <div class="up-input-wrap">
+                                <input type="password" id="upNewPw" name="new_password"
+                                    class="up-input <?php echo $pwCooldown['locked'] ? 'up-input-locked' : ''; ?>"
+                                    placeholder="<?php echo $pwCooldown['locked'] ? 'Locked for ' . $pwCooldown['days_left'] . ' day(s)' : 'Leave blank to keep current'; ?>"
+                                    <?php echo $pwCooldown['locked'] ? 'readonly disabled' : ''; ?>>
+                                <?php if (!$pwCooldown['locked']): ?>
+                                    <button type="button" class="up-eye-btn" data-toggle-pw="upNewPw" aria-label="Show password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="up-field">
+                            <label for="upConfirmPw">Confirm New Password</label>
+                            <div class="up-input-wrap">
+                                <input type="password" id="upConfirmPw" name="confirm_password"
+                                    class="up-input <?php echo $pwCooldown['locked'] ? 'up-input-locked' : ''; ?>"
+                                    placeholder="<?php echo $pwCooldown['locked'] ? 'Locked for ' . $pwCooldown['days_left'] . ' day(s)' : 'Repeat new password'; ?>"
+                                    <?php echo $pwCooldown['locked'] ? 'readonly disabled' : ''; ?>>
+                                <?php if (!$pwCooldown['locked']): ?>
+                                    <button type="button" class="up-eye-btn" data-toggle-pw="upConfirmPw" aria-label="Show password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php if ($pwCooldown['locked']): ?>
+                        <p class="up-hint">Password can be changed again in <?php echo $pwCooldown['days_left']; ?> day(s) (on <?php echo date('d M Y', $pwCooldown['unlock_ts']); ?>).</p>
+                    <?php else: ?>
+                        <p class="up-hint">New passwords must be at least 12 characters with uppercase, lowercase, number, and symbol (@$!%*?&amp;). Once changed, password can be updated again after 7 days.</p>
+                    <?php endif; ?>
+
+                    <div class="up-action-row">
+                        <button type="submit" name="update_profile" class="up-btn up-btn-primary" <?php echo $bothLocked ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ''; ?>>
+                            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="up-danger">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> Delete Account</h3>
+                <p>Permanently remove your account, hosted events, and ticket registrations. This cannot be undone.</p>
+                <div class="up-action-row">
+                    <button type="button" class="up-btn up-btn-danger" id="openDeleteModalBtn">
+                        <i class="fa-solid fa-trash-can"></i> Delete Account
+                    </button>
+                </div>
+            </section>
         </div>
     </div>
+</div>
 
-    <?php include '../includes/footer.php'; ?>
+<!-- Delete Confirmation Modal -->
+<div class="up-modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="up-modal">
+        <h4 id="deleteModalTitle">Delete your account?</h4>
+        <p>This permanently deletes <strong><?php echo htmlspecialchars($email); ?></strong>, your hosted events, and your registrations.</p>
+        <div class="up-modal-actions">
+            <button type="button" class="up-btn up-btn-secondary" id="cancelDeleteBtn">Cancel</button>
+            <form action="../BackendFiles/delete_account.php" method="POST" style="margin: 0;">
+                <button type="submit" name="delete" class="up-btn up-btn-danger" style="width: 100%;">
+                    <i class="fa-solid fa-trash-can"></i> Yes, Delete
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
 
-    <!-- Animation Logic -->
-    <script>
-        window.addEventListener('load', () => {
-            document.querySelector('.main-content').classList.add('opacity-100');
+<script>
+(function () {
+    const tabs = document.querySelectorAll('.up-tab[data-tab]');
+    const panels = document.querySelectorAll('.up-panel');
+
+    function activateTab(tabName) {
+        tabs.forEach(function (t) {
+            const active = t.getAttribute('data-tab') === tabName;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-    </script>
-</body>
+        panels.forEach(function (p) {
+            p.classList.toggle('active', p.id === 'panel-' + tabName);
+        });
+    }
 
-</html>
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            activateTab(tab.getAttribute('data-tab'));
+        });
+    });
+
+    document.querySelectorAll('[data-switch-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activateTab(btn.getAttribute('data-switch-tab'));
+        });
+    });
+
+    // Copy email
+    const copyBtn = document.getElementById('copyEmailBtn');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+            const val = copyBtn.getAttribute('data-email');
+            if (!val || !navigator.clipboard) return;
+            const orig = copyBtn.innerHTML;
+            navigator.clipboard.writeText(val).then(function () {
+                copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+                setTimeout(function () { copyBtn.innerHTML = orig; }, 1500);
+            });
+        });
+    }
+
+    // Password visibility toggles
+    document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const input = document.getElementById(btn.getAttribute('data-toggle-pw'));
+            const icon = btn.querySelector('i');
+            if (!input) return;
+            const isPw = input.type === 'password';
+            input.type = isPw ? 'text' : 'password';
+            if (icon) {
+                icon.classList.toggle('fa-eye', !isPw);
+                icon.classList.toggle('fa-eye-slash', isPw);
+            }
+        });
+    });
+
+    // Delete modal
+    const modal = document.getElementById('deleteModal');
+    const openBtn = document.getElementById('openDeleteModalBtn');
+    const cancelBtn = document.getElementById('cancelDeleteBtn');
+
+    if (openBtn && modal) {
+        openBtn.addEventListener('click', function () { modal.classList.add('open'); });
+    }
+    if (cancelBtn && modal) {
+        cancelBtn.addEventListener('click', function () { modal.classList.remove('open'); });
+    }
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.classList.remove('open');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal.classList.contains('open')) {
+                modal.classList.remove('open');
+            }
+        });
+    }
+})();
+</script>
+
+<?php include '../includes/footer.php'; ?>
