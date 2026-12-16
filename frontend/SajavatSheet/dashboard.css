@@ -90,37 +90,6 @@ body {
     transform: translateY(-1px);
 }
 
-/* Dark Mode */
-body.dark-mode {
-    background: #0B1410;
-    color: #F3F4F6;
-}
-
-body.dark-mode .content h2,
-body.dark-mode .card h3 {
-    color: #F9FAFB;
-}
-
-body.dark-mode .content p,
-body.dark-mode .card p {
-    color: #9CA3AF;
-}
-
-body.dark-mode .card {
-    background: #14221B;
-    border-color: #2D3748;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-
-body.dark-mode .card:hover {
-    border-color: #B8FF9E;
-}
-
-body.dark-mode .btn {
-    background: #0B462B;
-    color: #FFFFFF;
-}
-
 @media (max-width: 600px) {
     .content {
         padding: 24px 16px;

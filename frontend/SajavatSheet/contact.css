@@ -1,26 +1,4 @@
-/* Dark Mode Overrides */
-body.dark-mode .contact-header {
-    background: linear-gradient(135deg, #444 0%, #222 100%);
-    color: #fff;
-}
 
-body.dark-mode .direct-contact {
-    background: #14221B;
-    box-shadow: 0 4px 12px rgba(255,255,255,0.05);
-}
-
-body.dark-mode .direct-contact li {
-    background: #2a2a2a;
-    color: #fff; /* Ensure text is visible */
-}
-
-body.dark-mode .direct-contact a {
-    color: #4cd137; /* Bright accent color for links */
-}
-
-body.dark-mode .direct-contact i {
-    color: inherit; /* inherit so icons remain visible */
-}
 
 .contact-content {
     padding: 40px 20px;

@@ -288,13 +288,6 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
             document.getElementById("sidebar").classList.toggle("collapsed");
         };
     }
-
-    const modeSwitch = document.getElementById("modeSwitch");
-    if (modeSwitch) {
-        modeSwitch.onchange = () => {
-            document.body.classList.toggle("dark-mode");
-        };
-    }
 </script>
 
 <?php include '../includes/footer.php'; ?>

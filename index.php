@@ -17,7 +17,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
   <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="frontend/SajavatSheet/theme.css?v=2">
-  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=15">
+  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=17">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Google Site Verification -->
@@ -282,49 +282,181 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
     <section class="features-section" id="features">
       <div class="section-head">
-        <span class="section-eyebrow">Platform Features</span>
-        <h2>Everything you need for seamless events</h2>
-        <p>Built for college fests, workshops, meetups, and private community gatherings.</p>
+        <span class="section-eyebrow">Platform Tour</span>
+        <h2>See every MajamaMeet page in action</h2>
+        <p>From creating your event to approving guests and scanning QR passes at the gate.</p>
       </div>
 
-      <div class="features">
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-gift"></i></div>
-          <h3>Free Platform</h3>
-          <p>Create, manage, and promote your events completely free with zero hidden fees.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-calendar-plus"></i></div>
-          <h3>Create Events</h3>
-          <p>Host public or private events with full control over details, capacity, and approvals.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-key"></i></div>
-          <h3>Join with Event Code</h3>
-          <p>Find and join events effortlessly using 12-character codes or invite links shared by hosts.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-ticket"></i></div>
-          <h3>Digital QR Ticket</h3>
-          <p>Every approved participant receives a responsive digital ticket with a unique QR code.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-users"></i></div>
-          <h3>Manage Participants</h3>
-          <p>Review attendee requests in real time, approve or decline, and send instant email updates.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-          <h3>Event History</h3>
-          <p>Track all your hosted and joined events cleanly in one organized timeline.</p>
-        </div>
-        <div class="feature-card feature-card-wide">
-          <div class="feature-icon"><i class="fa-solid fa-qrcode"></i></div>
-          <div class="feature-wide-body">
-            <h3>Instant QR Ticket Validation</h3>
-            <p>Scan attendee QR codes right from your browser at the event entrance to verify tickets in real time — fast, secure, and built for smooth check-ins.</p>
+      <div class="showcase-list">
+        <!-- Showcase 1: Host & Manage Events (Visual Left, Text Right — Brevo Style) -->
+        <div class="showcase-row">
+          <div class="showcase-visual" aria-hidden="true">
+            <div class="sc-canvas">
+              <div class="sc-window">
+                <div class="sc-win-head">
+                  <span class="sc-win-title"><i class="fa-solid fa-list-check"></i> Created Events</span>
+                  <span class="sc-win-pills">
+                    <span class="sc-pill-btn">Edit Event</span>
+                    <span class="sc-pill-btn dark">+ Create</span>
+                  </span>
+                </div>
+                <div class="sc-cols">
+                  <div class="sc-mini-col">
+                    <span class="sc-col-label">Live <em>2</em></span>
+                    <div class="sc-mini-card">
+                      <strong>Tech Connect 2027</strong>
+                      <span>15 Jan &bull; 248 / 250</span>
+                      <div class="sc-tags"><span>Public</span><span>MM-8492</span></div>
+                    </div>
+                  </div>
+                  <div class="sc-mini-col">
+                    <span class="sc-col-label">Private <em>1</em></span>
+                    <div class="sc-mini-card">
+                      <strong>Design Workshop</strong>
+                      <span>22 Jan &bull; 42 / 50</span>
+                      <div class="sc-tags"><span>Approval</span><span>DW-4019</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sc-sub-grid">
+                <div class="sc-sub-card">
+                  <div class="sc-sub-head"><i class="fa-solid fa-sliders"></i> Event Settings</div>
+                  <div class="sc-kv"><span>Registration</span><em class="sc-badge green">Open</em></div>
+                  <div class="sc-kv"><span>Capacity</span><em class="sc-badge">250 Seats</em></div>
+                </div>
+                <div class="sc-sub-card">
+                  <div class="sc-sub-head"><i class="fa-solid fa-share-nodes"></i> Invite Code</div>
+                  <div class="sc-kv"><span>Code</span><em class="sc-badge green">MM-8492-XK</em></div>
+                  <div class="sc-kv"><span>Share Link</span><em class="sc-badge">Ready</em></div>
+                </div>
+              </div>
+
+              <!-- Overlapping Floating Metric Card -->
+              <div class="sc-float sc-float-bl">
+                <div class="sc-float-top">
+                  <span>Registrations</span>
+                  <strong>248</strong>
+                </div>
+                <svg class="sc-spark" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 32L24 24L44 26L68 14L90 16L118 4" stroke="#00875A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M2 32L24 24L44 26L68 14L90 16L118 4V36H2V32Z" fill="rgba(0,135,90,0.14)"/>
+                </svg>
+                <div class="sc-float-foot"><i class="fa-solid fa-arrow-trend-up"></i> 99% seats filled</div>
+              </div>
+            </div>
           </div>
-          <a href="auth/register.php" class="feature-wide-link">Try it free <i class="fa-solid fa-arrow-right"></i></a>
+
+          <div class="showcase-copy">
+            <span class="showcase-eyebrow">HOST &amp; MANAGE</span>
+            <h3>Built to launch and scale any event</h3>
+            <p>Create public or private events with custom capacity, cover images, and shareable 12-character invite codes. Edit event details anytime while keeping booked seats protected.</p>
+            <a href="auth/register.php" class="showcase-link">Create your event free <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+        </div>
+
+        <!-- Showcase 2: Participant Approvals (Text Left, Visual Right) -->
+        <div class="showcase-row reverse">
+          <div class="showcase-visual" aria-hidden="true">
+            <div class="sc-canvas sc-canvas-mint">
+              <div class="sc-window">
+                <div class="sc-win-head">
+                  <span class="sc-win-title"><i class="fa-solid fa-users"></i> View Participants</span>
+                  <span class="sc-pill-btn green">3 Requests</span>
+                </div>
+                <div class="sc-people-list">
+                  <div class="sc-person-row">
+                    <span class="sc-avatar-dot">AP</span>
+                    <div class="sc-person-meta">
+                      <strong>Aarav Patel</strong>
+                      <span>aarav@campus.edu</span>
+                    </div>
+                    <span class="sc-badge green">Approved</span>
+                  </div>
+                  <div class="sc-person-row highlight">
+                    <span class="sc-avatar-dot">PS</span>
+                    <div class="sc-person-meta">
+                      <strong>Priya Shah</strong>
+                      <span>priya@campus.edu</span>
+                    </div>
+                    <span class="sc-badge amber">Pending</span>
+                  </div>
+                  <div class="sc-person-row">
+                    <span class="sc-avatar-dot">RM</span>
+                    <div class="sc-person-meta">
+                      <strong>Rohan Mehta</strong>
+                      <span>rohan@campus.edu</span>
+                    </div>
+                    <span class="sc-badge green">Approved</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Overlapping Attendee Action Card -->
+              <div class="sc-float sc-float-br">
+                <div class="sc-float-user">
+                  <span class="sc-avatar-dot lg">PS</span>
+                  <div>
+                    <strong>Priya Shah</strong>
+                    <span>Requested 2m ago</span>
+                  </div>
+                </div>
+                <div class="sc-float-actions">
+                  <span class="sc-act-approve"><i class="fa-solid fa-check"></i> Approve</span>
+                  <span class="sc-act-decline"><i class="fa-solid fa-xmark"></i> Reject</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="showcase-copy">
+            <span class="showcase-eyebrow">ATTENDEE CONTROL</span>
+            <h3>Approve guests in real time</h3>
+            <p>Review attendee requests from your participant dashboard, approve or reject entries with one click, and let MajamaMeet automatically send Brevo confirmation emails.</p>
+            <a href="auth/register.php" class="showcase-link">Sign up free <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+        </div>
+
+        <!-- Showcase 3: Digital QR Tickets & Gate Scanner (Visual Left, Text Right) -->
+        <div class="showcase-row">
+          <div class="showcase-visual" aria-hidden="true">
+            <div class="sc-canvas">
+              <div class="sc-window">
+                <div class="sc-win-head">
+                  <span class="sc-win-title"><i class="fa-solid fa-ticket"></i> My Tickets</span>
+                  <span class="sc-badge green">Active Pass</span>
+                </div>
+                <div class="sc-ticket-box">
+                  <div class="sc-qr-box"><i class="fa-solid fa-qrcode"></i></div>
+                  <div class="sc-ticket-info">
+                    <strong>Tech Connect 2027</strong>
+                    <span>15 Jan 2027 &bull; 10:00 AM</span>
+                    <span>Auditorium Hall A</span>
+                    <code>TKT-9042-MM</code>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Overlapping Gate Scanner Card -->
+              <div class="sc-float sc-float-br">
+                <div class="sc-scan-status">
+                  <span class="sc-scan-icon"><i class="fa-solid fa-circle-check"></i></span>
+                  <div>
+                    <strong>Gate Check-In Verified</strong>
+                    <span>Scanned at Entrance &bull; Duplicate-proof</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="showcase-copy">
+            <span class="showcase-eyebrow">DIGITAL PASSES &amp; SCANNER</span>
+            <h3>Instant QR tickets and gate check-in</h3>
+            <p>Every approved participant gets a mobile-ready QR pass in My Tickets. Hosts can scan passes directly from any phone or laptop browser—no extra app required.</p>
+            <a href="events/event_search.php" class="showcase-link">Explore live events <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
         </div>
       </div>
     </section>
@@ -375,7 +507,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
       threshold: 0.1
     });
 
-    document.querySelectorAll('.feature-card').forEach(card => {
+    document.querySelectorAll('.feature-card, .showcase-row').forEach(card => {
       observer.observe(card);
     });
 

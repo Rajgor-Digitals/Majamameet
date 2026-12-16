@@ -26,8 +26,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/theme.css?v=2">
-    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css?v=13">
+    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/theme.css?v=3">
+    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css?v=15">
 </head>
 
 <body>
@@ -42,15 +42,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             <a href="<?= $base ?>user/dashboard.php" class="brand-wordmark-link">
                 <span class="brand-text">MajamaMeet</span>
             </a>
-        </div>
-        <div class="user-icon">
-            <a href="<?= $base ?>user/profile.php"><i class="fas fa-user-circle"></i></a>
-        </div>
-        <div class="mode-toggle">
-            <label class="switch">
-                <input type="checkbox" id="modeSwitch">
-                <span class="slider"></span>
-            </label>
         </div>
     </div>
 
@@ -114,7 +105,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <script>
             const toggleBtn = document.getElementById("toggleBtn");
             const sidebar = document.getElementById("sidebar");
-            const modeSwitch = document.getElementById("modeSwitch");
             const overlay = document.getElementById("overlay");
 
             toggleBtn.onclick = () => {
@@ -130,19 +120,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             overlay.onclick = () => {
                 sidebar.classList.remove("collapsed");
                 overlay.classList.remove("active");
-            };
-
-            // Dark mode toggle with persistence
-            modeSwitch.onchange = () => {
-                document.body.classList.toggle("dark-mode");
-                localStorage.setItem("dark-mode", document.body.classList.contains("dark-mode"));
-            };
-
-            window.onload = () => {
-                if (localStorage.getItem("dark-mode") === "true") {
-                    document.body.classList.add("dark-mode");
-                    modeSwitch.checked = true;
-                }
             };
 
             // Prevent stuck overlay when resizing

@@ -9,17 +9,6 @@
     --ce-tip-border: #fde68a;
 }
 
-body.dark-mode {
-    --ce-card-bg: #14221B;
-    --ce-input-bg: #2a2a2a;
-    --ce-input-border: #3f3f46;
-    --ce-text: #f3f4f6;
-    --ce-muted: #9ca3af;
-    --ce-border: rgba(255, 255, 255, 0.08);
-    --ce-tip-bg: #292518;
-    --ce-tip-border: #6b5b22;
-}
-
 * {
     box-sizing: border-box;
 }
@@ -737,10 +726,6 @@ body {
     position: relative;
 }
 
-body.dark-mode .ce-preview-cover {
-    background: var(--ce-input-bg);
-}
-
 .ce-preview-cover.has-img {
     border-color: transparent;
 }
@@ -1143,34 +1128,6 @@ body.dark-mode .ce-preview-cover {
     color: #0B462B;
 }
 
-body.dark-mode .ce-celebrate-card {
-    background: #14221B;
-    border-color: rgba(184, 255, 158, 0.25);
-}
-
-body.dark-mode .ce-celebrate-card h3 {
-    color: #F9FAFB;
-}
-
-body.dark-mode .ce-cel-sub {
-    color: #9CA3AF;
-}
-
-body.dark-mode .ce-cel-code-box {
-    background: #1B2D24;
-    border-color: #B8FF9E;
-}
-
-body.dark-mode .ce-cel-code-val {
-    color: #B8FF9E;
-}
-
-body.dark-mode .ce-cel-secondary {
-    background: #1B2D24;
-    border-color: rgba(184, 255, 158, 0.22);
-    color: #F3F4F6;
-}
-
 .ce-cel-code-box > div {
     display: flex;
     flex-direction: column;
@@ -1222,19 +1179,4 @@ body.dark-mode .ce-cel-secondary {
 .ce-cel-copy-chip:hover {
     background: #EDFFE5;
     border-color: #0B462B;
-}
-
-body.dark-mode .ce-cel-link-box {
-    background: #1B2D24;
-    border-color: rgba(184, 255, 158, 0.2);
-}
-
-body.dark-mode .ce-cel-link-text {
-    color: #A7C4B5;
-}
-
-body.dark-mode .ce-cel-copy-chip {
-    background: #14221B;
-    border-color: rgba(184, 255, 158, 0.25);
-    color: #B8FF9E;
 }

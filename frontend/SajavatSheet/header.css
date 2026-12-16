@@ -81,69 +81,6 @@ body {
     letter-spacing: -0.03em;
 }
 
-.user-icon {
-    margin-left: auto;
-    margin-right: 16px;
-}
-
-.user-icon a {
-    color: #1B1B1B;
-    font-size: 1.75rem;
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-
-.user-icon a:hover {
-    color: #0B462B;
-}
-
-.mode-toggle {
-    margin-left: 6px;
-}
-
-.switch {
-    position: relative;
-    display: inline-block;
-    width: 48px;
-    height: 24px;
-}
-
-.switch input {
-    display: none;
-}
-
-.slider {
-    position: absolute;
-    cursor: pointer;
-    background-color: #CBD5E1;
-    border-radius: 24px;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    transition: 0.3s;
-}
-
-.slider:before {
-    position: absolute;
-    content: "";
-    height: 18px;
-    width: 18px;
-    left: 3px;
-    bottom: 3px;
-    background-color: white;
-    border-radius: 50%;
-    transition: 0.3s;
-}
-
-input:checked+.slider {
-    background-color: #0B462B;
-}
-
-input:checked+.slider:before {
-    transform: translateX(24px);
-}
-
 /* Layout */
 .main {
     display: flex;
@@ -230,60 +167,6 @@ input:checked+.slider:before {
     background-color: #EDFFE5;
     color: #0B462B;
     font-weight: 700;
-}
-
-/* Dark Mode */
-body.dark-mode {
-    background-color: #0B1410;
-    background-image: none;
-    color: #F3F4F6;
-}
-
-body.dark-mode .navbar {
-    background: #14221B;
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-body.dark-mode .brand-text {
-    color: #B8FF9E;
-}
-
-body.dark-mode .user-icon a {
-    color: #F3F4F6;
-}
-
-body.dark-mode #toggleBtn {
-    background: #242C3A;
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #F3F4F6;
-}
-
-body.dark-mode .sidebar {
-    background-color: #14221B;
-    border-right-color: rgba(255, 255, 255, 0.08);
-}
-
-body.dark-mode .sidebar a {
-    color: #9CA3AF;
-}
-
-body.dark-mode .sidebar a:hover {
-    background-color: #242C3A;
-    color: #FFFFFF;
-}
-
-body.dark-mode .sidebar-bottom {
-    border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-body.dark-mode .sidebar-avatar {
-    background: #B8FF9E;
-    color: #0B462B;
-}
-
-body.dark-mode .sidebar a.active {
-    background-color: rgba(11, 70, 43, 0.18);
-    color: #B8FF9E;
 }
 
 /* Overlay for mobile */

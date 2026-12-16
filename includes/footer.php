@@ -30,21 +30,14 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
     </a><br>
     <?php echo date("d/m/Y, g:i A"); ?>
 </footer>
-<!-- Sidebar & Dark Mode Script -->
+<!-- Sidebar Script -->
 <script>
     const toggleBtn = document.getElementById('toggleBtn');
     const sidebar = document.getElementById('sidebar');
-    const modeSwitch = document.getElementById('modeSwitch');
 
     if (toggleBtn && sidebar) {
         toggleBtn.addEventListener('click', () => {
             sidebar.classList.toggle('collapsed');
-        });
-    }
-
-    if (modeSwitch) {
-        modeSwitch.addEventListener('change', () => {
-            document.body.classList.toggle('dark-mode');
         });
     }
 </script>

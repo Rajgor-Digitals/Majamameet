@@ -130,5 +130,3 @@ body {
     .ticket-right { flex-direction: row; writing-mode: horizontal-tb; }
     .ticket-stub { writing-mode: horizontal-tb; transform: rotate(0); }
 }
-
-

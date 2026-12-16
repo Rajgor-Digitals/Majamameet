@@ -101,53 +101,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             opacity: 0.8;
         }
 
-        .mode-toggle {
-            margin-left: 6px;
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 48px;
-            height: 24px;
-        }
-
-        .switch input {
-            display: none;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            background-color: #CBD5E1;
-            border-radius: 24px;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            transition: 0.3s;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 18px;
-            width: 18px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            border-radius: 50%;
-            transition: 0.3s;
-        }
-
-        input:checked+.slider {
-            background-color: #0B462B;
-        }
-
-        input:checked+.slider:before {
-            transform: translateX(24px);
-        }
-
         .main {
             display: flex;
             flex: 1;
@@ -187,40 +140,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             background-color: #EDFFE5;
             color: #0B462B;
             font-weight: 700;
-        }
-
-        /* Dark Mode */
-        body.dark-mode {
-            background-color: #0B1410;
-            color: #F3F4F6;
-        }
-
-        body.dark-mode .navbar {
-            background: #14221B;
-            border-bottom-color: rgba(255, 255, 255, 0.08);
-        }
-
-        body.dark-mode .brand-text {
-            color: #B8FF9E;
-        }
-
-        body.dark-mode .sidebar {
-            background-color: #14221B;
-            border-right-color: rgba(255, 255, 255, 0.08);
-        }
-
-        body.dark-mode .sidebar a {
-            color: #9CA3AF;
-        }
-
-        body.dark-mode .sidebar a:hover {
-            background-color: #242C3A;
-            color: #FFFFFF;
-        }
-
-        body.dark-mode .sidebar a.active {
-            background-color: rgba(11, 70, 43, 0.18);
-            color: #B8FF9E;
         }
 
         /* Overlay for mobile */
@@ -281,12 +200,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             <a href="<?= $base ?>BackendFiles/logout.php" style="color: #DC2626;"><i class="fa-solid fa-right-from-bracket"></i>
                 Logout</a>
         </div>
-        <div class="mode-toggle">
-            <label class="switch">
-                <input type="checkbox" id="modeSwitch">
-                <span class="slider"></span>
-            </label>
-        </div>
     </div>
 
     <!-- Sidebar -->
@@ -331,7 +244,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <script>
             const toggleBtn = document.getElementById("toggleBtn");
             const sidebar = document.getElementById("sidebar");
-            const modeSwitch = document.getElementById("modeSwitch");
             const overlay = document.getElementById("overlay");
 
             toggleBtn.onclick = () => {
@@ -347,19 +259,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             overlay.onclick = () => {
                 sidebar.classList.remove("collapsed");
                 overlay.classList.remove("active");
-            };
-
-            // Dark mode toggle with persistence
-            modeSwitch.onchange = () => {
-                document.body.classList.toggle("dark-mode");
-                localStorage.setItem("dark-mode", document.body.classList.contains("dark-mode"));
-            };
-
-            window.onload = () => {
-                if (localStorage.getItem("dark-mode") === "true") {
-                    document.body.classList.add("dark-mode");
-                    modeSwitch.checked = true;
-                }
             };
 
             // Prevent stuck overlay when resizing
