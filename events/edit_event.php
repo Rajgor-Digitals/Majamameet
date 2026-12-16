@@ -1,5 +1,7 @@
 <?php
-include '../includes/header.php'; 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -15,8 +17,8 @@ if (!isset($_GET['id'])) {
 $event_id = intval($_GET['id']);
 $host_email = $_SESSION['email'];
 
-// Fetch event details
-$sql = "SELECT * FROM events WHERE event_id = ? AND host_email = ?";
+// Fetch event details (host-owned only)
+$sql = "SELECT * FROM events WHERE event_id = ? AND host_email = ? LIMIT 1";
 $stmt = mysqli_prepare($conn, $sql);
 if (!$stmt) {
     die("Prepare failed: " . mysqli_error($conn));
@@ -31,44 +33,52 @@ if (mysqli_num_rows($result) !== 1) {
 }
 
 $event = mysqli_fetch_assoc($result);
+$booked_tickets = max(0, (int) $event['total_tickets'] - (int) $event['remaining_tickets']);
 
 $success = "";
 $error = "";
 
-/* =====================
-   Update Event Logic
-===================== */
-if (isset($_POST['update_event'])) {
-    $event_name = mysqli_real_escape_string($conn, $_POST['event_name']);
-    $event_date = mysqli_real_escape_string($conn, $_POST['event_date']);
-    $event_time = mysqli_real_escape_string($conn, $_POST['event_time']);
-    $location = mysqli_real_escape_string($conn, $_POST['location']);
-    $description = mysqli_real_escape_string($conn, $_POST['description']);
-    $total_tickets = intval($_POST['total_tickets']);
+// Update Event Logic
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
+    $event_name = trim($_POST['event_name'] ?? '');
+    $event_date = trim($_POST['event_date'] ?? '');
+    $event_time = trim($_POST['event_time'] ?? '');
+    $location = trim($_POST['location'] ?? '');
+    $description = trim($_POST['description'] ?? '');
+    $total_tickets = intval($_POST['total_tickets'] ?? 0);
 
-    // Calculate booked tickets
-    $booked_tickets = $event['total_tickets'] - $event['remaining_tickets'];
-
-    if ($total_tickets < $booked_tickets) {
-        $error = "⚠️ You already have $booked_tickets participants. 
-                  Total tickets cannot be set less than booked participants.";
+    if ($event_name === '' || $event_date === '' || $event_time === '' || $location === '' || $description === '') {
+        $error = "Please fill in all required event fields.";
+    } elseif ($total_tickets < 1) {
+        $error = "Total tickets must be at least 1.";
+    } elseif ($total_tickets < $booked_tickets) {
+        $error = "You already have {$booked_tickets} booked participant(s). Total tickets cannot be less than {$booked_tickets}.";
     } else {
         $new_remaining = $total_tickets - $booked_tickets;
 
-        $update_sql = "UPDATE events 
-                       SET event_name=?, event_date=?, event_time=?, location=?, description=?, total_tickets=?, remaining_tickets=? 
-                       WHERE event_id=? AND host_email=?";
+        $update_sql = "UPDATE events
+                       SET event_name = ?, event_date = ?, event_time = ?, location = ?, description = ?, total_tickets = ?, remaining_tickets = ?
+                       WHERE event_id = ? AND host_email = ?";
         $update_stmt = mysqli_prepare($conn, $update_sql);
         if (!$update_stmt) {
             die("Update prepare failed: " . mysqli_error($conn));
         }
-        mysqli_stmt_bind_param($update_stmt, "sssssiiis", 
-            $event_name, $event_date, $event_time, $location, $description, 
-            $total_tickets, $new_remaining, $event_id, $host_email
+        mysqli_stmt_bind_param(
+            $update_stmt,
+            "sssssiiis",
+            $event_name,
+            $event_date,
+            $event_time,
+            $location,
+            $description,
+            $total_tickets,
+            $new_remaining,
+            $event_id,
+            $host_email
         );
 
         if (mysqli_stmt_execute($update_stmt)) {
-            $success = "✅ Event updated successfully!";
+            $success = "Event updated successfully.";
             $event['event_name'] = $event_name;
             $event['event_date'] = $event_date;
             $event['event_time'] = $event_time;
@@ -77,16 +87,13 @@ if (isset($_POST['update_event'])) {
             $event['total_tickets'] = $total_tickets;
             $event['remaining_tickets'] = $new_remaining;
         } else {
-            $error = "❌ Failed to update event. Try again.";
+            $error = "Failed to update event. Please try again.";
         }
     }
 }
 
-/* =====================
-   Delete Event Logic
-===================== */
-if (isset($_POST['delete_event'])) {
-    // Fetch image path before deleting event
+// Delete Event Logic
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event'])) {
     $img_sql = $conn->prepare("SELECT event_image FROM events WHERE event_id = ? AND host_email = ?");
     $img_sql->bind_param("is", $event_id, $host_email);
     $img_sql->execute();
@@ -94,76 +101,217 @@ if (isset($_POST['delete_event'])) {
     if ($img_result && $img_result->num_rows > 0) {
         $img_row = $img_result->fetch_assoc();
         $event_image = $img_row['event_image'];
-
-        // Delete the image file if it exists
         if (!empty($event_image) && file_exists("../" . $event_image)) {
             unlink("../" . $event_image);
         }
     }
 
-    // Delete participants first
     $del_participants = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
     $del_participants->bind_param("s", $event['event_code']);
     $del_participants->execute();
 
-    // Delete event itself
     $del_event = $conn->prepare("DELETE FROM events WHERE event_id = ? AND host_email = ?");
     $del_event->bind_param("is", $event_id, $host_email);
 
     if ($del_event->execute()) {
-        echo "<script>alert('✅ Event, participants, and event image deleted successfully!'); window.location='../events/my_events.php';</script>";
+        header("Location: ../events/my_events.php");
         exit();
     } else {
-        $error = "❌ Failed to delete event. Try again.";
+        $error = "Failed to delete event. Please try again.";
     }
 }
 
+include '../includes/header.php';
 ?>
 <head>
-    <title> MajamaMeet | Edit Event </title>
+    <title>MajamaMeet | Edit Event</title>
+    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css?v=3">
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css">
 
-<div class="form-container">
-    <form class="edit-form" method="POST" id="editEventForm">
-        <h2>Edit Your Event</h2>
+<div class="ee-page">
+    <div class="ee-container">
+        <div class="ee-header">
+            <a href="../events/my_events.php" class="ee-back-link">
+                <i class="fa-solid fa-arrow-left"></i> Back to Created Events
+            </a>
+            <div class="ee-title-row">
+                <h1>Edit Event</h1>
+                <span class="ee-code-pill">
+                    <i class="fa-solid fa-hashtag"></i> <?php echo htmlspecialchars($event['event_code']); ?>
+                </span>
+            </div>
+            <p class="ee-subtitle">Update event details, schedule, venue, and ticket capacity.</p>
+        </div>
 
-        <?php if (!empty($success)) echo "<div class='success'>$success</div>"; ?>
-        <?php if (!empty($error)) echo "<div class='error'>$error</div>"; ?>
+        <?php if (!empty($success)): ?>
+            <div class="ee-alert success" id="eeAlertOk" role="status">
+                <div class="ee-alert-main">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span><?php echo htmlspecialchars($success); ?></span>
+                </div>
+                <button type="button" class="ee-alert-close" aria-label="Dismiss"
+                    onclick="document.getElementById('eeAlertOk').remove()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        <?php endif; ?>
 
-        <input type="text" name="event_name" value="<?php echo htmlspecialchars($event['event_name']); ?>" required>
-        <input type="date" name="event_date" value="<?php echo htmlspecialchars($event['event_date']); ?>" required>
-        <input type="time" name="event_time" value="<?php echo htmlspecialchars($event['event_time']); ?>" required>
-        <input type="text" name="location" value="<?php echo htmlspecialchars($event['location']); ?>" required>
-        <textarea name="description" rows="4" required><?php echo htmlspecialchars($event['description']); ?></textarea>
+        <?php if (!empty($error)): ?>
+            <div class="ee-alert error" id="eeAlertErr" role="alert">
+                <div class="ee-alert-main">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span><?php echo htmlspecialchars($error); ?></span>
+                </div>
+                <button type="button" class="ee-alert-close" aria-label="Dismiss"
+                    onclick="document.getElementById('eeAlertErr').remove()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        <?php endif; ?>
 
-        <input type="number" id="totalTicketsInput" name="total_tickets" value="<?php echo htmlspecialchars($event['total_tickets']); ?>" min="0" required>
+        <div class="ee-grid">
+            <!-- Left: Edit Form -->
+            <section class="ee-card">
+                <h2 class="ee-card-title"><i class="fa-solid fa-pen-to-square"></i> Event Details</h2>
+                <form class="ee-form" method="POST" id="editEventForm">
+                    <div class="ee-field">
+                        <label for="eventName">Event Name</label>
+                        <input type="text" id="eventName" name="event_name" class="ee-input"
+                            value="<?php echo htmlspecialchars($event['event_name']); ?>" required>
+                    </div>
 
-        <button type="submit" name="update_event">Update Event</button>
+                    <div class="ee-form-row">
+                        <div class="ee-field">
+                            <label for="eventDate">Event Date</label>
+                            <input type="date" id="eventDate" name="event_date" class="ee-input"
+                                value="<?php echo htmlspecialchars($event['event_date']); ?>" required>
+                        </div>
+                        <div class="ee-field">
+                            <label for="eventTime">Event Time</label>
+                            <input type="time" id="eventTime" name="event_time" class="ee-input"
+                                value="<?php echo htmlspecialchars($event['event_time']); ?>" required>
+                        </div>
+                    </div>
 
-        <!-- ✅ Delete Event Button -->
-    <form method="POST" onsubmit="return confirm('⚠️ Are you sure you want to delete this event and remove all participants?');">
-        <button type="submit" name="delete_event" class="delete-btn" style="background: linear-gradient(to right, #ff4b2b, #ff416c); color: white; margin-top: 15px; padding: 12px 25px; border: none; border-radius: 25px; cursor: pointer;">
-            Delete Event
-        </button>
-    </form>
-    
-    </form>
+                    <div class="ee-field">
+                        <label for="eventLocation">Location / Venue</label>
+                        <input type="text" id="eventLocation" name="location" class="ee-input"
+                            value="<?php echo htmlspecialchars($event['location']); ?>" required>
+                    </div>
 
+                    <div class="ee-field">
+                        <label for="eventDescription">Description</label>
+                        <textarea id="eventDescription" name="description" class="ee-textarea" rows="4" required><?php echo htmlspecialchars($event['description']); ?></textarea>
+                    </div>
 
-    <a href="../user/dashboard.php" class="back-btn">&larr; Back to Dashboard</a>
+                    <div class="ee-field">
+                        <label for="totalTicketsInput">Total Tickets</label>
+                        <input type="number" id="totalTicketsInput" name="total_tickets" class="ee-input"
+                            value="<?php echo (int) $event['total_tickets']; ?>" min="<?php echo max(1, $booked_tickets); ?>" required>
+                        <p class="ee-hint">Booked participants: <strong><?php echo $booked_tickets; ?></strong>. Total capacity cannot be set below <?php echo $booked_tickets; ?>.</p>
+                    </div>
+
+                    <div class="ee-actions">
+                        <button type="submit" name="update_event" class="ee-btn ee-btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right: Summary & Danger Zone -->
+            <div class="ee-side">
+                <section class="ee-card">
+                    <h2 class="ee-card-title"><i class="fa-solid fa-ticket"></i> Capacity Summary</h2>
+                    <div class="ee-summary-list">
+                        <div class="ee-summary-row">
+                            <span class="ee-summary-label">Event Code</span>
+                            <span class="ee-summary-val"><?php echo htmlspecialchars($event['event_code']); ?></span>
+                        </div>
+                        <div class="ee-summary-row">
+                            <span class="ee-summary-label">Booked Tickets</span>
+                            <span class="ee-summary-val"><?php echo $booked_tickets; ?></span>
+                        </div>
+                        <div class="ee-summary-row">
+                            <span class="ee-summary-label">Remaining Tickets</span>
+                            <span class="ee-summary-val"><?php echo (int) $event['remaining_tickets']; ?></span>
+                        </div>
+                        <div class="ee-summary-row">
+                            <span class="ee-summary-label">Total Capacity</span>
+                            <span class="ee-summary-val"><?php echo (int) $event['total_tickets']; ?></span>
+                        </div>
+                    </div>
+                    <a href="../events/view_participants.php" class="ee-btn ee-btn-secondary">
+                        <i class="fa-solid fa-users"></i> View Participants
+                    </a>
+                </section>
+
+                <section class="ee-danger-card">
+                    <h2><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</h2>
+                    <p>Deleting this event will permanently remove the event, its cover image, and all participant registrations.</p>
+                    <div class="ee-actions">
+                        <button type="button" class="ee-btn ee-btn-danger" id="openDeleteEventModalBtn">
+                            <i class="fa-solid fa-trash-can"></i> Delete Event
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Event Confirmation Modal -->
+<div class="ee-modal-backdrop" id="deleteEventModal" role="dialog" aria-modal="true" aria-labelledby="deleteEventTitle">
+    <div class="ee-modal">
+        <h3 id="deleteEventTitle">Delete this event?</h3>
+        <p>This will permanently delete <strong><?php echo htmlspecialchars($event['event_name']); ?></strong> and remove all <?php echo $booked_tickets; ?> participant registration(s).</p>
+        <form method="POST" style="margin: 0;">
+            <div class="ee-modal-actions">
+                <button type="button" class="ee-btn ee-btn-secondary" id="cancelDeleteEventBtn">Cancel</button>
+                <button type="submit" name="delete_event" class="ee-btn ee-btn-danger">
+                    <i class="fa-solid fa-trash-can"></i> Yes, Delete Event
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
-document.getElementById("editEventForm").addEventListener("submit", function(e) {
-    const totalTickets = parseInt(document.getElementById("totalTicketsInput").value);
-    const bookedTickets = <?php echo $event['total_tickets'] - $event['remaining_tickets']; ?>;
+(function () {
+    const form = document.getElementById('editEventForm');
+    const bookedTickets = <?php echo $booked_tickets; ?>;
 
-    if (totalTickets < bookedTickets) {
-        e.preventDefault();
-        alert("⚠️ You already have " + bookedTickets + " participants. Total tickets cannot be less than booked participants.");
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            const totalTickets = parseInt(document.getElementById('totalTicketsInput').value, 10);
+            if (isNaN(totalTickets) || totalTickets < bookedTickets) {
+                e.preventDefault();
+                alert('You already have ' + bookedTickets + ' booked participant(s). Total tickets cannot be less than ' + bookedTickets + '.');
+            }
+        });
     }
-});
+
+    const modal = document.getElementById('deleteEventModal');
+    const openBtn = document.getElementById('openDeleteEventModalBtn');
+    const cancelBtn = document.getElementById('cancelDeleteEventBtn');
+
+    if (openBtn && modal) {
+        openBtn.addEventListener('click', function () { modal.classList.add('open'); });
+    }
+    if (cancelBtn && modal) {
+        cancelBtn.addEventListener('click', function () { modal.classList.remove('open'); });
+    }
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.classList.remove('open');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal.classList.contains('open')) {
+                modal.classList.remove('open');
+            }
+        });
+    }
+})();
 </script>
 
-<?php include '../includes/footer.php' ?>
+<?php include '../includes/footer.php'; ?>
