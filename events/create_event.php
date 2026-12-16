@@ -125,7 +125,7 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Create Event</title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=12">
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=13">
 
 <div class="create-page-wrap">
     <div class="create-inner">
@@ -283,9 +283,13 @@ include '../includes/header.php';
                             <label class="ce-label" for="location" id="locationLabel">
                                 <span>Venue Address / Location <span class="req">*</span></span>
                             </label>
-                            <input type="text" id="location" name="location" class="ce-input"
-                                   placeholder="e.g., MajamaMeet Convention Center"
-                                   value="<?php echo htmlspecialchars($old['location'] ?? ''); ?>" required>
+                            <div class="ce-loc-wrap">
+                                <input type="text" id="location" name="location" class="ce-input"
+                                       placeholder="Start typing a city, venue, or address..."
+                                       autocomplete="off"
+                                       value="<?php echo htmlspecialchars($old['location'] ?? ''); ?>" required>
+                                <div class="ce-loc-dropdown" id="locationDropdown" role="listbox" aria-label="Map location suggestions"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -451,22 +455,171 @@ include '../includes/header.php';
         updatePreview();
     });
 
+    let isOnlineMode = false;
     function setLocationMode(isOnline) {
+        isOnlineMode = isOnline;
         modePhysical.classList.toggle('selected', !isOnline);
         modeOnline.classList.toggle('selected', isOnline);
         if (isOnline) {
             locationLabel.innerHTML = '<span>Meeting Link <span class="req">*</span></span>';
             locationInput.placeholder = 'e.g., https://meet.google.com/abc-defg-hij';
             liveLocIcon.className = 'fas fa-video';
+            closeLocationDropdown();
         } else {
             locationLabel.innerHTML = '<span>Venue Address / Location <span class="req">*</span></span>';
-            locationInput.placeholder = 'e.g., MajamaMeet Convention Center';
+            locationInput.placeholder = 'Start typing a city, venue, or address...';
             liveLocIcon.className = 'fas fa-map-marker-alt';
         }
     }
 
     modePhysical.addEventListener('click', () => setLocationMode(false));
     modeOnline.addEventListener('click', () => setLocationMode(true));
+
+    // Map Location Autocomplete (OpenStreetMap Photon API — zero API key required)
+    const locationDropdown = document.getElementById('locationDropdown');
+    let locTimer = null;
+    let locController = null;
+    let locActiveIdx = -1;
+
+    function closeLocationDropdown() {
+        if (!locationDropdown) return;
+        locationDropdown.classList.remove('open');
+        locationDropdown.innerHTML = '';
+        locActiveIdx = -1;
+    }
+
+    function formatPhotonPlace(props) {
+        const title = props.name || props.street || props.city || props.state || 'Selected Location';
+        const parts = [];
+        if (props.street && props.street !== title) {
+            parts.push(props.housenumber ? `${props.housenumber} ${props.street}` : props.street);
+        }
+        if (props.city && props.city !== title) parts.push(props.city);
+        else if (props.town && props.town !== title) parts.push(props.town);
+        else if (props.county && props.county !== title) parts.push(props.county);
+        if (props.state && props.state !== title) parts.push(props.state);
+        if (props.country) parts.push(props.country);
+        const sub = parts.join(', ');
+        const full = sub ? `${title}, ${sub}` : title;
+        return { title, sub, full };
+    }
+
+    function renderLocationSuggestions(features) {
+        if (!locationDropdown) return;
+        locationDropdown.innerHTML = '';
+        locActiveIdx = -1;
+
+        if (!features || features.length === 0) {
+            locationDropdown.innerHTML = '<div class="ce-loc-status"><i class="fas fa-info-circle"></i> No matching map locations found.</div>';
+            locationDropdown.classList.add('open');
+            return;
+        }
+
+        features.forEach((feat) => {
+            const { title, sub, full } = formatPhotonPlace(feat.properties || {});
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ce-loc-item';
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('data-full', full);
+            btn.innerHTML = '<i class="fas fa-map-marker-alt"></i>' +
+                '<span class="ce-loc-text"><span class="ce-loc-main"></span><span class="ce-loc-sub"></span></span>';
+            btn.querySelector('.ce-loc-main').textContent = title;
+            btn.querySelector('.ce-loc-sub').textContent = sub || 'Map location';
+            btn.addEventListener('click', () => {
+                locationInput.value = full;
+                closeLocationDropdown();
+                updatePreview();
+            });
+            locationDropdown.appendChild(btn);
+        });
+        locationDropdown.classList.add('open');
+    }
+
+    if (locationInput && locationDropdown) {
+        locationInput.addEventListener('input', () => {
+            if (isOnlineMode) return;
+            const q = locationInput.value.trim();
+            clearTimeout(locTimer);
+            if (q.length < 3) {
+                closeLocationDropdown();
+                return;
+            }
+            locTimer = setTimeout(async () => {
+                if (locController) locController.abort();
+                locController = new AbortController();
+                locationDropdown.innerHTML = '<div class="ce-loc-status"><i class="fas fa-spinner fa-spin"></i> Searching map locations...</div>';
+                locationDropdown.classList.add('open');
+                try {
+                    const res = await fetch(
+                        'https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=8&lang=en',
+                        { signal: locController.signal }
+                    );
+                    let features = [];
+                    if (res.ok) {
+                        const data = await res.json();
+                        features = data.features || [];
+                    }
+
+                    // Fallback to OpenStreetMap Nominatim for venues/addresses Photon misses
+                    if (features.length < 3) {
+                        const nomRes = await fetch(
+                            'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=' + encodeURIComponent(q),
+                            { signal: locController.signal }
+                        );
+                        if (nomRes.ok) {
+                            const nomData = await nomRes.json();
+                            const seen = new Set(features.map(f => formatPhotonPlace(f.properties || {}).full.toLowerCase()));
+                            nomData.forEach(item => {
+                                const addr = item.address || {};
+                                const name = item.name || (item.display_name ? item.display_name.split(',')[0].trim() : 'Location');
+                                const props = {
+                                    name: name,
+                                    street: addr.road || '',
+                                    city: addr.city || addr.town || addr.village || '',
+                                    state: addr.state || '',
+                                    country: addr.country || ''
+                                };
+                                const formatted = formatPhotonPlace(props);
+                                if (!seen.has(formatted.full.toLowerCase())) {
+                                    seen.add(formatted.full.toLowerCase());
+                                    features.push({ properties: props });
+                                }
+                            });
+                        }
+                    }
+
+                    renderLocationSuggestions(features.slice(0, 8));
+                } catch (err) {
+                    if (err.name !== 'AbortError') closeLocationDropdown();
+                }
+            }, 300);
+        });
+
+        locationInput.addEventListener('keydown', (e) => {
+            const items = locationDropdown.querySelectorAll('.ce-loc-item');
+            if (!locationDropdown.classList.contains('open') || items.length === 0) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                locActiveIdx = (locActiveIdx + 1) % items.length;
+                items.forEach((el, idx) => el.classList.toggle('active', idx === locActiveIdx));
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                locActiveIdx = (locActiveIdx - 1 + items.length) % items.length;
+                items.forEach((el, idx) => el.classList.toggle('active', idx === locActiveIdx));
+            } else if (e.key === 'Enter' && locActiveIdx >= 0) {
+                e.preventDefault();
+                items[locActiveIdx].click();
+            } else if (e.key === 'Escape') {
+                closeLocationDropdown();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.ce-loc-wrap')) closeLocationDropdown();
+        });
+    }
 
     function formatDateTime(dateStr, timeStr) {
         if (!dateStr && !timeStr) return 'Select date & time';

@@ -197,7 +197,7 @@ while ($row = mysqli_fetch_assoc($actRes)) {
 ?>
 <head>
     <title>MajamaMeet | Profile</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=3">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=4">
 </head>
 
 <div class="up-page">
@@ -285,6 +285,14 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                 <button type="button" class="up-tab <?php echo $activeTab === 'settings' ? 'active' : ''; ?>"
                     data-tab="settings" role="tab" aria-selected="<?php echo $activeTab === 'settings' ? 'true' : 'false'; ?>">
                     <i class="fa-solid fa-shield-halved"></i> Settings
+                </button>
+                <button type="button" class="up-tab <?php echo $activeTab === 'contact' ? 'active' : ''; ?>"
+                    data-tab="contact" role="tab" aria-selected="<?php echo $activeTab === 'contact' ? 'true' : 'false'; ?>">
+                    <i class="fa-solid fa-headset"></i> Contact Us
+                </button>
+                <button type="button" class="up-tab <?php echo $activeTab === 'faq' ? 'active' : ''; ?>"
+                    data-tab="faq" role="tab" aria-selected="<?php echo $activeTab === 'faq' ? 'true' : 'false'; ?>">
+                    <i class="fa-regular fa-circle-question"></i> FAQ
                 </button>
             </div>
         </section>
@@ -511,6 +519,76 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                     <button type="button" class="up-btn up-btn-danger" id="openDeleteModalBtn">
                         <i class="fa-solid fa-trash-can"></i> Delete Account
                     </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 4: CONTACT US -->
+        <div class="up-panel <?php echo $activeTab === 'contact' ? 'active' : ''; ?>" id="panel-contact">
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-solid fa-headset"></i> Contact Support</span>
+                </h2>
+                <div class="up-contact-grid">
+                    <a href="tel:+918849051678" class="up-contact-card">
+                        <span class="up-contact-icon"><i class="fa-solid fa-phone"></i></span>
+                        <div class="up-contact-meta">
+                            <span>Contact No</span>
+                            <strong>+91 8849051678</strong>
+                        </div>
+                    </a>
+
+                    <a href="mailto:info@majamameet@gmail.com" class="up-contact-card">
+                        <span class="up-contact-icon"><i class="fa-solid fa-envelope"></i></span>
+                        <div class="up-contact-meta">
+                            <span>Email</span>
+                            <strong>info@majamameet@gmail.com</strong>
+                        </div>
+                    </a>
+
+                    <a href="https://wa.me/918849051678?text=Hello%20MajamaMeet%2C%20I%20need%20help!" target="_blank" rel="noopener" class="up-contact-card">
+                        <span class="up-contact-icon"><i class="fa-brands fa-whatsapp"></i></span>
+                        <div class="up-contact-meta">
+                            <span>WhatsApp</span>
+                            <strong>Chat on WhatsApp</strong>
+                        </div>
+                    </a>
+
+                    <a href="https://instagram.com/majamameet_" target="_blank" rel="noopener" class="up-contact-card">
+                        <span class="up-contact-icon"><i class="fa-brands fa-instagram"></i></span>
+                        <div class="up-contact-meta">
+                            <span>Instagram</span>
+                            <strong>@majamameet_</strong>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 5: FAQ -->
+        <div class="up-panel <?php echo $activeTab === 'faq' ? 'active' : ''; ?>" id="panel-faq">
+            <section class="up-card">
+                <h2 class="up-card-title">
+                    <span><i class="fa-regular fa-circle-question"></i> Frequently Asked Questions</span>
+                    <a href="../pages/FAQ.php" class="up-copy-chip">Full FAQ</a>
+                </h2>
+                <div class="up-faq-list">
+                    <details class="up-faq-item" open>
+                        <summary>What is MajamaMeet? <i class="fa-solid fa-chevron-down"></i></summary>
+                        <p>MajamaMeet is a free online event management platform where you can create, host, and join events with instant QR tickets and participant approvals.</p>
+                    </details>
+                    <details class="up-faq-item">
+                        <summary>How do I create or join an event? <i class="fa-solid fa-chevron-down"></i></summary>
+                        <p>Use <strong>Create Event</strong> from the sidebar to publish an event and get a 12-character invite code, or use <strong>Join Event</strong> to search and register with a host's code.</p>
+                    </details>
+                    <details class="up-faq-item">
+                        <summary>How does ticket QR scanning work? <i class="fa-solid fa-chevron-down"></i></summary>
+                        <p>Every approved attendee receives a digital QR pass in <strong>My Tickets</strong>. Hosts can open <strong>Scan Tickets</strong> in any phone or laptop browser to verify entry in real time.</p>
+                    </details>
+                    <details class="up-faq-item">
+                        <summary>Why can't I change my email or update name/password again right away? <i class="fa-solid fa-chevron-down"></i></summary>
+                        <p>Your account email is permanently locked to protect your hosted events and tickets. Display name and password changes have a 7-day security cooldown between updates.</p>
+                    </details>
                 </div>
             </section>
         </div>

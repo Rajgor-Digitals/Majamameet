@@ -66,7 +66,7 @@ if ($searched_code !== '') {
 ?>
 <head>
     <title>MajamaMeet | Join Event</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=6">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=9">
 </head>
 
 <div class="je-page">
@@ -209,8 +209,46 @@ if ($searched_code !== '') {
                                     <span><i class="fa-solid fa-ban"></i> Your join request was declined by the host.</span>
                                 </div>
                             <?php elseif ($remTickets > 0): ?>
-                                <form method="POST" action="../BackendFiles/join_handler.php">
+                                <?php $maxGuests = min(10, (int) $remTickets); ?>
+                                <form method="POST" action="../BackendFiles/join_handler.php" class="je-join-form">
                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
+
+                                    <div class="je-guest-box">
+                                        <div class="je-guest-row">
+                                            <label class="je-guest-label" id="jeGuestLabel">
+                                                <i class="fa-solid fa-users"></i> Total Guests (including you)
+                                            </label>
+                                            <input type="hidden" id="jeGuestCount" name="guest_count" value="1">
+                                            <div class="je-dd" id="jeGuestDd">
+                                                <button type="button" class="je-dd-trigger" id="jeGuestTrigger"
+                                                    aria-haspopup="listbox" aria-expanded="false" aria-labelledby="jeGuestLabel">
+                                                    <span class="je-dd-val">
+                                                        <i class="fa-solid fa-user"></i>
+                                                        <span id="jeGuestTriggerText">1 Guest (Just Me)</span>
+                                                    </span>
+                                                    <i class="fa-solid fa-chevron-down je-dd-chev"></i>
+                                                </button>
+                                                <div class="je-dd-menu" id="jeGuestMenu" role="listbox">
+                                                    <?php for ($g = 1; $g <= $maxGuests; $g++):
+                                                        $gLabel = $g === 1 ? '1 Guest (Just Me)' : $g . ' Guests (Group / Family)';
+                                                    ?>
+                                                        <button type="button" class="je-dd-opt <?php echo $g === 1 ? 'active' : ''; ?>"
+                                                            data-value="<?php echo $g; ?>"
+                                                            data-label="<?php echo htmlspecialchars($gLabel); ?>"
+                                                            role="option" aria-selected="<?php echo $g === 1 ? 'true' : 'false'; ?>">
+                                                            <span class="je-dd-opt-main">
+                                                                <i class="fa-solid <?php echo $g === 1 ? 'fa-user' : 'fa-users'; ?>"></i>
+                                                                <span><?php echo htmlspecialchars($gLabel); ?></span>
+                                                            </span>
+                                                            <i class="fa-solid fa-check je-dd-check"></i>
+                                                        </button>
+                                                    <?php endfor; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div id="jeGuestNames" class="je-guest-names"></div>
+                                    </div>
+
                                     <button class="je-btn primary full" type="submit">
                                         <?php if ($is_private): ?>
                                             <i class="fa-solid fa-paper-plane"></i> Request to Join Event
@@ -259,6 +297,74 @@ if ($searched_code !== '') {
                     codeInput.focus();
                 }
             }).catch(() => {});
+        });
+    }
+
+    // Custom Guest Dropdown + Multi-guest name inputs
+    const guestInput = document.getElementById('jeGuestCount');
+    const guestDd = document.getElementById('jeGuestDd');
+    const guestTrigger = document.getElementById('jeGuestTrigger');
+    const guestTriggerText = document.getElementById('jeGuestTriggerText');
+    const guestMenu = document.getElementById('jeGuestMenu');
+    const guestNamesWrap = document.getElementById('jeGuestNames');
+
+    function renderGuestInputs(count) {
+        if (!guestNamesWrap) return;
+        guestNamesWrap.innerHTML = '';
+        if (count <= 1) return;
+        for (let i = 2; i <= count; i++) {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.name = 'family_members[]';
+            inp.className = 'je-guest-input';
+            inp.placeholder = 'Guest ' + i + ' Full Name (optional)';
+            inp.maxLength = 80;
+            guestNamesWrap.appendChild(inp);
+        }
+    }
+
+    if (guestDd && guestTrigger && guestMenu && guestInput) {
+        guestTrigger.addEventListener('click', function () {
+            const willOpen = !guestDd.classList.contains('open');
+            if (willOpen) {
+                const rect = guestTrigger.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                const useDropup = (spaceBelow < 230 && spaceAbove > spaceBelow);
+                guestDd.classList.toggle('dropup', useDropup);
+                const avail = Math.max(130, Math.min(240, (useDropup ? spaceAbove : spaceBelow) - 16));
+                guestMenu.style.maxHeight = avail + 'px';
+            }
+            guestDd.classList.toggle('open', willOpen);
+            guestTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        guestMenu.querySelectorAll('.je-dd-opt').forEach(function (opt) {
+            opt.addEventListener('click', function () {
+                const val = parseInt(opt.getAttribute('data-value'), 10) || 1;
+                const label = opt.getAttribute('data-label') || '';
+                guestInput.value = val;
+                if (guestTriggerText) guestTriggerText.textContent = label;
+                const triggerIcon = guestTrigger.querySelector('.je-dd-val i');
+                if (triggerIcon) {
+                    triggerIcon.className = 'fa-solid ' + (val === 1 ? 'fa-user' : 'fa-users');
+                }
+                guestMenu.querySelectorAll('.je-dd-opt').forEach(function (o) {
+                    const isSel = o === opt;
+                    o.classList.toggle('active', isSel);
+                    o.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                });
+                guestDd.classList.remove('open');
+                guestTrigger.setAttribute('aria-expanded', 'false');
+                renderGuestInputs(val);
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!guestDd.contains(e.target)) {
+                guestDd.classList.remove('open');
+                guestTrigger.setAttribute('aria-expanded', 'false');
+            }
         });
     }
 })();

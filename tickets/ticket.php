@@ -24,7 +24,9 @@ $sql = "SELECT
             s.Name AS host_name,
             ep.name AS participant_name,
             ep.ticket_id,
-            ep.status
+            ep.status,
+            ep.guest_count,
+            ep.family_members
         FROM events e
         JOIN Users s ON e.host_email = s.email
         JOIN event_participants ep ON ep.event_code = e.event_code
@@ -52,6 +54,14 @@ $is_private = !empty($row['is_private']);
 $host_name = $row['host_name'];
 $participant_name = !empty($row['participant_name']) ? $row['participant_name'] : $user_email;
 $ticket_id = $row['ticket_id'];
+$guest_count = max(1, (int) ($row['guest_count'] ?? 1));
+$family_members = [];
+if (!empty($row['family_members'])) {
+    $decoded = json_decode($row['family_members'], true);
+    if (is_array($decoded)) {
+        $family_members = array_values(array_filter(array_map('trim', $decoded), function ($v) { return $v !== ''; }));
+    }
+}
 
 // Generate QR Code pointing to validation page with stored ticket_id
 $ticket_url = $base_url . "/tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id);
@@ -135,10 +145,20 @@ $qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)
                             <span class="pass-label"><i class="fa-regular fa-envelope"></i> Registered Email</span>
                             <strong><?= htmlspecialchars($user_email) ?></strong>
                         </div>
-                        <div class="pass-detail wide">
+                        <div class="pass-detail">
+                            <span class="pass-label"><i class="fa-solid fa-users"></i> Admits</span>
+                            <strong><?= $guest_count === 1 ? '1 Guest' : $guest_count . ' Guests (Group Pass)' ?></strong>
+                        </div>
+                        <div class="pass-detail">
                             <span class="pass-label"><i class="fa-solid fa-user-tie"></i> Hosted By</span>
                             <strong><?= htmlspecialchars($host_name) ?></strong>
                         </div>
+                        <?php if (!empty($family_members)): ?>
+                            <div class="pass-detail wide">
+                                <span class="pass-label"><i class="fa-solid fa-user-group"></i> Accompanying Guests</span>
+                                <strong><?= htmlspecialchars(implode(', ', $family_members)) ?></strong>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 

@@ -22,18 +22,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
     $result = mysqli_stmt_get_result($stmt);
 
     if ($row = mysqli_fetch_assoc($result)) {
-        if ($row['remaining_tickets'] > 0) {
-            // Fetch participant name for email notification
-            $pStmt = mysqli_prepare($conn, "SELECT name FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending'");
-            mysqli_stmt_bind_param($pStmt, "ss", $event_code, $user_email);
-            mysqli_stmt_execute($pStmt);
-            $pRow = mysqli_fetch_assoc(mysqli_stmt_get_result($pStmt));
+        // Fetch participant name and guest_count
+        $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+        $hasGuestCol = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
+        $pSelect = $hasGuestCol ? "SELECT name, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending'" : "SELECT name, 1 AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending'";
 
-            if (!$pRow) {
-                echo "<script>alert('⚠️ Participant request is no longer pending.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
-                exit();
-            }
+        $pStmt = mysqli_prepare($conn, $pSelect);
+        mysqli_stmt_bind_param($pStmt, "ss", $event_code, $user_email);
+        mysqli_stmt_execute($pStmt);
+        $pRow = mysqli_fetch_assoc(mysqli_stmt_get_result($pStmt));
 
+        if (!$pRow) {
+            echo "<script>alert('⚠️ Participant request is no longer pending.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            exit();
+        }
+
+        $guestCount = max(1, (int) ($pRow['guest_count'] ?? 1));
+
+        if ((int) $row['remaining_tickets'] >= $guestCount) {
             // 2. Generate Ticket ID
             $ticket_id = 'MTK-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
 
@@ -43,10 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
             mysqli_stmt_bind_param($stmt_update, "sss", $ticket_id, $event_code, $user_email);
 
             if (mysqli_stmt_execute($stmt_update)) {
-                // 4. Decrement Remaining Tickets
-                $dec_sql = "UPDATE events SET remaining_tickets = remaining_tickets - 1 WHERE event_code = ?";
+                // 4. Decrement Remaining Tickets by guestCount
+                $dec_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ?";
                 $stmt_dec = mysqli_prepare($conn, $dec_sql);
-                mysqli_stmt_bind_param($stmt_dec, "s", $event_code);
+                mysqli_stmt_bind_param($stmt_dec, "is", $guestCount, $event_code);
                 mysqli_stmt_execute($stmt_dec);
 
                 // 5. Send real-time Brevo email notification
@@ -57,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
                 echo "<script>alert('❌ Failed to approve participant.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
             }
         } else {
-            echo "<script>alert('❌ No tickets remaining!'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            echo "<script>alert('❌ Not enough tickets remaining for {$guestCount} guest(s)!'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
         }
     } else {
         echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../user/dashboard.php';</script>";

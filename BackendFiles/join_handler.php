@@ -14,6 +14,30 @@ if (!isset($_SESSION['email'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $event_code = trim($_POST['event_code']);
     $user_email = $_SESSION['email'];
+    $guest_count = max(1, min(10, intval($_POST['guest_count'] ?? 1)));
+
+    $rawMembers = $_POST['family_members'] ?? [];
+    $cleanMembers = [];
+    if (is_array($rawMembers)) {
+        foreach ($rawMembers as $mName) {
+            $mName = trim((string) $mName);
+            if ($mName !== '') {
+                $cleanMembers[] = $mName;
+            }
+        }
+    }
+    $family_members_json = !empty($cleanMembers) ? json_encode(array_slice($cleanMembers, 0, 9), JSON_UNESCAPED_UNICODE) : null;
+
+    // Ensure multi-guest columns exist on event_participants
+    foreach ([
+        'guest_count' => 'INT NOT NULL DEFAULT 1',
+        'family_members' => 'TEXT NULL'
+    ] as $col => $def) {
+        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE '" . $col . "'");
+        if ($colChk && mysqli_num_rows($colChk) === 0) {
+            @mysqli_query($conn, "ALTER TABLE event_participants ADD COLUMN " . $col . " " . $def);
+        }
+    }
 
     // ✅ 1. Get user's name
     $name_sql = "SELECT name FROM Users WHERE email = ?";
@@ -64,9 +88,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
             exit();
         }
 
-        // ✅ Ticket availability check checks
+        // ✅ Ticket availability check
         if ((int) $event['remaining_tickets'] <= 0) {
             echo "<script>alert('❌ Sorry, no tickets left for this event!'); window.location.href = '../events/event_search.php';</script>";
+            exit();
+        }
+        if ((int) $event['remaining_tickets'] < $guest_count) {
+            $rem = (int) $event['remaining_tickets'];
+            echo "<script>alert('⚠️ Only {$rem} ticket(s) remaining for this event!'); window.location.href = '../events/event_search.php?code=" . urlencode($event_code) . "';</script>";
             exit();
         }
 
@@ -102,9 +131,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         $ticket_id = null;
         $ticket_status = 'unused';
 
-        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, requested_at) VALUES (?, ?, ?, ?, NULL, ?, NOW())";
+        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, NOW())";
         $stmt_insert = mysqli_prepare($conn, $insert_sql);
-        mysqli_stmt_bind_param($stmt_insert, "sssss", $event_code, $user_email, $user_name, $status, $ticket_status);
+        mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
 
         if (mysqli_stmt_execute($stmt_insert)) {
             echo "<script>alert('📨 Request sent! Please wait for the host to approve your request.'); window.location.href = '../events/joined_events.php';</script>";
@@ -120,18 +149,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         $ticket_id = 'MTK-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
         $ticket_status = 'unused';
 
-        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())";
+        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
         $stmt_insert = mysqli_prepare($conn, $insert_sql);
-        mysqli_stmt_bind_param($stmt_insert, "ssssss", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status);
+        mysqli_stmt_bind_param($stmt_insert, "ssssssis", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json);
 
         if (mysqli_stmt_execute($stmt_insert)) {
-            // ✅ Reduce remaining tickets
-            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - 1 WHERE event_code = ?";
+            // ✅ Reduce remaining tickets by guest_count
+            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ?";
             $stmt_update = mysqli_prepare($conn, $update_sql);
-            mysqli_stmt_bind_param($stmt_update, "s", $event_code);
+            mysqli_stmt_bind_param($stmt_update, "is", $guest_count, $event_code);
             mysqli_stmt_execute($stmt_update);
 
-            echo "<script>alert('🎉 Successfully joined the event! Your ticket will be generated.'); window.location.href = '../tickets/generate_ticket.php?event_code={$event_code}';</script>";
+            echo "<script>alert('🎉 Successfully joined the event! Your ticket is ready.'); window.location.href = '../tickets/ticket.php?event_code=" . urlencode($event_code) . "';</script>";
             exit();
         } else {
             echo "<script>alert('❌ Failed to join the event.'); window.location.href = '../events/event_search.php';</script>";

@@ -24,20 +24,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
         exit();
     }
 
-    // 2. Check if participant exists and their approval status
-    $check_stmt = mysqli_prepare($conn, "SELECT status FROM event_participants WHERE event_code = ? AND user_email = ?");
+    // 2. Check if participant exists and their approval status + guest_count
+    $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+    $hasGuestCol = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
+    $checkSql = $hasGuestCol ? "SELECT status, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ?" : "SELECT status, 1 AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ?";
+
+    $check_stmt = mysqli_prepare($conn, $checkSql);
     mysqli_stmt_bind_param($check_stmt, "ss", $event_code, $user_email);
     mysqli_stmt_execute($check_stmt);
     $result = mysqli_stmt_get_result($check_stmt);
 
     if ($participant = mysqli_fetch_assoc($result)) {
+        $guestCount = max(1, (int) ($participant['guest_count'] ?? 1));
         $delete_stmt = mysqli_prepare($conn, "DELETE FROM event_participants WHERE event_code = ? AND user_email = ?");
         mysqli_stmt_bind_param($delete_stmt, "ss", $event_code, $user_email);
 
         if (mysqli_stmt_execute($delete_stmt) && $participant['status'] === 'approved') {
-            // Only restore ticket if an approved participant had consumed one
-            $stmt_update = mysqli_prepare($conn, "UPDATE events SET remaining_tickets = remaining_tickets + 1 WHERE event_code = ?");
-            mysqli_stmt_bind_param($stmt_update, "s", $event_code);
+            // Restore all consumed seats for this approved registration
+            $stmt_update = mysqli_prepare($conn, "UPDATE events SET remaining_tickets = remaining_tickets + ? WHERE event_code = ?");
+            mysqli_stmt_bind_param($stmt_update, "is", $guestCount, $event_code);
             mysqli_stmt_execute($stmt_update);
         }
     }

@@ -53,8 +53,12 @@ if ($event_code) {
         $host_row = mysqli_fetch_assoc($result_host);
         $host_name = $host_row ? $host_row['name'] : $host_email;
 
+        $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+        $hasGuestCols = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
+        $guestSelect = $hasGuestCols ? ", COALESCE(guest_count, 1) AS guest_count, family_members" : ", 1 AS guest_count, NULL AS family_members";
+
         // Fetch Approved Participants
-        $part_sql = "SELECT name, user_email, status FROM event_participants WHERE event_code = ? AND status = 'approved'";
+        $part_sql = "SELECT name, user_email, status{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'approved'";
         $stmt_part = mysqli_prepare($conn, $part_sql);
         mysqli_stmt_bind_param($stmt_part, "s", $event_code);
         mysqli_stmt_execute($stmt_part);
@@ -64,7 +68,7 @@ if ($event_code) {
         }
 
         // Fetch Pending Requests
-        $pending_sql = "SELECT name, user_email, status, requested_at FROM event_participants WHERE event_code = ? AND status = 'pending'";
+        $pending_sql = "SELECT name, user_email, status, requested_at{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'pending'";
         $stmt_pending = mysqli_prepare($conn, $pending_sql);
         mysqli_stmt_bind_param($stmt_pending, "s", $event_code);
         mysqli_stmt_execute($stmt_pending);
@@ -296,7 +300,13 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                                 <span class="vp-avatar pending"><?php echo htmlspecialchars($pInitial); ?></span>
                                                 <div class="vp-person-info">
                                                     <strong><?php echo htmlspecialchars($p['name']); ?></strong>
-                                                    <span class="vp-status-pill pending">Pending</span>
+                                                    <span class="vp-status-pill pending">Pending<?php echo ((int) ($p['guest_count'] ?? 1) > 1) ? ' &bull; ' . (int) $p['guest_count'] . ' Guests' : ''; ?></span>
+                                                    <?php
+                                                        $pMembers = !empty($p['family_members']) ? json_decode($p['family_members'], true) : [];
+                                                        if (is_array($pMembers) && !empty($pMembers)):
+                                                    ?>
+                                                        <small style="display:block;color:#4A554A;font-size:0.75rem;margin-top:2px;">Guests: <?php echo htmlspecialchars(implode(', ', $pMembers)); ?></small>
+                                                    <?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>
@@ -369,16 +379,28 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                             <tbody>
                                 <?php foreach ($participants as $p):
                                     $aInitial = strtoupper(substr(trim($p['name'] ?: 'U'), 0, 1));
+                                    $aGuestCount = max(1, (int) ($p['guest_count'] ?? 1));
+                                    $aMembersList = !empty($p['family_members']) ? json_decode($p['family_members'], true) : [];
+                                    if (!is_array($aMembersList)) $aMembersList = [];
+                                    $aMembersList = array_values(array_filter(array_map('trim', $aMembersList), function ($v) { return $v !== ''; }));
                                 ?>
                                     <tr class="vp-approved-row"
                                         data-name="<?php echo htmlspecialchars($p['name']); ?>"
-                                        data-email="<?php echo htmlspecialchars($p['user_email']); ?>">
+                                        data-email="<?php echo htmlspecialchars($p['user_email']); ?>"
+                                        data-guests="<?php echo $aGuestCount; ?>"
+                                        data-members="<?php echo htmlspecialchars(json_encode($aMembersList, JSON_UNESCAPED_UNICODE)); ?>">
                                         <td data-label="Attendee">
                                             <div class="vp-person">
                                                 <span class="vp-avatar"><?php echo htmlspecialchars($aInitial); ?></span>
                                                 <div class="vp-person-info">
                                                     <strong><?php echo htmlspecialchars($p['name']); ?></strong>
-                                                    <span class="vp-status-pill approved">Approved</span>
+                                                    <span class="vp-status-pill approved">Approved<?php echo ((int) ($p['guest_count'] ?? 1) > 1) ? ' &bull; ' . (int) $p['guest_count'] . ' Guests' : ''; ?></span>
+                                                    <?php
+                                                        $aMembers = !empty($p['family_members']) ? json_decode($p['family_members'], true) : [];
+                                                        if (is_array($aMembers) && !empty($aMembers)):
+                                                    ?>
+                                                        <small style="display:block;color:#4A554A;font-size:0.75rem;margin-top:2px;">Guests: <?php echo htmlspecialchars(implode(', ', $aMembers)); ?></small>
+                                                    <?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>
@@ -533,11 +555,17 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
     const exportBtn = document.getElementById('vpExportCsvBtn');
     if (exportBtn && rows.length > 0) {
         exportBtn.addEventListener('click', function () {
-            const lines = ['Name,Email'];
+            const lines = ['Name,Email,Total Guests,Accompanying Guests,Status'];
             rows.forEach(row => {
                 const name = '"' + (row.getAttribute('data-name') || '').replace(/"/g, '""') + '"';
                 const email = '"' + (row.getAttribute('data-email') || '').replace(/"/g, '""') + '"';
-                lines.push(name + ',' + email);
+                const guests = parseInt(row.getAttribute('data-guests') || '1', 10) || 1;
+                let members = [];
+                try {
+                    members = JSON.parse(row.getAttribute('data-members') || '[]');
+                } catch (_) { members = []; }
+                const membersStr = '"' + (Array.isArray(members) ? members.join('; ') : '').replace(/"/g, '""') + '"';
+                lines.push(name + ',' + email + ',' + guests + ',' + membersStr + ',"Approved"');
             });
             const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -563,12 +591,27 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
             const totalCap = <?php echo (int) ($event_details['total_tickets'] ?? 0); ?>;
             const remainingCap = <?php echo (int) ($remaining_tickets ?? 0); ?>;
 
-            const tableRows = rows.map((row, idx) => [
-                String(idx + 1),
-                row.getAttribute('data-name') || '',
-                row.getAttribute('data-email') || '',
-                'Approved'
-            ]);
+            let totalGuestHeadcount = 0;
+            const tableRows = rows.map((row, idx) => {
+                const leadName = row.getAttribute('data-name') || '';
+                const email = row.getAttribute('data-email') || '';
+                const guests = parseInt(row.getAttribute('data-guests') || '1', 10) || 1;
+                totalGuestHeadcount += guests;
+                let members = [];
+                try {
+                    members = JSON.parse(row.getAttribute('data-members') || '[]');
+                } catch (_) { members = []; }
+                const attendeeCell = (Array.isArray(members) && members.length > 0)
+                    ? leadName + '\nGuests: ' + members.join(', ')
+                    : leadName;
+                return [
+                    String(idx + 1),
+                    attendeeCell,
+                    email,
+                    String(guests),
+                    'Approved'
+                ];
+            });
 
             if (window.jspdf && window.jspdf.jsPDF) {
                 const { jsPDF } = window.jspdf;
@@ -671,7 +714,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);
                 doc.text(
-                    tableRows.length + ' verified participant' + (tableRows.length === 1 ? '' : 's') + '   •   Exported ' + generatedAt,
+                    totalGuestHeadcount + ' total guest' + (totalGuestHeadcount === 1 ? '' : 's') + ' (' + tableRows.length + ' booking' + (tableRows.length === 1 ? '' : 's') + ')   •   Exported ' + generatedAt,
                     pageW - margin,
                     tableLabelY,
                     { align: 'right' }
@@ -681,7 +724,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                     doc.autoTable({
                         startY: tableLabelY + 12,
                         margin: { left: margin, right: margin, bottom: 52 },
-                        head: [['#', 'Attendee Name', 'Email Address', 'Status']],
+                        head: [['#', 'Attendee & Guests', 'Email Address', 'Guests', 'Status']],
                         body: tableRows,
                         theme: 'grid',
                         headStyles: {
@@ -694,7 +737,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                             cellPadding: { top: 8, right: 8, bottom: 8, left: 8 }
                         },
                         styles: {
-                            fontSize: 9.5,
+                            fontSize: 9.2,
                             textColor: [24, 26, 24],
                             lineColor: [228, 238, 224],
                             lineWidth: 0.5,
@@ -704,8 +747,9 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                             fillColor: [250, 255, 248]
                         },
                         columnStyles: {
-                            0: { cellWidth: 32, halign: 'center', textColor: [100, 116, 100] },
-                            3: { cellWidth: 68, halign: 'center', fontStyle: 'bold', textColor: [11, 70, 43] }
+                            0: { cellWidth: 28, halign: 'center', textColor: [100, 116, 100] },
+                            3: { cellWidth: 46, halign: 'center', fontStyle: 'bold', textColor: [11, 70, 43] },
+                            4: { cellWidth: 62, halign: 'center', fontStyle: 'bold', textColor: [11, 70, 43] }
                         },
                         didDrawPage: function (data) {
                             const pageCount = doc.internal.getNumberOfPages();

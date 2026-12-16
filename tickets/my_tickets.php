@@ -11,10 +11,13 @@ $user_email = $_SESSION['email'];
 $nowTs = time();
 
 // Fetch all tickets/registrations for this user safely with prepared statement
+$gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$guestSelect = ($gcCheck && mysqli_num_rows($gcCheck) > 0) ? ", COALESCE(ep.guest_count, 1) AS guest_count" : ", 1 AS guest_count";
+
 $sql = "SELECT e.event_name, e.event_code, e.host_email, e.event_date, e.event_time,
                e.location, e.is_private,
                u.name AS host_name,
-               ep.ticket_id, ep.status, ep.requested_at
+               ep.ticket_id, ep.status, ep.requested_at{$guestSelect}
         FROM event_participants ep
         JOIN events e ON ep.event_code = e.event_code
         LEFT JOIN Users u ON u.email = e.host_email
@@ -158,6 +161,9 @@ while ($row = mysqli_fetch_assoc($result)) {
                             <span><i class="fa-regular fa-clock"></i> <?php echo htmlspecialchars($timeFormatted); ?></span>
                             <span><i class="fa-solid fa-location-dot"></i> <?php echo htmlspecialchars($t['location'] ?: 'Online / TBD'); ?></span>
                             <span><i class="fa-solid fa-user-tie"></i> <?php echo htmlspecialchars($hostDisplay); ?></span>
+                            <?php if ((int) ($t['guest_count'] ?? 1) > 1): ?>
+                                <span><i class="fa-solid fa-users"></i> <?php echo (int) $t['guest_count']; ?> Guests (Group Pass)</span>
+                            <?php endif; ?>
                         </div>
 
                         <div class="mt-stub-strip">

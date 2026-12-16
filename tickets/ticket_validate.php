@@ -17,7 +17,10 @@ if (!$ticket_id) {
 }
 
 // ✅ Step 1: Fetch ticket + event info
-$sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code, ep.ticket_status,
+$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$guestCols = ($gcCheck && $gcCheck->num_rows > 0) ? ", COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members" : ", 1 AS guest_count, NULL AS family_members";
+
+$sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code, ep.ticket_status{$guestCols},
                e.event_name, e.event_date, e.event_time, e.host_email,
                s.name AS host_name
         FROM event_participants ep
@@ -45,6 +48,9 @@ if ($row = $result->fetch_assoc()) {
     $event_code = $row['event_code'];
     $ticket_host_email = $row['host_email'];
     $ticket_status = $row['ticket_status'];
+    $guest_count = max(1, (int) ($row['guest_count'] ?? 1));
+    $family_members = !empty($row['family_members']) ? json_decode($row['family_members'], true) : [];
+    if (!is_array($family_members)) $family_members = [];
 
     // ✅ Step 2: Check status + ownership
     if ($ticket_status === "used") {
@@ -87,7 +93,11 @@ include '../includes/header.php';
 
                 <div class="ticket-info"><i class="fas fa-calendar-alt"></i> <strong>Date:</strong> <?= $event_date ?></div>
                 <div class="ticket-info"><i class="fas fa-clock"></i> <strong>Time:</strong> <?= $event_time ?></div>
-                <div class="ticket-info"><i class="fas fa-user"></i> <strong>Participant:</strong> <?= $participant_name ?>
+                <div class="ticket-info"><i class="fas fa-user"></i> <strong>Participant:</strong> <?= $participant_name ?></div>
+                <div class="ticket-info"><i class="fas fa-users"></i> <strong>Admits:</strong> <?= $guest_count === 1 ? '1 Guest' : $guest_count . ' Guests (Group Pass)' ?></div>
+                <?php if (!empty($family_members)): ?>
+                    <div class="ticket-info"><i class="fas fa-user-friends"></i> <strong>Guests:</strong> <?= htmlspecialchars(implode(', ', $family_members)) ?></div>
+                <?php endif; ?>
                     (<?= $participant_email ?>)</div>
                 <div class="ticket-info"><i class="fas fa-id-card"></i> <strong>Ticket ID:</strong> <?= $ticket_id ?>
                     <br><strong>Event Code:</strong> <?= $event_code ?></div>

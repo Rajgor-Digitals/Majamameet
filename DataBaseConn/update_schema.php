@@ -25,6 +25,8 @@ run_query($conn, "ALTER TABLE event_participants MODIFY ticket_id VARCHAR(50) NU
 // Add new columns
 run_query($conn, "ALTER TABLE event_participants ADD COLUMN status ENUM('pending','approved','rejected') DEFAULT 'pending'");
 run_query($conn, "ALTER TABLE event_participants ADD COLUMN ticket_status ENUM('unused','used') DEFAULT 'unused'");
+run_query($conn, "ALTER TABLE event_participants ADD COLUMN guest_count INT NOT NULL DEFAULT 1");
+run_query($conn, "ALTER TABLE event_participants ADD COLUMN family_members TEXT NULL");
 run_query($conn, "ALTER TABLE event_participants ADD COLUMN requested_at DATETIME DEFAULT CURRENT_TIMESTAMP");
 run_query($conn, "ALTER TABLE event_participants ADD COLUMN approved_at DATETIME NULL");
 

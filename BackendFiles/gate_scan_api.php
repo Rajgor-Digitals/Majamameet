@@ -13,9 +13,11 @@ $host_email = $_SESSION['email'];
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
 function getEventCheckinStats($conn, $event_code, $host_email) {
+    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+    $sumExpr = ($gcCheck && $gcCheck->num_rows > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
     $statsSql = "SELECT
-                    COUNT(CASE WHEN ep.status = 'approved' THEN 1 END) AS total_approved,
-                    COUNT(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN 1 END) AS checked_in
+                    COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$sumExpr} ELSE 0 END), 0) AS total_approved,
+                    COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
                  FROM event_participants ep
                  JOIN events e ON ep.event_code = e.event_code
                  WHERE ep.event_code = ? AND e.host_email = ?";
@@ -55,8 +57,10 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
     }
 
     $checkedInCol = $hasCheckedInAt ? ", ep.checked_in_at" : "";
+    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+    $guestCols = ($gcCheck && $gcCheck->num_rows > 0) ? ", COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members" : ", 1 AS guest_count, NULL AS family_members";
     $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code,
-                   ep.status AS reg_status, ep.ticket_status{$checkedInCol},
+                   ep.status AS reg_status, ep.ticket_status{$checkedInCol}{$guestCols},
                    e.event_name, e.event_date, e.event_time, e.host_email
             FROM event_participants ep
             JOIN events e ON ep.event_code = e.event_code
@@ -86,6 +90,15 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         exit();
     }
 
+    $guestCount = max(1, (int) ($row['guest_count'] ?? 1));
+    $familyMembers = [];
+    if (!empty($row['family_members'])) {
+        $decoded = json_decode($row['family_members'], true);
+        if (is_array($decoded)) {
+            $familyMembers = array_values(array_filter(array_map('trim', $decoded), function ($v) { return $v !== ''; }));
+        }
+    }
+
     $attendee = [
         'name' => $row['participant_name'],
         'email' => $row['user_email'],
@@ -93,7 +106,9 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         'event_code' => $row['event_code'],
         'event_name' => $row['event_name'],
         'event_date' => !empty($row['event_date']) ? date('d/m/Y', strtotime($row['event_date'])) : '',
-        'event_time' => !empty($row['event_time']) ? date('h:i A', strtotime($row['event_time'])) : ''
+        'event_time' => !empty($row['event_time']) ? date('h:i A', strtotime($row['event_time'])) : '',
+        'guest_count' => $guestCount,
+        'family_members' => $familyMembers
     ];
 
     if ($locked_event_code !== '' && strcasecmp($row['event_code'], $locked_event_code) !== 0) {
@@ -140,10 +155,14 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
     $checkedInNow = ($upd->affected_rows > 0);
     $upd->close();
 
+    $guestCount = max(1, (int) ($row['guest_count'] ?? 1));
+    $guestLabel = $guestCount > 1 ? " Admits {$guestCount} guests." : "";
+
     echo json_encode([
         'status' => 'valid',
         'checked_in' => $checkedInNow,
-        'message' => 'Entry Granted! Ticket marked as used (single-scan complete).',
+        'guest_count' => $guestCount,
+        'message' => 'Entry Granted!' . $guestLabel . ' Ticket marked as used (single-scan complete).',
         'attendee' => $attendee,
         'event_stats' => getEventCheckinStats($conn, $row['event_code'], $host_email)
     ]);

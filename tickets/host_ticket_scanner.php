@@ -9,10 +9,13 @@ if (!isset($_SESSION['email'])) {
 
 $user_email = $_SESSION['email'];
 
-// Fetch host's events with live approved & checked-in counts
+// Fetch host's events with live guest-summed approved & checked-in counts
+$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$sumExpr = ($gcCheck && $gcCheck->num_rows > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
+
 $eventsSql = "SELECT e.event_id, e.event_name, e.event_code, e.event_date, e.event_time,
-                     COUNT(CASE WHEN ep.status = 'approved' THEN 1 END) AS total_approved,
-                     COUNT(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN 1 END) AS checked_in
+                     COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$sumExpr} ELSE 0 END), 0) AS total_approved,
+                     COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
               FROM events e
               LEFT JOIN event_participants ep ON ep.event_code = e.event_code
               WHERE e.host_email = ?
@@ -240,6 +243,23 @@ include '../includes/header.php';
     </div>
 </div>
 
+<!-- Group Entry Popup Modal -->
+<div class="sc-group-backdrop" id="scGroupModal" role="dialog" aria-modal="true" aria-labelledby="scGroupCount">
+    <div class="sc-group-modal">
+        <span class="sc-group-badge"><i class="fa-solid fa-users"></i> Group Entry</span>
+        <div class="sc-group-count" id="scGroupCount">2 Total Guests</div>
+        <div class="sc-group-lead" id="scGroupLead">Lead Attendee</div>
+        <div class="sc-group-sub" id="scGroupSub">Ticket Verified</div>
+        <div class="sc-group-members" id="scGroupMembersBox" style="display: none;">
+            <strong>Accompanying Guests</strong>
+            <ul id="scGroupMembersList"></ul>
+        </div>
+        <button type="button" class="sc-group-close" id="scGroupCloseBtn">
+            <i class="fa-solid fa-check"></i> Continue Scanning
+        </button>
+    </div>
+</div>
+
 <!-- QR Code Scanner Library -->
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
@@ -312,6 +332,8 @@ include '../includes/header.php';
         });
     }
 
+    let sharedAudioCtx = null;
+
     function playFeedback(isSuccess) {
         if (vibrateOn && navigator.vibrate) {
             navigator.vibrate(isSuccess ? [80] : [110, 60, 110]);
@@ -320,23 +342,46 @@ include '../includes/header.php';
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            if (isSuccess) {
-                osc.frequency.setValueAtTime(880, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
-            } else {
-                osc.frequency.setValueAtTime(320, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(210, ctx.currentTime + 0.18);
+            if (!sharedAudioCtx) {
+                sharedAudioCtx = new AudioCtx();
             }
-            gain.gain.setValueAtTime(0.12, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.22);
+            if (sharedAudioCtx.state === 'suspended') {
+                sharedAudioCtx.resume().catch(() => {});
+            }
+            const ctx = sharedAudioCtx;
+            const now = ctx.currentTime;
+
+            if (isSuccess) {
+                // Classic loud POS / Gate QR scanner single crisp beep (2000 Hz)
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(2000, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.85, now + 0.01);
+                gain.gain.setValueAtTime(0.85, now + 0.14);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } else {
+                // Loud double low error beep for invalid / already used passes
+                [0, 0.18].forEach((offset) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(420, now + offset);
+                    gain.gain.setValueAtTime(0.001, now + offset);
+                    gain.gain.linearRampToValueAtTime(0.75, now + offset + 0.01);
+                    gain.gain.setValueAtTime(0.75, now + offset + 0.11);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.15);
+                });
+            }
         } catch (_) {}
     }
 
@@ -410,10 +455,12 @@ include '../includes/header.php';
         let iconHtml = '<i class="fa-solid fa-xmark"></i>';
         let badgeText = 'Invalid Pass';
 
+        const guestCount = parseInt(att.guest_count || data.guest_count || 1, 10);
+
         if (st === 'valid') {
             tone = 'valid';
             iconHtml = '<i class="fa-solid fa-check"></i>';
-            badgeText = 'Entry Granted';
+            badgeText = guestCount > 1 ? ('Group Entry • ' + guestCount + ' Guests') : 'Entry Granted';
         } else if (st === 'used') {
             tone = 'error';
             iconHtml = '<i class="fa-solid fa-ban"></i>';
@@ -461,6 +508,56 @@ include '../includes/header.php';
         });
 
         playFeedback(st === 'valid');
+
+        if (st === 'valid' && guestCount > 1) {
+            showGroupEntryModal(att, guestCount);
+        }
+    }
+
+    const groupModal = document.getElementById('scGroupModal');
+    const groupCountEl = document.getElementById('scGroupCount');
+    const groupLeadEl = document.getElementById('scGroupLead');
+    const groupSubEl = document.getElementById('scGroupSub');
+    const groupMembersBox = document.getElementById('scGroupMembersBox');
+    const groupMembersList = document.getElementById('scGroupMembersList');
+    const groupCloseBtn = document.getElementById('scGroupCloseBtn');
+
+    function showGroupEntryModal(att, count) {
+        if (!groupModal) return;
+        if (groupCountEl) groupCountEl.textContent = count + ' Total Guests';
+        if (groupLeadEl) groupLeadEl.textContent = att.name || 'Group Lead';
+        if (groupSubEl) {
+            groupSubEl.textContent = (att.event_name || 'Event') + (att.ticket_id ? ' • ' + att.ticket_id : '');
+        }
+        const members = Array.isArray(att.family_members) ? att.family_members : [];
+        if (groupMembersBox && groupMembersList) {
+            groupMembersList.innerHTML = '';
+            if (members.length > 0) {
+                members.forEach(function (m) {
+                    const li = document.createElement('li');
+                    li.textContent = m;
+                    groupMembersList.appendChild(li);
+                });
+                groupMembersBox.style.display = 'block';
+            } else {
+                groupMembersBox.style.display = 'none';
+            }
+        }
+        groupModal.classList.add('open');
+    }
+
+    if (groupCloseBtn && groupModal) {
+        groupCloseBtn.addEventListener('click', function () {
+            groupModal.classList.remove('open');
+        });
+        groupModal.addEventListener('click', function (e) {
+            if (e.target === groupModal) groupModal.classList.remove('open');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && groupModal.classList.contains('open')) {
+                groupModal.classList.remove('open');
+            }
+        });
     }
 
     async function verifyTicketId(rawValue, actionName) {
