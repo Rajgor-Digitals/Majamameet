@@ -33,7 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
         $pRow = mysqli_fetch_assoc(mysqli_stmt_get_result($pStmt));
 
         if (!$pRow) {
-            echo "<script>alert('⚠️ Participant request is no longer pending.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Participant request is no longer pending.'];
+            header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
             exit();
         }
 
@@ -58,15 +59,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
                 // 5. Send real-time Brevo email notification
                 sendEventStatusEmail($user_email, $pRow['name'], $row['event_name'], $event_code, 'approved', $ticket_id, $base_url ?? '');
 
-                echo "<script>alert('✅ Participant Approved and notified by email!'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+                $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Participant approved and notified by email.'];
+                header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
+                exit();
             } else {
-                echo "<script>alert('❌ Failed to approve participant.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+                $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to approve participant.'];
+                header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
+                exit();
             }
         } else {
-            echo "<script>alert('❌ Not enough tickets remaining for {$guestCount} guest(s)!'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => "Not enough tickets remaining for {$guestCount} guest(s)."];
+            header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
+            exit();
         }
     } else {
-        echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../user/dashboard.php';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Unauthorized action.'];
+        header("Location: ../user/dashboard.php");
+        exit();
     }
 }
 ?>

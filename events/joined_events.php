@@ -50,7 +50,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 ?>
 <head>
     <title>MajamaMeet | My Events</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/joined_events.css?v=4">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/joined_events.css?v=5">
 </head>
 
 <div class="me-page">
@@ -176,7 +176,7 @@ while ($row = mysqli_fetch_assoc($result)) {
                                 <a href="event_search.php?code=<?php echo urlencode($row['event_code']); ?>" class="me-btn outline">
                                     <i class="fa-solid fa-eye"></i> Event Details
                                 </a>
-                                <form method="POST" action="../BackendFiles/cancel_request.php" onsubmit="return confirm('Cancel your join request?');">
+                                <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?">
                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($row['event_code']); ?>">
                                     <input type="hidden" name="redirect" value="joined">
                                     <button type="submit" class="me-btn danger">
@@ -194,18 +194,23 @@ while ($row = mysqli_fetch_assoc($result)) {
             </div>
 
             <div class="me-empty" id="meNoMatch" style="display: none;">
-                <i class="fa-solid fa-filter-circle-xmark"></i>
+                <div class="me-empty-icon"><i class="fa-solid fa-filter-circle-xmark"></i></div>
                 <h3>No matching events found</h3>
                 <p>Try clearing your search or switching status filters.</p>
             </div>
         <?php else: ?>
             <div class="me-empty">
-                <i class="fa-regular fa-calendar-plus"></i>
+                <div class="me-empty-icon"><i class="fa-regular fa-calendar-plus"></i></div>
                 <h3>You haven't joined any events yet</h3>
                 <p>Enter an invite code or link on the Join Event page to register and receive your digital pass.</p>
-                <a href="event_search.php" class="me-btn primary" style="display:inline-flex;">
-                    <i class="fa-solid fa-magnifying-glass"></i> Join an Event
-                </a>
+                <div class="me-empty-actions">
+                    <a href="event_search.php" class="me-btn primary">
+                        <i class="fa-solid fa-magnifying-glass"></i> Join an Event
+                    </a>
+                    <a href="create_event.php" class="me-btn outline">
+                        <i class="fa-solid fa-calendar-plus"></i> Host an Event
+                    </a>
+                </div>
             </div>
         <?php endif; ?>
     </div>

@@ -76,7 +76,7 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
 ?>
 <head>
     <title>MajamaMeet | Created Events</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/my_events.css?v=1">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/my_events.css?v=2">
 </head>
 
 <div class="me-page">
@@ -213,7 +213,7 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
                             <a href="../tickets/host_ticket_scanner.php" class="me-btn me-btn-outline">
                                 <i class="fa-solid fa-qrcode"></i> Scan Entry
                             </a>
-                            <form method="POST" class="me-delete-form" onsubmit="return confirm('Delete this event and all participant records?');">
+                            <form method="POST" class="me-delete-form" data-mm-confirm="Delete this event and all participant records?">
                                 <input type="hidden" name="delete_event_id" value="<?php echo (int) $row['event_id']; ?>">
                                 <button type="submit" class="me-btn me-btn-danger">
                                     <i class="fa-regular fa-trash-can"></i> Delete

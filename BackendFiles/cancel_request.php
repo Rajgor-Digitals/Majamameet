@@ -23,10 +23,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     mysqli_stmt_execute($stmt);
 
     if (mysqli_stmt_affected_rows($stmt) > 0) {
-        echo "<script>alert('✅ Join request canceled.'); window.location.href = '{$redirect_to}';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Join request canceled.'];
     } else {
-        echo "<script>alert('⚠️ No pending request found to cancel.'); window.location.href = '{$redirect_to}';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'No pending request found to cancel.'];
     }
+    header("Location: {$redirect_to}");
     exit();
 }
 

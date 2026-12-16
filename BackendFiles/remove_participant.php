@@ -20,7 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
     $host_result = mysqli_stmt_get_result($host_stmt);
 
     if (mysqli_num_rows($host_result) === 0) {
-        echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../user/dashboard.php';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Unauthorized action.'];
+        header("Location: ../user/dashboard.php");
         exit();
     }
 

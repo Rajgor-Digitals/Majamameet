@@ -422,3 +422,107 @@
         padding: 24px;
     }
 }
+
+
+/* Event Cover Photo Upload & Preview */
+.ee-photo-box {
+    background: #F9FFF7;
+    border: 1px solid #CFE8C7;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ee-photo-preview {
+    width: 100%;
+    height: 180px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #EDFFE5;
+    border: 1px dashed #B8E6AA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ee-photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ee-photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: #4A554A;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.ee-photo-placeholder i {
+    font-size: 1.7rem;
+    color: #0B462B;
+    opacity: 0.55;
+}
+
+.ee-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid #0B462B;
+    color: #0B462B;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    width: fit-content;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ee-upload-btn:hover {
+    background: #EDFFE5;
+}
+
+.ee-file-hidden {
+    display: none;
+}
+
+
+.ee-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.ee-remove-photo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ee-remove-photo-btn:hover {
+    background: #FEE2E2;
+    border-color: #EF4444;
+}

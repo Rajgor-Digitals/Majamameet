@@ -68,6 +68,8 @@ $ticket_url = $base_url . "/tickets/ticket_validate.php?ticket_id=" . urlencode(
 $qr_url = "https://api.qrserver.com/v1/create-qr-code/?data=" . urlencode($ticket_url) . "&size=220x220&margin=6";
 $qr_raw = @file_get_contents($qr_url);
 $qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)) : $qr_url;
+$flashMsg = $_SESSION['mm_flash'] ?? null;
+unset($_SESSION['mm_flash']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -85,6 +87,17 @@ $qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)
 
 <body>
     <div class="pass-page">
+        <?php if (!empty($flashMsg['message'])): ?>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:14px;background:#FFFFFF;border:1px solid #D9EBD3;border-left:4px solid #0B462B;box-shadow:0 8px 24px rgba(11,70,43,0.08);font-size:0.9rem;font-weight:600;color:#181A18;" id="passFlashBanner">
+                <span style="display:inline-flex;align-items:center;gap:9px;">
+                    <i class="fa-solid fa-circle-check" style="color:#0B462B;"></i>
+                    <?= htmlspecialchars($flashMsg['message']) ?>
+                </span>
+                <button type="button" onclick="document.getElementById('passFlashBanner').remove()" aria-label="Dismiss" style="background:transparent;border:none;color:#64748B;cursor:pointer;min-width:32px;min-height:32px;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        <?php endif; ?>
         <!-- Top Actions (excluded from PNG download & print) -->
         <div class="pass-toolbar">
             <a href="../events/joined_events.php" class="pass-btn outline">

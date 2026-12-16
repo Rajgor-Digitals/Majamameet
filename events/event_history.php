@@ -80,7 +80,7 @@ $totalCount = count($historyItems);
 ?>
 <head>
     <title>MajamaMeet | Event History</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/event_history.css?v=2">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_history.css?v=3">
 </head>
 
 <div class="eh-page">
@@ -249,13 +249,13 @@ $totalCount = count($historyItems);
             </div>
 
             <div class="eh-empty" id="ehNoMatch" style="display: none;">
-                <i class="fa-solid fa-filter-circle-xmark"></i>
+                <div class="eh-empty-icon"><i class="fa-solid fa-filter-circle-xmark"></i></div>
                 <h3>No matching events found</h3>
                 <p>Try adjusting your search query or switching between All, Hosted, and Joined filters.</p>
             </div>
         <?php else: ?>
             <div class="eh-empty">
-                <i class="fa-regular fa-calendar-xmark"></i>
+                <div class="eh-empty-icon"><i class="fa-regular fa-calendar-xmark"></i></div>
                 <h3>No event history yet</h3>
                 <p>Events you host or join will appear here with attendance details and quick actions.</p>
                 <div class="eh-empty-cta">

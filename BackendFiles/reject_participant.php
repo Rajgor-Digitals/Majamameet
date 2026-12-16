@@ -36,12 +36,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
             if ($pRow) {
                 sendEventStatusEmail($user_email, $pRow['name'], $eventRow['event_name'], $event_code, 'rejected', null, $base_url ?? '');
             }
-            echo "<script>alert('🚫 Participant Rejected.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Participant request rejected.'];
+            header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
+            exit();
         } else {
-            echo "<script>alert('❌ Failed to reject participant.'); window.location.href = '../events/view_participants.php?event_code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to reject participant.'];
+            header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
+            exit();
         }
     } else {
-        echo "<script>alert('❌ Unauthorized action.'); window.location.href = '../user/dashboard.php';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Unauthorized action.'];
+        header("Location: ../user/dashboard.php");
+        exit();
     }
 }
 ?>

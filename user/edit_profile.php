@@ -188,10 +188,10 @@ document.querySelector("form").addEventListener("submit", function(e) {
 
     if (pass.length > 0) { // Only check if user is updating password
         if (!regex.test(pass)) {
-            alert("Please check guideline for password!");
+            if (window.mmNotify) window.mmNotify("Please check guideline for password!", "error");
             e.preventDefault();
         } else if (pass !== confirm) {
-            alert("Both Passwords are not the same.");
+            if (window.mmNotify) window.mmNotify("Both Passwords are not the same.", "error");
             e.preventDefault();
         }
     }

@@ -325,7 +325,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                                         <i class="fa-solid fa-check"></i> Approve
                                                     </button>
                                                 </form>
-                                                <form method="POST" action="../BackendFiles/reject_participant.php" onsubmit="return confirm('Reject this request?');">
+                                                <form method="POST" action="../BackendFiles/reject_participant.php" data-mm-confirm="Reject this request?">
                                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                     <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
                                                     <button type="submit" class="vp-btn vp-btn-danger">
@@ -411,7 +411,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                         </td>
                                         <td data-label="Action">
                                             <form method="POST" action="../BackendFiles/remove_participant.php"
-                                                onsubmit="return confirm('Are you sure you want to remove this participant?');">
+                                                data-mm-confirm="Are you sure you want to remove this participant?">
                                                 <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                 <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
                                                 <button type="submit" class="vp-btn vp-btn-danger">

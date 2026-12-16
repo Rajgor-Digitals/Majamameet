@@ -72,35 +72,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
         // ✅ Host check
         if ($user_email === $host_email) {
-            echo "<script>alert('⚠️ You are the host of this event and cannot join it as a participant!'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You are the host of this event and cannot join it as a participant.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
 
         // ✅ Past event check
         if ($event_datetime < $now) {
-            echo "<script>alert('❌ This event has already ended. You cannot join.'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'This event has already ended. You cannot join.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
 
         // ✅ Ongoing event check (within 0-3 hours of start)
         if ($event_datetime <= $now && $event_datetime + (3 * 60 * 60) > $now) {
-            echo "<script>alert('⚠️ This event is ongoing. You cannot join now.'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'This event is ongoing. You cannot join now.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
 
         // ✅ Ticket availability check
         if ((int) $event['remaining_tickets'] <= 0) {
-            echo "<script>alert('❌ Sorry, no tickets left for this event!'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Sorry, no tickets left for this event.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
         if ((int) $event['remaining_tickets'] < $guest_count) {
             $rem = (int) $event['remaining_tickets'];
-            echo "<script>alert('⚠️ Only {$rem} ticket(s) remaining for this event!'); window.location.href = '../events/event_search.php?code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => "Only {$rem} ticket(s) remaining for this event."];
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         }
 
     } else {
-        echo "<script>alert('❌ Event not found.'); window.location.href = '../events/event_search.php';</script>";
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Event not found.'];
+        header("Location: ../events/event_search.php");
         exit();
     }
 
@@ -117,10 +123,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     if (mysqli_num_rows($result_check) > 0) {
         $row = mysqli_fetch_assoc($result_check);
         if ($row['status'] == 'pending') {
-            echo "<script>alert('⏳ Request already sent. Waiting for host approval.'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Request already sent. Waiting for host approval.'];
         } else {
-            echo "<script>alert('⚠️ You have already joined this event!'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You have already joined this event.'];
         }
+        header("Location: ../events/event_search.php");
         exit();
     }
 
@@ -136,10 +143,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
 
         if (mysqli_stmt_execute($stmt_insert)) {
-            echo "<script>alert('📨 Request sent! Please wait for the host to approve your request.'); window.location.href = '../events/joined_events.php';</script>";
+            $_SESSION['mm_joined_confirm'] = [
+                'event_code' => $event_code,
+                'guest_count' => $guest_count,
+                'is_private' => 1
+            ];
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         } else {
-            echo "<script>alert('❌ Failed to send request.'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to send request.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
 
@@ -160,10 +173,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
             mysqli_stmt_bind_param($stmt_update, "is", $guest_count, $event_code);
             mysqli_stmt_execute($stmt_update);
 
-            echo "<script>alert('🎉 Successfully joined the event! Your ticket is ready.'); window.location.href = '../tickets/ticket.php?event_code=" . urlencode($event_code) . "';</script>";
+            $_SESSION['mm_joined_confirm'] = [
+                'event_code' => $event_code,
+                'guest_count' => $guest_count
+            ];
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         } else {
-            echo "<script>alert('❌ Failed to join the event.'); window.location.href = '../events/event_search.php';</script>";
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to join the event.'];
+            header("Location: ../events/event_search.php");
             exit();
         }
     }

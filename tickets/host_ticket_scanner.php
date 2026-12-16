@@ -43,7 +43,8 @@ while ($ev = $evRes->fetch_assoc()) {
 $evStmt->close();
 
 if (count($hostEvents) === 0) {
-    echo "<script>alert('You are not the host of any event yet.'); window.location.href='../user/dashboard.php';</script>";
+    $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You are not the host of any event yet.'];
+    header("Location: ../user/dashboard.php");
     exit();
 }
 

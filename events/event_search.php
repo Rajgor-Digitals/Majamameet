@@ -8,6 +8,8 @@ if (!isset($_SESSION['email'])) {
 }
 
 $user_email = $_SESSION['email'];
+$joinedConfirm = $_SESSION['mm_joined_confirm'] ?? null;
+unset($_SESSION['mm_joined_confirm']);
 $event_details = null;
 $participant_status = null;
 $host_name = "";
@@ -66,10 +68,92 @@ if ($searched_code !== '') {
 ?>
 <head>
     <title>MajamaMeet | Join Event</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=9">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=15">
 </head>
 
 <div class="je-page">
+    <?php if (!empty($joinedConfirm['event_code'])):
+        $jcCode = $joinedConfirm['event_code'];
+        $jcGuests = max(1, (int) ($joinedConfirm['guest_count'] ?? 1));
+        $jcIsPrivate = !empty($joinedConfirm['is_private']);
+        $jcTicketUrl = '../tickets/ticket.php?event_code=' . urlencode($jcCode);
+    ?>
+        <!-- Entry Confirmed / Request Sent Animated Overlay -->
+        <div class="je-confirm-overlay <?php echo $jcIsPrivate ? 'is-pending' : ''; ?>" id="jeConfirmOverlay" role="dialog" aria-modal="true" aria-labelledby="jeConfirmTitle">
+            <div class="je-confirm-card">
+                <div class="je-confirm-icon-wrap">
+                    <div class="je-confirm-ring"></div>
+                    <div class="je-confirm-halo"></div>
+                    <span class="je-spark s1"></span>
+                    <span class="je-spark s2"></span>
+                    <span class="je-spark s3"></span>
+                    <span class="je-spark s4"></span>
+                    <span class="je-spark s5"></span>
+                    <span class="je-spark s6"></span>
+                    <?php if ($jcIsPrivate): ?>
+                        <div class="je-pending-badge-circle">
+                            <i class="fa-solid fa-envelope-circle-check"></i>
+                        </div>
+                    <?php else: ?>
+                        <svg class="je-confirm-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                            <circle class="je-confirm-bg" cx="26" cy="26" r="24" />
+                            <circle class="je-confirm-circle" cx="26" cy="26" r="24" fill="none" />
+                            <path class="je-confirm-check" fill="none" d="M15 27.2l7 7 15.5-16.5" />
+                        </svg>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($jcIsPrivate): ?>
+                    <span class="je-confirm-pill"><i class="fa-regular fa-clock"></i> Pending Approval &bull; <?php echo $jcGuests === 1 ? '1 Guest' : $jcGuests . ' Guests'; ?></span>
+                    <h2 id="jeConfirmTitle">Request Sent to Host!</h2>
+                    <p id="jeConfirmSub">Your join request has been sent to the event admin. You will receive an email &amp; pass once approved.</p>
+                    <button type="button" class="je-btn primary full" id="jeConfirmDoneBtn">
+                        <i class="fa-solid fa-check"></i> Got It
+                    </button>
+                <?php else: ?>
+                    <span class="je-confirm-pill"><i class="fa-solid fa-ticket"></i> <?php echo $jcGuests === 1 ? '1 Guest' : $jcGuests . ' Guests'; ?></span>
+                    <h2 id="jeConfirmTitle">Entry Confirmed!</h2>
+                    <p id="jeConfirmSub">Your spot is booked. Opening your digital pass...</p>
+                    <div class="je-confirm-progress"><span></span></div>
+                    <a href="<?php echo htmlspecialchars($jcTicketUrl); ?>" class="je-btn primary full">
+                        <i class="fa-solid fa-qrcode"></i> View My Ticket Now
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+        <script>
+            (function () {
+                const overlay = document.getElementById('jeConfirmOverlay');
+                <?php if ($jcIsPrivate): ?>
+                const doneBtn = document.getElementById('jeConfirmDoneBtn');
+                function closePendingOverlay() {
+                    if (!overlay) return;
+                    overlay.classList.add('closing');
+                    setTimeout(function () {
+                        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                    }, 300);
+                }
+                if (doneBtn) doneBtn.addEventListener('click', closePendingOverlay);
+                if (overlay) {
+                    overlay.addEventListener('click', function (e) {
+                        if (e.target === overlay) closePendingOverlay();
+                    });
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') closePendingOverlay();
+                    });
+                }
+                <?php else: ?>
+                const targetUrl = <?php echo json_encode($jcTicketUrl); ?>;
+                setTimeout(function () {
+                    if (overlay) overlay.classList.add('closing');
+                }, 2050);
+                setTimeout(function () {
+                    window.location.href = targetUrl;
+                }, 2350);
+                <?php endif; ?>
+            })();
+        </script>
+    <?php endif; ?>
     <div class="je-container">
         <!-- Page Header -->
         <div class="je-header">
@@ -199,7 +283,7 @@ if ($searched_code !== '') {
                             <?php elseif ($participant_status === 'pending'): ?>
                                 <div class="je-status-box pending">
                                     <span><i class="fa-solid fa-hourglass-half"></i> Join request pending host approval</span>
-                                    <form method="POST" action="../BackendFiles/cancel_request.php" onsubmit="return confirm('Cancel your join request?');">
+                                    <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?">
                                         <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                         <button type="submit" class="je-btn danger">Cancel Request</button>
                                     </form>

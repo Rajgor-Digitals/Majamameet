@@ -404,31 +404,76 @@
 /* Empty State */
 .me-empty {
     background: #FFFFFF;
-    border: 1px dashed #CFE8C7;
-    border-radius: 18px;
-    padding: 40px 20px;
+    border: 1px solid #D9EBD3;
+    border-top: 4px solid #B8FF9E;
+    border-radius: 22px;
+    padding: 36px 22px;
     text-align: center;
     color: #4A554A;
+    box-shadow: 0 12px 32px rgba(11, 70, 43, 0.06);
 }
 
-.me-empty i {
-    font-size: 2rem;
+.me-empty-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: #EDFFE5;
+    border: 1px solid #C6F0B8;
     color: #0B462B;
-    margin-bottom: 10px;
+    font-size: 1.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .me-empty h3 {
-    margin: 0 0 6px;
+    margin: 0 0 8px;
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 800;
     color: #181A18;
 }
 
 .me-empty p {
-    margin: 0 auto 16px;
-    max-width: 420px;
-    font-size: 0.9rem;
+    margin: 0 auto 20px;
+    max-width: 400px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: #4A554A;
+}
+
+.me-empty-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.me-empty-actions .me-btn {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 11px 20px;
+    border-radius: 12px;
+}
+
+@media (min-width: 520px) {
+    .me-empty-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .me-empty-actions .me-btn {
+        width: auto;
+    }
 }
 
 /* Desktop & Tablet */

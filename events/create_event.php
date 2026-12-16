@@ -687,13 +687,13 @@ include '../includes/header.php';
         if (!file) return;
 
         if (!['image/jpeg', 'image/png'].includes(file.type)) {
-            alert("❌ Only JPG, JPEG, PNG files are allowed.");
+            if (window.mmNotify) window.mmNotify("Only JPG, JPEG, and PNG files are allowed.", "error");
             imageInput.value = "";
             return;
         }
 
         if (file.size > 3 * 1024 * 1024) {
-            alert("❌ File size must not exceed 3 MB.");
+            if (window.mmNotify) window.mmNotify("File size must not exceed 3 MB.", "error");
             imageInput.value = "";
             return;
         }

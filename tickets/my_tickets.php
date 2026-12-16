@@ -62,7 +62,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 ?>
 <head>
     <title>MajamaMeet | My Tickets</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/my_ticket.css?v=3">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/my_ticket.css?v=4">
 </head>
 
 <div class="mt-page">
@@ -202,18 +202,23 @@ while ($row = mysqli_fetch_assoc($result)) {
             </div>
 
             <div class="mt-empty" id="mtNoMatch" style="display: none;">
-                <i class="fa-solid fa-filter-circle-xmark"></i>
+                <div class="mt-empty-icon"><i class="fa-solid fa-filter-circle-xmark"></i></div>
                 <h3>No matching tickets found</h3>
                 <p>Try adjusting your search or switching between All, Active, and Past tabs.</p>
             </div>
         <?php else: ?>
             <div class="mt-empty">
-                <i class="fa-solid fa-ticket"></i>
+                <div class="mt-empty-icon"><i class="fa-solid fa-ticket"></i></div>
                 <h3>No tickets yet</h3>
                 <p>Join an event using an invite code or link to receive your scannable digital entry pass.</p>
-                <a href="../events/event_search.php" class="mt-btn primary" style="display:inline-flex;">
-                    <i class="fa-solid fa-magnifying-glass"></i> Join an Event
-                </a>
+                <div class="mt-empty-actions">
+                    <a href="../events/event_search.php" class="mt-btn primary">
+                        <i class="fa-solid fa-magnifying-glass"></i> Join an Event
+                    </a>
+                    <a href="../events/create_event.php" class="mt-btn outline">
+                        <i class="fa-solid fa-calendar-plus"></i> Host an Event
+                    </a>
+                </div>
             </div>
         <?php endif; ?>
     </div>

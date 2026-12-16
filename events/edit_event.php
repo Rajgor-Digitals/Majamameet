@@ -54,40 +54,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
     } elseif ($total_tickets < $booked_tickets) {
         $error = "You already have {$booked_tickets} booked participant(s). Total tickets cannot be less than {$booked_tickets}.";
     } else {
-        $new_remaining = $total_tickets - $booked_tickets;
+        $new_image_path = $event['event_image'] ?? null;
+        $uploaded_new_image = false;
+        $remove_current_image = (($_POST['remove_image'] ?? '0') === '1');
 
-        $update_sql = "UPDATE events
-                       SET event_name = ?, event_date = ?, event_time = ?, location = ?, description = ?, total_tickets = ?, remaining_tickets = ?
-                       WHERE event_id = ? AND host_email = ?";
-        $update_stmt = mysqli_prepare($conn, $update_sql);
-        if (!$update_stmt) {
-            die("Update prepare failed: " . mysqli_error($conn));
+        if (isset($_FILES['event_image']) && $_FILES['event_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['event_image']['error'] !== UPLOAD_ERR_OK) {
+                $error = "Failed to upload image. Please try again.";
+            } else {
+                $file_name = $_FILES['event_image']['name'];
+                $file_tmp = $_FILES['event_image']['tmp_name'];
+                $file_size = $_FILES['event_image']['size'];
+                $ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
+
+                if (!in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+                    $error = "Only JPG, JPEG, and PNG files are allowed.";
+                } elseif ($file_size > 3 * 1024 * 1024) {
+                    $error = "Image size must not exceed 3 MB.";
+                } elseif (@getimagesize($file_tmp) === false) {
+                    $error = "Uploaded file is not a valid image.";
+                } else {
+                    if (!is_dir("../uploads")) {
+                        mkdir("../uploads", 0755, true);
+                    }
+                    $new_name = uniqid("event_", true) . "." . $ext;
+                    $candidate_path = "uploads/" . $new_name;
+                    if (move_uploaded_file($file_tmp, "../" . $candidate_path)) {
+                        $new_image_path = $candidate_path;
+                        $uploaded_new_image = true;
+                    } else {
+                        $error = "Failed to save uploaded image.";
+                    }
+                }
+            }
         }
-        mysqli_stmt_bind_param(
-            $update_stmt,
-            "sssssiiis",
-            $event_name,
-            $event_date,
-            $event_time,
-            $location,
-            $description,
-            $total_tickets,
-            $new_remaining,
-            $event_id,
-            $host_email
-        );
 
-        if (mysqli_stmt_execute($update_stmt)) {
-            $success = "Event updated successfully.";
-            $event['event_name'] = $event_name;
-            $event['event_date'] = $event_date;
-            $event['event_time'] = $event_time;
-            $event['location'] = $location;
-            $event['description'] = $description;
-            $event['total_tickets'] = $total_tickets;
-            $event['remaining_tickets'] = $new_remaining;
-        } else {
-            $error = "Failed to update event. Please try again.";
+        if ($error === "" && !$uploaded_new_image && $remove_current_image) {
+            $new_image_path = null;
+        }
+
+        if ($error === "") {
+            $new_remaining = $total_tickets - $booked_tickets;
+
+            $update_sql = "UPDATE events
+                           SET event_name = ?, event_date = ?, event_time = ?, location = ?, description = ?, total_tickets = ?, remaining_tickets = ?, event_image = ?
+                           WHERE event_id = ? AND host_email = ?";
+            $update_stmt = mysqli_prepare($conn, $update_sql);
+            if (!$update_stmt) {
+                die("Update prepare failed: " . mysqli_error($conn));
+            }
+            mysqli_stmt_bind_param(
+                $update_stmt,
+                "sssssiisis",
+                $event_name,
+                $event_date,
+                $event_time,
+                $location,
+                $description,
+                $total_tickets,
+                $new_remaining,
+                $new_image_path,
+                $event_id,
+                $host_email
+            );
+
+            if (mysqli_stmt_execute($update_stmt)) {
+                if (($uploaded_new_image || $remove_current_image) && !empty($event['event_image']) && $event['event_image'] !== $new_image_path && file_exists("../" . $event['event_image'])) {
+                    @unlink("../" . $event['event_image']);
+                }
+                $success = "Event updated successfully.";
+                $event['event_name'] = $event_name;
+                $event['event_date'] = $event_date;
+                $event['event_time'] = $event_time;
+                $event['location'] = $location;
+                $event['description'] = $description;
+                $event['total_tickets'] = $total_tickets;
+                $event['remaining_tickets'] = $new_remaining;
+                $event['event_image'] = $new_image_path;
+            } else {
+                if ($uploaded_new_image && file_exists("../" . $new_image_path)) {
+                    @unlink("../" . $new_image_path);
+                }
+                $error = "Failed to update event. Please try again.";
+            }
         }
     }
 }
@@ -125,7 +174,7 @@ include '../includes/header.php';
 ?>
 <head>
     <title>MajamaMeet | Edit Event</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css?v=3">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css?v=4">
 </head>
 
 <div class="ee-page">
@@ -173,7 +222,7 @@ include '../includes/header.php';
             <!-- Left: Edit Form -->
             <section class="ee-card">
                 <h2 class="ee-card-title"><i class="fa-solid fa-pen-to-square"></i> Event Details</h2>
-                <form class="ee-form" method="POST" id="editEventForm">
+                <form class="ee-form" method="POST" id="editEventForm" enctype="multipart/form-data">
                     <div class="ee-field">
                         <label for="eventName">Event Name</label>
                         <input type="text" id="eventName" name="event_name" class="ee-input"
@@ -209,6 +258,39 @@ include '../includes/header.php';
                         <input type="number" id="totalTicketsInput" name="total_tickets" class="ee-input"
                             value="<?php echo (int) $event['total_tickets']; ?>" min="<?php echo max(1, $booked_tickets); ?>" required>
                         <p class="ee-hint">Booked participants: <strong><?php echo $booked_tickets; ?></strong>. Total capacity cannot be set below <?php echo $booked_tickets; ?>.</p>
+                    </div>
+
+                    <div class="ee-field">
+                        <label for="eventImageInput">Event Cover Photo</label>
+                        <?php
+                            $hasCurrentImg = !empty($event['event_image']) && file_exists("../" . $event['event_image']);
+                            $currentImgSrc = $hasCurrentImg ? ("../" . $event['event_image']) : "";
+                        ?>
+                        <div class="ee-photo-box">
+                            <input type="hidden" name="remove_image" id="removeImageFlag" value="0">
+                            <div class="ee-photo-preview <?php echo $hasCurrentImg ? '' : 'empty'; ?>" id="eePhotoPreview">
+                                <?php if ($hasCurrentImg): ?>
+                                    <img src="<?php echo htmlspecialchars($currentImgSrc); ?>" alt="Current event cover" id="eePhotoImg">
+                                <?php else: ?>
+                                    <div class="ee-photo-placeholder" id="eePhotoPlaceholder">
+                                        <i class="fa-regular fa-image"></i>
+                                        <span>No cover photo uploaded</span>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="ee-photo-actions">
+                                <label for="eventImageInput" class="ee-upload-btn" id="eeUploadLabel">
+                                    <i class="fa-solid fa-camera"></i> <?php echo $hasCurrentImg ? 'Change Cover Photo' : 'Upload Cover Photo'; ?>
+                                </label>
+                                <button type="button" class="ee-remove-photo-btn" id="eeRemovePhotoBtn"
+                                    style="<?php echo $hasCurrentImg ? '' : 'display:none;'; ?>">
+                                    <i class="fa-regular fa-trash-can"></i> Remove Photo
+                                </button>
+                            </div>
+                            <input type="file" id="eventImageInput" name="event_image"
+                                accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="ee-file-hidden">
+                            <p class="ee-hint">Optional. JPG, JPEG, or PNG up to 3 MB.</p>
+                        </div>
                     </div>
 
                     <div class="ee-actions">
@@ -286,7 +368,9 @@ include '../includes/header.php';
             const totalTickets = parseInt(document.getElementById('totalTicketsInput').value, 10);
             if (isNaN(totalTickets) || totalTickets < bookedTickets) {
                 e.preventDefault();
-                alert('You already have ' + bookedTickets + ' booked participant(s). Total tickets cannot be less than ' + bookedTickets + '.');
+                if (window.mmNotify) {
+                    window.mmNotify('You already have ' + bookedTickets + ' booked participant(s). Total tickets cannot be less than ' + bookedTickets + '.', 'error');
+                }
             }
         });
     }
@@ -294,6 +378,48 @@ include '../includes/header.php';
     const modal = document.getElementById('deleteEventModal');
     const openBtn = document.getElementById('openDeleteEventModalBtn');
     const cancelBtn = document.getElementById('cancelDeleteEventBtn');
+    const imgInput = document.getElementById('eventImageInput');
+    const photoPreview = document.getElementById('eePhotoPreview');
+    const removeFlag = document.getElementById('removeImageFlag');
+    const removePhotoBtn = document.getElementById('eeRemovePhotoBtn');
+    const uploadLabel = document.getElementById('eeUploadLabel');
+
+    if (imgInput && photoPreview) {
+        imgInput.addEventListener('change', function () {
+            const file = imgInput.files && imgInput.files[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png'].includes(file.type)) {
+                if (window.mmNotify) window.mmNotify('Only JPG, JPEG, and PNG files are allowed.', 'error');
+                imgInput.value = '';
+                return;
+            }
+            if (file.size > 3 * 1024 * 1024) {
+                if (window.mmNotify) window.mmNotify('Image size must not exceed 3 MB.', 'error');
+                imgInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                photoPreview.classList.remove('empty');
+                photoPreview.innerHTML = '<img src="' + ev.target.result + '" alt="New event cover">';
+                if (removeFlag) removeFlag.value = '0';
+                if (removePhotoBtn) removePhotoBtn.style.display = 'inline-flex';
+                if (uploadLabel) uploadLabel.innerHTML = '<i class="fa-solid fa-camera"></i> Change Cover Photo';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    if (removePhotoBtn && photoPreview) {
+        removePhotoBtn.addEventListener('click', function () {
+            if (imgInput) imgInput.value = '';
+            if (removeFlag) removeFlag.value = '1';
+            photoPreview.classList.add('empty');
+            photoPreview.innerHTML = '<div class="ee-photo-placeholder"><i class="fa-regular fa-image"></i><span>No cover photo uploaded</span></div>';
+            removePhotoBtn.style.display = 'none';
+            if (uploadLabel) uploadLabel.innerHTML = '<i class="fa-solid fa-camera"></i> Upload Cover Photo';
+        });
+    }
 
     if (openBtn && modal) {
         openBtn.addEventListener('click', function () { modal.classList.add('open'); });
