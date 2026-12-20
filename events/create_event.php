@@ -168,7 +168,7 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Create Event</title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=13">
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=14">
 
 <div class="create-page-wrap">
     <div class="create-inner">
@@ -820,9 +820,15 @@ include '../includes/header.php';
 
     const celebrateModal = document.getElementById('ceCelebrateModal');
     const closeCelebrateBtn = document.getElementById('ceCloseCelebrateBtn');
+    if (celebrateModal) {
+        // Mount directly on body so no ancestor transform/stacking context clips or offsets it
+        document.body.appendChild(celebrateModal);
+        document.body.style.overflow = 'hidden';
+    }
     function dismissCelebrateModal() {
         if (!celebrateModal) return;
         celebrateModal.classList.add('closing');
+        document.body.style.overflow = '';
         setTimeout(() => { celebrateModal.remove(); }, 220);
     }
     if (closeCelebrateBtn) {

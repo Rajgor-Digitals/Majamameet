@@ -136,13 +136,15 @@ h1, h2, h3, h4, .brand-text {
 .mm-confirm-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(4px);
+    background: rgba(11, 20, 16, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     z-index: 10060;
     display: none;
     align-items: center;
     justify-content: center;
     padding: 16px;
+    overflow-y: auto;
 }
 
 .mm-confirm-backdrop.open {
@@ -268,7 +270,7 @@ body.mm-page-leaving {
 .eh-page,
 .vp-page,
 .sc-page {
-    animation: mmPageEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: mmPageEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes mmPageEnter {
@@ -278,7 +280,7 @@ body.mm-page-leaving {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
