@@ -17,7 +17,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
   <link rel="icon" href="frontend/MajamaMeet_logo_design.png" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="frontend/SajavatSheet/theme.css?v=2">
-  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=17">
+  <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=21">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Google Site Verification -->
@@ -110,26 +110,80 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
         <a href="auth/login.php" class="nav-login"><i class="fa-solid fa-globe"></i> Log in</a>
         <a href="auth/register.php" class="nav-cta">Sign up free</a>
         <a href="events/event_search.php" class="nav-outline">Join event</a>
-        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
-          <i class="fa-solid fa-bars"></i>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <span class="mm-burger" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
         </button>
       </div>
     </div>
-
-    <!-- Mobile Drawer -->
-    <div class="mobile-drawer" id="mobileDrawer">
-      <a href="#features"><i class="fa-solid fa-wand-magic-sparkles"></i> Features</a>
-      <a href="#usecases"><i class="fa-solid fa-layer-group"></i> Use Cases</a>
-      <a href="events/create_event.php"><i class="fa-solid fa-calendar-plus"></i> Create Event</a>
-      <a href="events/event_search.php"><i class="fa-solid fa-magnifying-glass"></i> Join Event</a>
-      <a href="pages/FAQ.php"><i class="fa-solid fa-circle-question"></i> FAQ</a>
-      <a href="pages/contact.php"><i class="fa-solid fa-envelope"></i> Contact Us</a>
-      <div class="mobile-drawer-actions">
-        <a href="auth/login.php" class="drawer-outline">Log in</a>
-        <a href="auth/register.php" class="drawer-cta">Sign up free</a>
-      </div>
-    </div>
   </header>
+
+  <!-- Modern Mobile Navigation Backdrop & Slide-In Sheet -->
+  <div class="mobile-backdrop" id="mobileBackdrop" aria-hidden="true"></div>
+  <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="drawer-head">
+      <a href="index.php" class="drawer-brand">MajamaMeet</a>
+      <button type="button" class="drawer-close-btn" id="mobileDrawerClose" aria-label="Close menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-scroll">
+      <div class="drawer-group-label">Explore</div>
+      <a href="#features" class="drawer-item" style="--d-idx: 1;">
+        <span class="drawer-ico ico-features" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>
+        </span>
+        <span class="drawer-text"><strong>Features</strong><small>QR tickets, approvals &amp; tools</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a href="#usecases" class="drawer-item" style="--d-idx: 2;">
+        <span class="drawer-ico ico-usecases" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        </span>
+        <span class="drawer-text"><strong>Use Cases</strong><small>Fests, workshops &amp; meetups</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a href="events/create_event.php" class="drawer-item" style="--d-idx: 3;">
+        <span class="drawer-ico ico-create" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="3"/><path d="M3 10h18"/><path d="M12 14v4"/><path d="M10 16h4"/></svg>
+        </span>
+        <span class="drawer-text"><strong>Create Event</strong><small>Launch an event in seconds</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a href="events/event_search.php" class="drawer-item" style="--d-idx: 4;">
+        <span class="drawer-ico ico-join" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+        </span>
+        <span class="drawer-text"><strong>Join Event</strong><small>Enter a 12-char invite code</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+
+      <div class="drawer-group-label">Resources</div>
+      <a href="pages/FAQ.php" class="drawer-item" style="--d-idx: 5;">
+        <span class="drawer-ico ico-faq" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        </span>
+        <span class="drawer-text"><strong>FAQ</strong><small>Quick answers &amp; help</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a href="pages/contact.php" class="drawer-item" style="--d-idx: 6;">
+        <span class="drawer-ico ico-contact" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </span>
+        <span class="drawer-text"><strong>Contact Us</strong><small>Reach the MajamaMeet team</small></span>
+        <svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+
+    <div class="mobile-drawer-actions">
+      <a href="auth/register.php" class="drawer-cta">Sign up free</a>
+      <a href="auth/login.php" class="drawer-outline">Log in</a>
+    </div>
+  </aside>
 
   <main>
     <section class="hero">
@@ -513,20 +567,44 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const mobileDrawer = document.getElementById('mobileDrawer');
+    const mobileBackdrop = document.getElementById('mobileBackdrop');
+    const mobileDrawerClose = document.getElementById('mobileDrawerClose');
+
+    function setMobileMenu(open) {
+      if (!mobileDrawer || !mobileMenuBtn) return;
+      mobileDrawer.classList.toggle('open', open);
+      mobileDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+      mobileMenuBtn.classList.toggle('is-open', open);
+      mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (mobileBackdrop) {
+        mobileBackdrop.classList.toggle('open', open);
+        mobileBackdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+      }
+      document.body.style.overflow = open ? 'hidden' : '';
+    }
+
     if (mobileMenuBtn && mobileDrawer) {
       mobileMenuBtn.addEventListener('click', () => {
-        const isOpen = mobileDrawer.classList.toggle('open');
-        mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        mobileMenuBtn.innerHTML = isOpen
-          ? '<i class="fa-solid fa-xmark"></i>'
-          : '<i class="fa-solid fa-bars"></i>';
+        setMobileMenu(!mobileDrawer.classList.contains('open'));
       });
+      if (mobileDrawerClose) {
+        mobileDrawerClose.addEventListener('click', () => setMobileMenu(false));
+      }
+      if (mobileBackdrop) {
+        mobileBackdrop.addEventListener('click', () => setMobileMenu(false));
+      }
       mobileDrawer.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-          mobileDrawer.classList.remove('open');
-          mobileMenuBtn.setAttribute('aria-expanded', 'false');
-          mobileMenuBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
-        });
+        link.addEventListener('click', () => setMobileMenu(false));
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+          setMobileMenu(false);
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (window.innerWidth >= 1024 && mobileDrawer.classList.contains('open')) {
+          setMobileMenu(false);
+        }
       });
     }
 
@@ -564,16 +642,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
     if (demoApproveBtn) demoApproveBtn.addEventListener('click', syncDemoApproval);
     demoApproveMobileBtns.forEach(btn => btn.addEventListener('click', syncDemoApproval));
 
-    // Close mobile drawer when tapping outside header
-    document.addEventListener('click', (e) => {
-      if (mobileDrawer && mobileDrawer.classList.contains('open') && !e.target.closest('header')) {
-        mobileDrawer.classList.remove('open');
-        if (mobileMenuBtn) {
-          mobileMenuBtn.setAttribute('aria-expanded', 'false');
-          mobileMenuBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
-        }
-      }
-    });
+    // Mobile drawer backdrop & Escape handling are wired in setMobileMenu() above
 
     // Interactive Use-Case Switcher
     const usecaseData = {
