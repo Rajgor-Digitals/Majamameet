@@ -29,7 +29,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/theme.css?v=5">
-    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css?v=16">
+    <link rel="stylesheet" href="<?= $base ?>frontend/SajavatSheet/header.css?v=17">
 </head>
 
 <body>

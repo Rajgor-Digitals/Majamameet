@@ -86,7 +86,7 @@ body {
     display: flex;
     flex: 1;
     min-width: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 .sidebar {
@@ -203,8 +203,8 @@ body {
         transform: translateX(-100%);
         position: fixed;
         left: 0;
-        top: 66px;
-        height: calc(100% - 66px);
+        top: 68px;
+        height: calc(100% - 68px);
     }
 
     .sidebar.collapsed {

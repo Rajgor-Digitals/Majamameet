@@ -7,7 +7,7 @@
 .up-page {
     flex: 1;
     min-width: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     padding: 20px 14px 48px;
     background: #F6FFF2;
     transition: background-color 0.3s ease, color 0.3s ease;
