@@ -214,7 +214,7 @@ include '../includes/header.php';
 ?>
 <head>
     <title>MajamaMeet | Edit Event</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css?v=4">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/edit_event.css?v=5">
 </head>
 
 <div class="ee-page">
@@ -225,9 +225,6 @@ include '../includes/header.php';
             </a>
             <div class="ee-title-row">
                 <h1>Edit Event</h1>
-                <span class="ee-code-pill">
-                    <i class="fa-solid fa-hashtag"></i> <?php echo htmlspecialchars($event['event_code']); ?>
-                </span>
             </div>
             <p class="ee-subtitle">Update event details, schedule, venue, and ticket capacity.</p>
         </div>
