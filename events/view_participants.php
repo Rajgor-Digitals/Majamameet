@@ -90,7 +90,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
 ?>
 <head>
     <title>MajamaMeet | View Participants</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/view_participants.css?v=10">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/view_participants.css?v=11">
 </head>
 
 <div class="vp-page">

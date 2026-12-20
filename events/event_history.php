@@ -85,7 +85,7 @@ $totalCount = count($historyItems);
 ?>
 <head>
     <title>MajamaMeet | Event History</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/event_history.css?v=3">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_history.css?v=4">
 </head>
 
 <div class="eh-page">
@@ -278,12 +278,20 @@ $totalCount = count($historyItems);
     const roleTabs = Array.from(document.querySelectorAll('.eh-tab'));
     const timePills = Array.from(document.querySelectorAll('.eh-pill'));
     const searchInput = document.getElementById('ehSearchInput');
+    const gridEl = document.getElementById('ehGrid');
     const noMatchEl = document.getElementById('ehNoMatch');
 
     let activeRole = 'all';
     let activeTime = 'all';
 
-    function applyFilters() {
+    function replaySwitch(el) {
+        if (!el) return;
+        el.classList.remove('is-switching');
+        void el.offsetWidth;
+        el.classList.add('is-switching');
+    }
+
+    function applyFilters(shouldAnimate) {
         const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
         let visibleCount = 0;
 
@@ -298,32 +306,44 @@ $totalCount = count($historyItems);
         });
 
         if (noMatchEl) {
-            noMatchEl.style.display = visibleCount === 0 ? 'block' : 'none';
+            const showEmpty = visibleCount === 0;
+            noMatchEl.style.display = showEmpty ? 'block' : 'none';
+            if (showEmpty && shouldAnimate) replaySwitch(noMatchEl);
+        }
+
+        if (shouldAnimate && visibleCount > 0) {
+            replaySwitch(gridEl);
         }
     }
 
     roleTabs.forEach(tab => {
         tab.addEventListener('click', function () {
-            activeRole = tab.getAttribute('data-role') || 'all';
+            const nextRole = tab.getAttribute('data-role') || 'all';
+            if (nextRole === activeRole) return;
+            activeRole = nextRole;
             roleTabs.forEach(t => {
                 const isActive = t === tab;
                 t.classList.toggle('active', isActive);
                 t.setAttribute('aria-selected', isActive ? 'true' : 'false');
             });
-            applyFilters();
+            applyFilters(true);
         });
     });
 
     timePills.forEach(pill => {
         pill.addEventListener('click', function () {
-            activeTime = pill.getAttribute('data-time') || 'all';
+            const nextTime = pill.getAttribute('data-time') || 'all';
+            if (nextTime === activeTime) return;
+            activeTime = nextTime;
             timePills.forEach(p => p.classList.toggle('active', p === pill));
-            applyFilters();
+            applyFilters(true);
         });
     });
 
     if (searchInput) {
-        searchInput.addEventListener('input', applyFilters);
+        searchInput.addEventListener('input', function () {
+            applyFilters(false);
+        });
     }
 
     document.querySelectorAll('.eh-copy-code').forEach(btn => {
