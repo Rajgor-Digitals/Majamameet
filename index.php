@@ -571,6 +571,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
     const mobileBackdrop = document.getElementById('mobileBackdrop');
     const mobileDrawerClose = document.getElementById('mobileDrawerClose');
 
+    const mmPrevPadRight = document.body.style.paddingRight;
     function setMobileMenu(open) {
       if (!mobileDrawer || !mobileMenuBtn) return;
       mobileDrawer.classList.toggle('open', open);
@@ -581,7 +582,14 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
         mobileBackdrop.classList.toggle('open', open);
         mobileBackdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
       }
-      document.body.style.overflow = open ? 'hidden' : '';
+      if (open) {
+        const sbw = window.innerWidth - document.documentElement.clientWidth;
+        if (sbw > 0) document.body.style.paddingRight = sbw + 'px';
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = mmPrevPadRight;
+      }
     }
 
     if (mobileMenuBtn && mobileDrawer) {

@@ -85,8 +85,10 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
         if (!link) return;
         const href = link.getAttribute('href') || '';
         if (
+            e.defaultPrevented ||
             link.target === '_blank' ||
             link.hasAttribute('download') ||
+            link.hasAttribute('data-mm-confirm') ||
             e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
             href === '' ||
             href.startsWith('#') ||

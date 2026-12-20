@@ -238,6 +238,18 @@
 
 .up-panel.active {
     display: flex;
+    animation: upPanelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes upPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 /* Cards */

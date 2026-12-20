@@ -168,7 +168,7 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Create Event</title>
 </head>
-<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=14">
+<link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=15">
 
 <div class="create-page-wrap">
     <div class="create-inner">
@@ -820,16 +820,24 @@ include '../includes/header.php';
 
     const celebrateModal = document.getElementById('ceCelebrateModal');
     const closeCelebrateBtn = document.getElementById('ceCloseCelebrateBtn');
+    const cePrevPadRight = document.body.style.paddingRight;
+    const ceSbWidth = window.innerWidth - document.documentElement.clientWidth;
+    let ceClosing = false;
     if (celebrateModal) {
         // Mount directly on body so no ancestor transform/stacking context clips or offsets it
         document.body.appendChild(celebrateModal);
+        if (ceSbWidth > 0) document.body.style.paddingRight = ceSbWidth + 'px';
         document.body.style.overflow = 'hidden';
     }
     function dismissCelebrateModal() {
-        if (!celebrateModal) return;
+        if (!celebrateModal || ceClosing) return;
+        ceClosing = true;
         celebrateModal.classList.add('closing');
-        document.body.style.overflow = '';
-        setTimeout(() => { celebrateModal.remove(); }, 220);
+        setTimeout(() => {
+            celebrateModal.remove();
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = cePrevPadRight;
+        }, 260);
     }
     if (closeCelebrateBtn) {
         closeCelebrateBtn.addEventListener('click', dismissCelebrateModal);

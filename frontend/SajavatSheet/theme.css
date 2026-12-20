@@ -1,4 +1,9 @@
 /* Brevo Mint & Forest Green Design System for MajamaMeet */
+html {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+}
+
 :root {
     --mm-primary: #0B462B;
     --mm-primary-hover: #083621;
@@ -285,9 +290,12 @@ body.mm-page-leaving {
 }
 
 .mm-toast.closing {
-    opacity: 0;
-    transform: translateY(-8px);
-    transition: opacity 0.22s ease, transform 0.22s ease;
+    animation: mmToastOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mmToastOut {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

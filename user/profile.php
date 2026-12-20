@@ -211,7 +211,7 @@ while ($row = mysqli_fetch_assoc($actRes)) {
 }
 include '../includes/header.php';
 ?>
-<link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=4">
+<link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=5">
 
 <div class="up-page">
     <div class="up-shell">

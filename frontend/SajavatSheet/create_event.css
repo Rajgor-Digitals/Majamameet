@@ -931,9 +931,22 @@ body {
 }
 
 .ce-celebrate-overlay.closing {
-    opacity: 0;
-    transition: opacity 0.22s ease;
     pointer-events: none;
+    animation: ceFadeOutOverlay 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ce-celebrate-overlay.closing .ce-celebrate-card {
+    animation: ceCardOut 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ceFadeOutOverlay {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes ceCardOut {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(10px); }
 }
 
 @keyframes ceFadeOverlay {
