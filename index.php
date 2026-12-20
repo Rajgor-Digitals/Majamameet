@@ -118,7 +118,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
     <!-- Mobile Drawer -->
     <div class="mobile-drawer" id="mobileDrawer">
-      <a href="#features"><i class="fa-solid fa-sparkles"></i> Features</a>
+      <a href="#features"><i class="fa-solid fa-wand-magic-sparkles"></i> Features</a>
       <a href="#usecases"><i class="fa-solid fa-layer-group"></i> Use Cases</a>
       <a href="events/create_event.php"><i class="fa-solid fa-calendar-plus"></i> Create Event</a>
       <a href="events/event_search.php"><i class="fa-solid fa-magnifying-glass"></i> Join Event</a>
@@ -208,7 +208,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                       <i class="fa-solid fa-user-check"></i>
                       <span>Aarav Patel &bull; Join Request</span>
                     </div>
-                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
+                    <button type="button" class="float-tag-btn approved demo-approve-btn-mobile">Approved</button>
                   </div>
                 </div>
 
@@ -227,7 +227,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                       <i class="fa-solid fa-user-check"></i>
                       <span>Aarav Patel &bull; Join Request</span>
                     </div>
-                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
+                    <button type="button" class="float-tag-btn approved demo-approve-btn-mobile">Approved</button>
                   </div>
                 </div>
 
@@ -248,7 +248,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
                       <i class="fa-solid fa-user-check"></i>
                       <span>Aarav Patel &bull; Join Request</span>
                     </div>
-                    <button type="button" class="float-tag-btn approved" id="demoApproveBtnMobile">Approved</button>
+                    <button type="button" class="float-tag-btn approved demo-approve-btn-mobile">Approved</button>
                   </div>
                 </div>
               </div>
@@ -547,12 +547,12 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
 
     // Interactive Floating Approval Toggle (synced across desktop & mobile)
     const demoApproveBtn = document.getElementById('demoApproveBtn');
-    const demoApproveBtnMobile = document.getElementById('demoApproveBtnMobile');
+    const demoApproveMobileBtns = document.querySelectorAll('.demo-approve-btn-mobile');
     const demoTicketCount = document.getElementById('demoTicketCount');
     let isDemoApproved = true;
     const syncDemoApproval = () => {
       isDemoApproved = !isDemoApproved;
-      [demoApproveBtn, demoApproveBtnMobile].forEach(btn => {
+      [demoApproveBtn, ...demoApproveMobileBtns].forEach(btn => {
         if (!btn) return;
         btn.classList.toggle('approved', isDemoApproved);
         btn.textContent = isDemoApproved ? 'Approved' : 'Pending';
@@ -562,7 +562,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
       }
     };
     if (demoApproveBtn) demoApproveBtn.addEventListener('click', syncDemoApproval);
-    if (demoApproveBtnMobile) demoApproveBtnMobile.addEventListener('click', syncDemoApproval);
+    demoApproveMobileBtns.forEach(btn => btn.addEventListener('click', syncDemoApproval));
 
     // Close mobile drawer when tapping outside header
     document.addEventListener('click', (e) => {

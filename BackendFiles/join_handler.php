@@ -1,10 +1,7 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 require '../DataBaseConn/db.php';
 session_start();
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -13,6 +10,7 @@ if (!isset($_SESSION['email'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $event_code = trim($_POST['event_code']);
+    mm_require_csrf('../events/event_search.php?code=' . urlencode($event_code));
     $user_email = $_SESSION['email'];
     $guest_count = max(1, min(10, intval($_POST['guest_count'] ?? 1)));
 
@@ -20,13 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $cleanMembers = [];
     if (is_array($rawMembers)) {
         foreach ($rawMembers as $mName) {
-            $mName = trim((string) $mName);
+            $mName = mb_substr(trim((string) $mName), 0, 80);
             if ($mName !== '') {
                 $cleanMembers[] = $mName;
             }
         }
     }
-    $family_members_json = !empty($cleanMembers) ? json_encode(array_slice($cleanMembers, 0, 9), JSON_UNESCAPED_UNICODE) : null;
+    $maxExtraMembers = max(0, $guest_count - 1);
+    $family_members_json = ($maxExtraMembers > 0 && !empty($cleanMembers))
+        ? json_encode(array_slice($cleanMembers, 0, $maxExtraMembers), JSON_UNESCAPED_UNICODE)
+        : null;
 
     // Ensure multi-guest columns exist on event_participants
     foreach ([
@@ -70,24 +71,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         $now = time();
         $is_private = $event['is_private'];
 
-        // ✅ Host check
-        if ($user_email === $host_email) {
+        // ✅ Host check (case-insensitive)
+        if (strcasecmp($user_email, $host_email) === 0) {
             $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You are the host of this event and cannot join it as a participant.'];
-            header("Location: ../events/event_search.php");
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
+            exit();
+        }
+
+        // ✅ Ongoing event check (within 0-3 hours of start)
+        if ($event_datetime <= $now && ($event_datetime + (3 * 60 * 60)) > $now) {
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'This event is ongoing. You cannot join now.'];
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         }
 
         // ✅ Past event check
         if ($event_datetime < $now) {
             $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'This event has already ended. You cannot join.'];
-            header("Location: ../events/event_search.php");
-            exit();
-        }
-
-        // ✅ Ongoing event check (within 0-3 hours of start)
-        if ($event_datetime <= $now && $event_datetime + (3 * 60 * 60) > $now) {
-            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'This event is ongoing. You cannot join now.'];
-            header("Location: ../events/event_search.php");
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         }
 
@@ -124,25 +125,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         $row = mysqli_fetch_assoc($result_check);
         if ($row['status'] == 'pending') {
             $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Request already sent. Waiting for host approval.'];
+        } elseif ($row['status'] == 'rejected') {
+            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Your request to join this event was declined by the host.'];
         } else {
             $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You have already joined this event.'];
         }
-        header("Location: ../events/event_search.php");
+        header("Location: ../events/event_search.php?code=" . urlencode($event_code));
         exit();
     }
 
     // ✅ 4. Join Logic (Public vs Private)
     if ($is_private) {
-        // --- PRIVATE EVENT: Request to join ---
+        // --- PRIVATE EVENT: Request to join (transactional to handle double-clicks cleanly) ---
         $status = 'pending';
-        $ticket_id = null;
         $ticket_status = 'unused';
 
-        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, NOW())";
-        $stmt_insert = mysqli_prepare($conn, $insert_sql);
-        mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
+        mysqli_begin_transaction($conn);
+        try {
+            $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, NOW())";
+            $stmt_insert = mysqli_prepare($conn, $insert_sql);
+            mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
 
-        if (mysqli_stmt_execute($stmt_insert)) {
+            if (!mysqli_stmt_execute($stmt_insert)) {
+                throw new Exception('Insert failed');
+            }
+            mysqli_commit($conn);
             $_SESSION['mm_joined_confirm'] = [
                 'event_code' => $event_code,
                 'guest_count' => $guest_count,
@@ -150,38 +157,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
             ];
             header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
-        } else {
-            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to send request.'];
-            header("Location: ../events/event_search.php");
+        } catch (Throwable $e) {
+            mysqli_rollback($conn);
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Request already sent or could not be processed.'];
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         }
 
     } else {
-        // --- PUBLIC EVENT: Join Immediately ---
+        // --- PUBLIC EVENT: Join Immediately (atomic capacity check + insert) ---
         $status = 'approved';
         $ticket_id = 'MTK-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
         $ticket_status = 'unused';
 
-        $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
-        $stmt_insert = mysqli_prepare($conn, $insert_sql);
-        mysqli_stmt_bind_param($stmt_insert, "ssssssis", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json);
-
-        if (mysqli_stmt_execute($stmt_insert)) {
-            // ✅ Reduce remaining tickets by guest_count
-            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ?";
+        mysqli_begin_transaction($conn);
+        try {
+            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ? AND remaining_tickets >= ?";
             $stmt_update = mysqli_prepare($conn, $update_sql);
-            mysqli_stmt_bind_param($stmt_update, "is", $guest_count, $event_code);
+            mysqli_stmt_bind_param($stmt_update, "isi", $guest_count, $event_code, $guest_count);
             mysqli_stmt_execute($stmt_update);
 
+            if (mysqli_stmt_affected_rows($stmt_update) !== 1) {
+                mysqli_rollback($conn);
+                $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Not enough tickets remaining for this event.'];
+                header("Location: ../events/event_search.php?code=" . urlencode($event_code));
+                exit();
+            }
+
+            $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
+            $stmt_insert = mysqli_prepare($conn, $insert_sql);
+            mysqli_stmt_bind_param($stmt_insert, "ssssssis", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json);
+
+            if (!mysqli_stmt_execute($stmt_insert)) {
+                throw new Exception('Insert failed');
+            }
+
+            mysqli_commit($conn);
             $_SESSION['mm_joined_confirm'] = [
                 'event_code' => $event_code,
                 'guest_count' => $guest_count
             ];
             header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
-        } else {
+        } catch (Throwable $e) {
+            mysqli_rollback($conn);
             $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Failed to join the event.'];
-            header("Location: ../events/event_search.php");
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
             exit();
         }
     }

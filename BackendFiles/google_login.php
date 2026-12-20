@@ -1,7 +1,15 @@
 <?php
-session_start();
-header('Content-Type: application/json');
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
+header('Content-Type: application/json');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(["success" => false, "message" => "Method not allowed"]);
+    exit();
+}
+
+mm_require_json_csrf();
 
 // Must match data-client_id in auth/login.php
 $GOOGLE_CLIENT_ID = "729914594815-r93e13tc1jrtflsil0u5jd141j8ob7sj.apps.googleusercontent.com";
@@ -52,6 +60,7 @@ $payload = verifyGoogleIdToken($id_token);
 
 if (
     !$payload ||
+    !in_array(($payload['iss'] ?? ''), ['accounts.google.com', 'https://accounts.google.com'], true) ||
     ($payload['aud'] ?? '') !== $GOOGLE_CLIENT_ID ||
     empty($payload['email']) ||
     (($payload['email_verified'] ?? false) !== true && ($payload['email_verified'] ?? '') !== 'true') ||
@@ -65,7 +74,7 @@ if (
     exit();
 }
 
-$email = $payload['email'];
+$email = strtolower(trim($payload['email']));
 $name = $payload['name'] ?? explode('@', $email)[0];
 
 // Check if user already exists
@@ -76,18 +85,39 @@ mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
 
 if ($existing = mysqli_fetch_assoc($result)) {
-    if ((int) ($existing['is_verified'] ?? 0) !== 1) {
-        $verStmt = mysqli_prepare($conn, "UPDATE Users SET is_verified = 1 WHERE email = ?");
-        mysqli_stmt_bind_param($verStmt, "s", $email);
+    $wasUnverified = ((int) ($existing['is_verified'] ?? 0) !== 1);
+    if ($wasUnverified) {
+        // Clear any unverified pre-registered password/name to prevent pre-account takeover
+        $emptyPw = '';
+        $verStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, password = ?, is_verified = 1 WHERE email = ?");
+        mysqli_stmt_bind_param($verStmt, "sss", $name, $emptyPw, $email);
         mysqli_stmt_execute($verStmt);
+        $existing['Name'] = $name;
+        $existing['password'] = '';
     }
 
+    unset(
+        $_SESSION['pending_verify_email'],
+        $_SESSION['pending_otp_hash'],
+        $_SESSION['pending_otp_expires'],
+        $_SESSION['pending_otp_attempts'],
+        $_SESSION['otp_last_sent'],
+        $_SESSION['reset_email'],
+        $_SESSION['reset_otp_hash'],
+        $_SESSION['reset_otp_expires'],
+        $_SESSION['reset_otp_attempts'],
+        $_SESSION['reset_otp_last_sent'],
+        $_SESSION['reset_verified']
+    );
     session_regenerate_id(true);
+    mm_rotate_csrf_token();
     $_SESSION['email'] = $email;
     $_SESSION['name'] = $existing['Name'] ?: $name;
 
     if (($existing['password'] ?? '') === '') {
         $_SESSION['must_set_password'] = true;
+    } else {
+        unset($_SESSION['must_set_password']);
     }
 
     echo json_encode([
@@ -102,7 +132,21 @@ if ($existing = mysqli_fetch_assoc($result)) {
     mysqli_stmt_bind_param($stmt, "sss", $email, $name, $emptyPassword);
 
     if (mysqli_stmt_execute($stmt)) {
+        unset(
+            $_SESSION['pending_verify_email'],
+            $_SESSION['pending_otp_hash'],
+            $_SESSION['pending_otp_expires'],
+            $_SESSION['pending_otp_attempts'],
+            $_SESSION['otp_last_sent'],
+            $_SESSION['reset_email'],
+            $_SESSION['reset_otp_hash'],
+            $_SESSION['reset_otp_expires'],
+            $_SESSION['reset_otp_attempts'],
+            $_SESSION['reset_otp_last_sent'],
+            $_SESSION['reset_verified']
+        );
         session_regenerate_id(true);
+        mm_rotate_csrf_token();
         $_SESSION['email'] = $email;
         $_SESSION['name'] = $name;
         $_SESSION['must_set_password'] = true;

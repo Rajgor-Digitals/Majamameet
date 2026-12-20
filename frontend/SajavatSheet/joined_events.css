@@ -94,8 +94,8 @@
 }
 
 .me-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 5px;
     background: #E9F7E4;
     padding: 4px;
@@ -104,8 +104,9 @@
 }
 
 .me-tab {
+    flex: 1 1 auto;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 10px;
     border: none;
     background: transparent;
     border-radius: 9px;
@@ -150,6 +151,7 @@
 .me-search-wrap {
     position: relative;
     flex: 1;
+    min-width: 0;
 }
 
 .me-search-wrap i {

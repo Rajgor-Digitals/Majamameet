@@ -1,6 +1,7 @@
 <?php
 require '../DataBaseConn/db.php';
 session_start();
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -14,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $redirect_to = ($_POST['redirect'] ?? '') === 'joined'
         ? '../events/joined_events.php'
         : '../events/event_search.php?code=' . urlencode($event_code);
+    mm_require_csrf($redirect_to);
 
     $stmt = mysqli_prepare(
         $conn,

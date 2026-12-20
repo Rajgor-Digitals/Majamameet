@@ -651,6 +651,17 @@
     display: block;
 }
 
+@media (min-width: 641px) {
+    .vp-mobile-tabs,
+    .vp-mobile-only-empty {
+        display: none;
+    }
+
+    .vp-tab-panel {
+        display: block;
+    }
+}
+
 @media (max-width: 640px) {
     .vp-page {
         padding: 10px 10px 28px;

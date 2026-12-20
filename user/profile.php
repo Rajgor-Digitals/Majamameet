@@ -1,5 +1,5 @@
 <?php
-include '../includes/header.php';
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -16,6 +16,7 @@ $activeTab = 'overview';
 
 if (isset($_GET['msg']) && $_GET['msg'] === 'ProfileUpdated') {
     $flashSuccess = 'Your profile has been updated successfully.';
+    $activeTab = 'settings';
 }
 
 if (isset($_GET['err'])) {
@@ -24,6 +25,9 @@ if (isset($_GET['err'])) {
         $activeTab = 'settings';
     } elseif ($_GET['err'] === 'WrongDeletePassword') {
         $flashError = 'Incorrect password. Account deletion was cancelled.';
+        $activeTab = 'settings';
+    } elseif ($_GET['err'] === 'DeleteFailed') {
+        $flashError = 'Could not delete account due to a server error. Please try again.';
         $activeTab = 'settings';
     }
 }
@@ -61,12 +65,23 @@ mysqli_stmt_bind_param($userStmt, "s", $email);
 mysqli_stmt_execute($userStmt);
 $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($userStmt));
 
+if (!$userRow) {
+    session_unset();
+    session_destroy();
+    mm_clear_session_cookie();
+    header("Location: ../auth/login.php");
+    exit();
+}
+
 $nameCooldown = up_cooldown_state($userRow['name_changed_at'] ?? null);
 $pwCooldown = up_cooldown_state($userRow['password_changed_at'] ?? null);
 
 // Handle inline profile & password update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $activeTab = 'settings';
+    if (!mm_verify_csrf()) {
+        $flashError = 'Your session expired. Please refresh and try again.';
+    } else {
     $currentName = $userRow['Name'] ?? $name;
     $newName = $nameCooldown['locked'] ? $currentName : trim($_POST['name'] ?? '');
     $oldPassword = $_POST['old_password'] ?? '';
@@ -79,7 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $storedPassword = $userRow['password'] ?? '';
     $pwInfo = password_get_info($storedPassword);
     $oldMatches = false;
-    if ($storedPassword !== '') {
+    if ($storedPassword === '') {
+        // Passwordless Google user can update profile or set initial password
+        $oldMatches = true;
+    } else {
         if (!empty($pwInfo['algo'])) {
             $oldMatches = password_verify($oldPassword, $storedPassword);
         } else {
@@ -90,6 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
 
     if ($newName === '') {
         $flashError = 'Please enter a valid full name.';
+    } elseif (mb_strlen($newName) > 100) {
+        $flashError = 'Full name must be 100 characters or fewer.';
     } elseif ($nameChanged && $nameCooldown['locked']) {
         $flashError = 'You can change your name again on ' . date('d M Y', $nameCooldown['unlock_ts']) . ' (7-day limit).';
     } elseif ($passwordChanged && $pwCooldown['locked']) {
@@ -101,10 +121,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     } elseif ($passwordChanged) {
         if ($newPassword !== $confirmPassword) {
             $flashError = 'New passwords do not match.';
-        } elseif (hash_equals($oldPassword, $newPassword)) {
+        } elseif ($oldPassword !== '' && hash_equals($oldPassword, $newPassword)) {
             $flashError = 'New password cannot be the same as your current password.';
-        } elseif (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{12,}$/', $newPassword)) {
-            $flashError = 'New password must be 12+ characters with uppercase, lowercase, number, and symbol.';
+        } elseif (strlen($newPassword) < 8 || strlen($newPassword) > 72 || !preg_match('/[A-Z]/', $newPassword) || !preg_match('/[0-9]/', $newPassword) || !preg_match('/[^A-Za-z0-9]/', $newPassword)) {
+            $flashError = 'New password must be 8-72 characters with an uppercase letter, number, and symbol.';
         } else {
             $hashedNew = password_hash($newPassword, PASSWORD_DEFAULT);
             $nowStr = date('Y-m-d H:i:s');
@@ -118,15 +138,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             if (mysqli_stmt_execute($upStmt)) {
                 if ($nameChanged) {
                     $_SESSION['name'] = $newName;
-                    $name = $newName;
-                    $userRow['Name'] = $newName;
-                    $userRow['name_changed_at'] = $nowStr;
-                    $nameCooldown = up_cooldown_state($nowStr);
                 }
-                $userRow['password'] = $hashedNew;
-                $userRow['password_changed_at'] = $nowStr;
-                $pwCooldown = up_cooldown_state($nowStr);
-                $flashSuccess = ($nameChanged ? 'Name and password' : 'Password') . ' updated. Next change available in 7 days.';
+                unset($_SESSION['must_set_password']);
+                session_regenerate_id(true);
+                mm_rotate_csrf_token();
+                header("Location: profile.php?msg=ProfileUpdated");
+                exit();
             } else {
                 $flashError = 'Could not update profile. Please try again.';
             }
@@ -137,14 +154,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         mysqli_stmt_bind_param($upStmt, "sss", $newName, $nowStr, $email);
         if (mysqli_stmt_execute($upStmt)) {
             $_SESSION['name'] = $newName;
-            $name = $newName;
-            $userRow['Name'] = $newName;
-            $userRow['name_changed_at'] = $nowStr;
-            $nameCooldown = up_cooldown_state($nowStr);
-            $flashSuccess = 'Name updated. Next name change available in 7 days.';
+            header("Location: profile.php?msg=ProfileUpdated");
+            exit();
         } else {
             $flashError = 'Could not update profile. Please try again.';
         }
+    }
     }
 }
 
@@ -194,11 +209,9 @@ $activities = [];
 while ($row = mysqli_fetch_assoc($actRes)) {
     $activities[] = $row;
 }
+include '../includes/header.php';
 ?>
-<head>
-    <title>MajamaMeet | Profile</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=4">
-</head>
+<link rel="stylesheet" href="../frontend/SajavatSheet/profile.css?v=4">
 
 <div class="up-page">
     <div class="up-shell">
@@ -434,6 +447,7 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                     <span><i class="fa-solid fa-user-pen"></i> Edit Profile & Password</span>
                 </h2>
                 <form method="POST" class="up-form" autocomplete="off">
+                    <?php echo mm_csrf_field(); ?>
                     <div class="up-form-grid">
                         <div class="up-field">
                             <label for="upName">Full Name</label>
@@ -460,12 +474,12 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                     <?php $bothLocked = ($nameCooldown['locked'] && $pwCooldown['locked']); ?>
 
                     <div class="up-field">
-                        <label for="upOldPw">Current Password (required to save changes)</label>
+                        <label for="upOldPw">Current Password <?php echo $hasPassword ? '(required to save changes)' : '(optional — no password set yet)'; ?></label>
                         <input type="password" id="upOldPw" name="old_password"
                             class="up-input <?php echo $bothLocked ? 'up-input-locked' : ''; ?>"
-                            placeholder="<?php echo $bothLocked ? 'All changes are currently on 7-day cooldown' : 'Enter current password'; ?>"
+                            placeholder="<?php echo $bothLocked ? 'All changes are currently on 7-day cooldown' : ($hasPassword ? 'Enter current password' : 'Leave blank if signing in via Google'); ?>"
                             autocomplete="new-password"
-                            readonly <?php echo $bothLocked ? 'disabled' : 'onfocus="this.removeAttribute(\'readonly\');" required'; ?>>
+                            readonly <?php echo $bothLocked ? 'disabled' : 'onfocus="this.removeAttribute(\'readonly\');"' . ($hasPassword ? ' required' : ''); ?>>
                     </div>
 
                     <div class="up-form-grid">
@@ -501,7 +515,7 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                     <?php if ($pwCooldown['locked']): ?>
                         <p class="up-hint">Password can be changed again in <?php echo $pwCooldown['days_left']; ?> day(s) (on <?php echo date('d M Y', $pwCooldown['unlock_ts']); ?>).</p>
                     <?php else: ?>
-                        <p class="up-hint">New passwords must be at least 12 characters with uppercase, lowercase, number, and symbol (@$!%*?&amp;). Once changed, password can be updated again after 7 days.</p>
+                        <p class="up-hint">New passwords must be 8–72 characters with an uppercase letter, number, and symbol. Once changed, password can be updated again after 7 days.</p>
                     <?php endif; ?>
 
                     <div class="up-action-row">
@@ -538,11 +552,11 @@ while ($row = mysqli_fetch_assoc($actRes)) {
                         </div>
                     </a>
 
-                    <a href="mailto:info@majamameet@gmail.com" class="up-contact-card">
+                    <a href="mailto:majamameet@gmail.com" class="up-contact-card">
                         <span class="up-contact-icon"><i class="fa-solid fa-envelope"></i></span>
                         <div class="up-contact-meta">
                             <span>Email</span>
-                            <strong>info@majamameet@gmail.com</strong>
+                            <strong>majamameet@gmail.com</strong>
                         </div>
                     </a>
 
@@ -601,6 +615,7 @@ while ($row = mysqli_fetch_assoc($actRes)) {
         <h4 id="deleteModalTitle">Delete your account?</h4>
         <p>This permanently deletes <strong><?php echo htmlspecialchars($email); ?></strong>, your hosted events, and your registrations. Enter your current password to confirm.</p>
         <form action="../BackendFiles/delete_account.php" method="POST" class="up-form" autocomplete="off" style="margin: 0;">
+            <?php echo mm_csrf_field(); ?>
             <div class="up-field">
                 <label for="deleteConfirmPw">Current Password</label>
                 <input type="password" id="deleteConfirmPw" name="confirm_password" class="up-input"

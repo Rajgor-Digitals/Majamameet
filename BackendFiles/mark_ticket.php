@@ -1,6 +1,7 @@
 <?php
 session_start();
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -11,6 +12,7 @@ $host_email = $_SESSION['email'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
     $ticket_id = trim($_POST['ticket_id']);
+    mm_require_csrf('../tickets/ticket_validate.php?ticket_id=' . urlencode($ticket_id));
 
     // Verify the logged-in user is the host of the event for this ticket
     $authStmt = $conn->prepare(
@@ -29,10 +31,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
         exit();
     }
 
-    $stmt = $conn->prepare("UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND ticket_status = 'unused'");
+    $chkCol = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
+    $updSql = ($chkCol && $chkCol->num_rows > 0)
+        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
+        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+    $stmt = $conn->prepare($updSql);
     $stmt->bind_param("s", $ticket_id);
 
     if ($stmt->execute()) {
+        if ($stmt->affected_rows > 0) {
+            $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Ticket marked as used.'];
+        } else {
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Ticket was already marked as used.'];
+        }
         header("Location: ../tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id) . "&msg=marked");
         exit();
     } else {

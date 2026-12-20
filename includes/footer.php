@@ -49,15 +49,6 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
 
 <!-- Sidebar & Modern Alerts Script -->
 <script>
-    const toggleBtn = document.getElementById('toggleBtn');
-    const sidebar = document.getElementById('sidebar');
-
-    if (toggleBtn && sidebar) {
-        toggleBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-        });
-    }
-
     window.mmNotify = function (message, type) {
         const wrap = document.getElementById('mmToastWrap');
         if (!wrap || !message) return;

@@ -1,6 +1,8 @@
 <?php
 session_start();
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
+require_once '../includes/mailer.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['email'])) {
@@ -13,57 +15,88 @@ $loginSuccess = false;
 $redirectTarget = '../user/dashboard.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = trim($_POST["email"] ?? '');
-    $password = $_POST["password"] ?? '';
+    if (!mm_verify_csrf()) {
+        $error = "Your session expired. Please refresh and try again.";
+    } else {
+        $email = strtolower(trim($_POST["email"] ?? ''));
+        $password = $_POST["password"] ?? '';
 
-    $sql = "SELECT * FROM Users WHERE email = ?";
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, "s", $email);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = "Invalid email or password.";
+        } else {
+            $sql = "SELECT * FROM Users WHERE email = ?";
+            $stmt = mysqli_prepare($conn, $sql);
+            mysqli_stmt_bind_param($stmt, "s", $email);
+            mysqli_stmt_execute($stmt);
+            $result = mysqli_stmt_get_result($stmt);
 
-    if ($row = mysqli_fetch_assoc($result)) {
-        $stored = $row['password'] ?? '';
-        $isValid = false;
+            if ($row = mysqli_fetch_assoc($result)) {
+                $stored = $row['password'] ?? '';
+                $isValid = false;
 
-        if ($stored !== '') {
-            $pwInfo = password_get_info($stored);
-            if (!empty($pwInfo['algo'])) {
-                $isValid = password_verify($password, $stored);
-            } elseif (hash_equals($stored, $password)) {
-                // Seamless upgrade: hash legacy plaintext password on login
-                $isValid = true;
-                $newHash = password_hash($password, PASSWORD_DEFAULT);
-                $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ? WHERE email = ?");
-                mysqli_stmt_bind_param($upStmt, "ss", $newHash, $email);
-                mysqli_stmt_execute($upStmt);
+                if ($stored !== '') {
+                    $pwInfo = password_get_info($stored);
+                    if (!empty($pwInfo['algo'])) {
+                        $isValid = password_verify($password, $stored);
+                    } elseif (hash_equals($stored, $password)) {
+                        // Seamless upgrade: hash legacy plaintext password on login
+                        $isValid = true;
+                        $newHash = password_hash($password, PASSWORD_DEFAULT);
+                        $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ? WHERE email = ?");
+                        mysqli_stmt_bind_param($upStmt, "ss", $newHash, $row['email']);
+                        mysqli_stmt_execute($upStmt);
+                    }
+                }
+
+                if ($isValid) {
+                    if ((int) ($row['is_verified'] ?? 0) !== 1) {
+                        $userEmail = $row['email'];
+                        $samePending = (($_SESSION['pending_verify_email'] ?? '') === $userEmail);
+                        $_SESSION['pending_verify_email'] = $userEmail;
+                        $lastSent = (int) ($_SESSION['otp_last_sent'] ?? 0);
+                        $needNewOtp = !$samePending || empty($_SESSION['pending_otp_hash']) || (time() - $lastSent) >= 60;
+                        if ($needNewOtp) {
+                            $otp = (string) random_int(100000, 999999);
+                            $mailResult = sendOtpEmail($userEmail, $row['Name'] ?? 'User', $otp);
+                            if (empty($mailResult['success'])) {
+                                $error = "Your email is unverified and we could not send a verification code right now. Please try again.";
+                            } else {
+                                $_SESSION['pending_otp_hash'] = password_hash($otp, PASSWORD_DEFAULT);
+                                $_SESSION['pending_otp_expires'] = time() + 600;
+                                $_SESSION['otp_last_sent'] = time();
+                                $_SESSION['pending_otp_attempts'] = 0;
+                                header("Location: verify_otp.php?notice=unverified");
+                                exit();
+                            }
+                        } else {
+                            header("Location: verify_otp.php?notice=unverified");
+                            exit();
+                        }
+                    } else {
+                        session_regenerate_id(true);
+                        mm_rotate_csrf_token();
+                        if (!empty($_POST['rememberMe'])) {
+                            setcookie(session_name(), session_id(), [
+                                'expires' => time() + (30 * 24 * 60 * 60),
+                                'path' => '/',
+                                'secure' => mm_is_https(),
+                                'httponly' => true,
+                                'samesite' => 'Lax',
+                            ]);
+                        }
+                        $_SESSION['email'] = $row['email'];
+                        $_SESSION['name'] = $row['Name'];
+                        $loginSuccess = true;
+                    }
+                }
             }
-        }
 
-        if ($isValid) {
-            if ((int) ($row['is_verified'] ?? 0) !== 1) {
-                $_SESSION['pending_verify_email'] = $email;
-                header("Location: verify_otp.php?notice=unverified");
-                exit();
+            if (!$loginSuccess && $error === '') {
+                // Generic error to prevent account enumeration
+                $error = "Invalid email or password.";
             }
-
-            session_regenerate_id(true);
-            if (!empty($_POST['rememberMe'])) {
-                setcookie(session_name(), session_id(), [
-                    'expires' => time() + (30 * 24 * 60 * 60),
-                    'path' => '/',
-                    'httponly' => true,
-                    'samesite' => 'Lax',
-                ]);
-            }
-            $_SESSION['email'] = $email;
-            $_SESSION['name'] = $row['Name'];
-            $loginSuccess = true;
         }
     }
-
-    // Generic error to prevent account enumeration
-    $error = "Invalid email or password.";
 }
 ?>
 
@@ -102,6 +135,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     </div>
 
                     <form method="POST" id="loginForm">
+                    <?php echo mm_csrf_field(); ?>
                     <?php if (!empty($error)): ?>
                         <div class="error-message"><i class="fa-solid fa-circle-exclamation"></i> <?php echo htmlspecialchars($error); ?></div>
                     <?php endif; ?>
@@ -179,7 +213,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <!-- Right: Brevo Lime-Mint Brand Panel (Desktop) -->
         <aside class="auth-brand-side" aria-hidden="true">
             <div class="brand-showcase">
-                <span class="showcase-pill"><i class="fa-solid fa-sparkles"></i> 100% Free Event Platform</span>
+                <span class="showcase-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> 100% Free Event Platform</span>
                 <h2>Manage every event, approval, and QR ticket in one place.</h2>
                 <ul class="showcase-list">
                     <li><i class="fa-solid fa-circle-check"></i> Create public or private events in under a minute</li>
@@ -208,7 +242,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // Send raw Google ID token to PHP backend for server-side verification
             fetch("../BackendFiles/google_login.php", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": <?= json_encode(mm_csrf_token()) ?>
+                },
                 body: JSON.stringify({
                     credential: response.credential
                 })
@@ -226,11 +263,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 });
         }
 
-        // Initialize full-width pill black Google Sign-In button
+        // Initialize full-width pill black Google Sign-In button (with retry for async gsi/client)
+        let googleInitAttempts = 0;
         function initGoogleSignIn() {
             const btnTarget = document.getElementById("googleSignInBtn");
             const wrapper = document.getElementById("googleBtnWrapper");
-            if (!btnTarget || !wrapper || typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+            if (!btnTarget || !wrapper) return;
+            if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+                if (googleInitAttempts < 15) {
+                    googleInitAttempts++;
+                    setTimeout(initGoogleSignIn, 300);
+                }
                 return;
             }
             google.accounts.id.initialize({

@@ -1,26 +1,14 @@
+<?php include '../includes/header.php'; ?>
 <?php
-session_start();
-if (!isset($_SESSION['email'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
-
 $name = isset($_SESSION['name']) ? $_SESSION['name'] : '';
-$current_page = basename($_SERVER['PHP_SELF']);
 $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
 ?>
-
-<head>
-    <title> MajamaMeet | Dashboard </title>
-</head>
 <link rel="stylesheet" href="../frontend/SajavatSheet/dashboard.css?v=3">
 <link rel="stylesheet" href="../frontend/SajavatSheet/event_carousel.css?v=2">
 
-<?php include '../includes/header.php'; ?>
-
 <!-- Main Content Area -->
 <div class="content <?php echo $mustSetPassword ? 'blurred' : ''; ?>">
-    <h2>Welcome, <?php echo strtoupper($name); ?> 👋</h2>
+    <h2>Welcome, <?php echo htmlspecialchars(mb_strtoupper($name, 'UTF-8')); ?> 👋</h2>
     <div class="card-container">
         <div class="card">
             <h3>Create Event</h3>
@@ -36,9 +24,6 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
 
     <?php include '../includes/event_carousel.php'; ?>
 </div>
-
-<!-- ✅ Close the .main div opened in ../includes/header.php -->
-</div> <!-- end of .main -->
 
 <?php if ($mustSetPassword): ?>
     <!-- Modern Tailwind & Fonts -->
@@ -83,6 +68,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                 </div>
 
                 <form id="passwordForm" class="space-y-6">
+                    <?php echo mm_csrf_field(); ?>
                     <div class="space-y-2">
                         <div class="floating-label-group">
                             <input type="password" id="password" name="password" placeholder=" " required
@@ -90,14 +76,14 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                             <label for="password">New Password</label>
                             <button type="button" onclick="togglePassword('password', this)"
                                 class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600">
-                                <svg id="eye-off" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                <svg class="eye-off h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
-                                <svg id="eye-on" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none"
+                                <svg class="eye-on h-5 w-5 hidden" xmlns="http://www.w3.org/2000/svg" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
@@ -163,14 +149,14 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                             <!-- Toggle Eye -->
                             <button type="button" onclick="togglePassword('confirmPassword', this)"
                                 class="text-slate-400 hover:text-slate-600 transition-colors">
-                                <svg id="eye-off" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                <svg class="eye-off h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
-                                <svg id="eye-on" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none"
+                                <svg class="eye-on h-5 w-5 hidden" xmlns="http://www.w3.org/2000/svg" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
@@ -195,7 +181,7 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                     </div>
 
                     <button type="submit" id="submitBtn" disabled
-                        class="w-full py-4 bg-[#181A18] disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-[#0B462B] text-white rounded-xl font-bold shadow-lg shadow-emerald-100 transition-all active:scale-[0.98] group relative overflow-hidden">
+                        class="w-full py-4 bg-[#181A18] disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-[#0B462B] text-white rounded-xl font-bold shadow-lg shadow-emerald-100 transition-all group relative overflow-hidden">
                         <span id="btnText">Save Password</span>
                         <div id="btnLoader" class="hidden absolute inset-0 flex items-center justify-center bg-[#181A18]">
                             <svg class="animate-spin h-6 w-6 text-white" stroke="currentColor" fill="none"
@@ -220,9 +206,11 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
         });
 
         function togglePassword(id, btn) {
-            const input = document.getElementById(id), on = btn.querySelector('#eye-on'), off = btn.querySelector('#eye-off');
+            const input = document.getElementById(id), on = btn.querySelector('.eye-on'), off = btn.querySelector('.eye-off');
+            if (!input) return;
             input.type = input.type === 'password' ? 'text' : 'password';
-            on.classList.toggle('hidden'); off.classList.toggle('hidden');
+            if (on) on.classList.toggle('hidden');
+            if (off) off.classList.toggle('hidden');
         }
 
         const pInput = document.getElementById('password'), cInput = document.getElementById('confirmPassword');
@@ -275,19 +263,15 @@ $mustSetPassword = isset($_SESSION['must_set_password']) ? true : false;
                     }
                 })
                 .catch(() => {
+                    const msg = document.getElementById('passwordMsg');
+                    if (msg) {
+                        msg.innerText = 'Network error. Please try again.';
+                        msg.style.color = 'red';
+                    }
                     btn.disabled = false; txt.classList.remove('opacity-0'); load.classList.add('hidden');
                 });
         });
     </script>
 <?php endif; ?>
-
-<script>
-    const toggleBtn = document.getElementById("toggleBtn");
-    if (toggleBtn) {
-        toggleBtn.onclick = () => {
-            document.getElementById("sidebar").classList.toggle("collapsed");
-        };
-    }
-</script>
 
 <?php include '../includes/footer.php'; ?>

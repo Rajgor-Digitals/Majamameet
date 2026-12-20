@@ -174,6 +174,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 left: 0;
                 top: 70px;
                 height: calc(100% - 70px);
+                overflow-y: auto;
             }
 
             .sidebar.collapsed {
@@ -197,48 +198,74 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </a>
         </div>
         <div class="user-icon">
-            <a href="<?= $base ?>BackendFiles/logout.php" style="color: #DC2626;"><i class="fa-solid fa-right-from-bracket"></i>
-                Logout</a>
+            <?php if (isset($_SESSION['email'])): ?>
+                <a href="<?= $base ?>BackendFiles/logout.php" style="color: #DC2626;"><i class="fa-solid fa-right-from-bracket"></i>
+                    Logout</a>
+            <?php else: ?>
+                <a href="<?= $base ?>auth/login.php" style="color: #16A34A;"><i class="fa-solid fa-right-to-bracket"></i>
+                    Log in</a>
+            <?php endif; ?>
         </div>
     </div>
 
     <!-- Sidebar -->
     <div class="main">
         <div id="sidebar" class="sidebar">
-            <a href="<?= $base ?>user/dashboard.php" class="<?= ($current_page == 'dashboard.php') ? 'active' : ''; ?>">
-                <i class="fas fa-home"></i> <span>Dashboard</span>
-            </a>
-            <a href="<?= $base ?>events/create_event.php" class="<?= ($current_page == 'create_event.php') ? 'active' : ''; ?>">
-                <i class="fas fa-calendar-plus"></i> <span>Create Event</span>
-            </a>
-            <a href="<?= $base ?>events/my_events.php" class="<?= ($current_page == 'my_events.php') ? 'active' : ''; ?>">
-                <i class="fas fa-list"></i> <span>Created Events</span>
-            </a>
-            <a href="<?= $base ?>events/view_participants.php" class="<?= ($current_page == 'view_participants.php') ? 'active' : ''; ?>">
-                <i class="fas fa-address-book"></i> <span>View Participants</span>
-            </a>
-            <a href="<?= $base ?>events/event_history.php" class="<?= ($current_page == 'event_history.php') ? 'active' : ''; ?>">
-                <i class="fas fa-history"></i> <span>Event History</span>
-            </a>
-            <a href="<?= $base ?>events/event_search.php" class="<?= ($current_page == 'event_search.php') ? 'active' : ''; ?>">
-                <i class="fas fa-users"></i> <span>Join Event</span>
-            </a>
-            <a href="<?= $base ?>events/joined_events.php" class="<?= ($current_page == 'joined_events.php') ? 'active' : ''; ?>">
-                <i class="fas fa-user-friends"></i> <span>My Events</span>
-            </a>
-            <a href="<?= $base ?>tickets/my_tickets.php" class="<?= ($current_page == 'my_tickets.php') ? 'active' : ''; ?>">
-                <i class="fas fa-ticket-alt"></i> <span>My Tickets</span>
-            </a>
-            <a href="<?= $base ?>tickets/host_ticket_scanner.php"
-                class="<?= ($current_page == 'host_ticket_scanner.php') ? 'active' : ''; ?>">
-                <i class="fas fa-qrcode"></i> <span>Scan Tickets</span>
-            </a>
-            <a href="<?= $base ?>user/profile.php" class="<?= ($current_page == 'profile.php') ? 'active' : ''; ?>">
-                <i class="fas fa-user"></i> <span>Profile</span>
-            </a>
-            <a href="<?= $base ?>BackendFiles/logout.php" class="<?= ($current_page == 'logout.php') ? 'active' : ''; ?>">
-                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
-            </a>
+            <?php if (isset($_SESSION['email'])): ?>
+                <a href="<?= $base ?>user/dashboard.php" class="<?= ($current_page == 'dashboard.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-home"></i> <span>Dashboard</span>
+                </a>
+                <a href="<?= $base ?>events/create_event.php" class="<?= ($current_page == 'create_event.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-calendar-plus"></i> <span>Create Event</span>
+                </a>
+                <a href="<?= $base ?>events/my_events.php" class="<?= ($current_page == 'my_events.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-list"></i> <span>Created Events</span>
+                </a>
+                <a href="<?= $base ?>events/view_participants.php" class="<?= ($current_page == 'view_participants.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-address-book"></i> <span>View Participants</span>
+                </a>
+                <a href="<?= $base ?>events/event_history.php" class="<?= ($current_page == 'event_history.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-history"></i> <span>Event History</span>
+                </a>
+                <a href="<?= $base ?>events/event_search.php" class="<?= ($current_page == 'event_search.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-users"></i> <span>Join Event</span>
+                </a>
+                <a href="<?= $base ?>events/joined_events.php" class="<?= ($current_page == 'joined_events.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-user-friends"></i> <span>My Events</span>
+                </a>
+                <a href="<?= $base ?>tickets/my_tickets.php" class="<?= ($current_page == 'my_tickets.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-ticket-alt"></i> <span>My Tickets</span>
+                </a>
+                <a href="<?= $base ?>tickets/host_ticket_scanner.php"
+                    class="<?= ($current_page == 'host_ticket_scanner.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-qrcode"></i> <span>Scan Tickets</span>
+                </a>
+                <a href="<?= $base ?>user/profile.php" class="<?= ($current_page == 'profile.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-user"></i> <span>Profile</span>
+                </a>
+                <a href="<?= $base ?>BackendFiles/logout.php" class="<?= ($current_page == 'logout.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                </a>
+            <?php else: ?>
+                <a href="<?= $base ?>index.php" class="<?= ($current_page == 'index.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-home"></i> <span>Home</span>
+                </a>
+                <a href="<?= $base ?>events/event_search.php" class="<?= ($current_page == 'event_search.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-search"></i> <span>Join Event</span>
+                </a>
+                <a href="<?= $base ?>pages/FAQ.php" class="<?= ($current_page == 'FAQ.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-circle-question"></i> <span>FAQ</span>
+                </a>
+                <a href="<?= $base ?>pages/contact.php" class="<?= ($current_page == 'contact.php') ? 'active' : ''; ?>">
+                    <i class="fas fa-envelope"></i> <span>Contact Us</span>
+                </a>
+                <a href="<?= $base ?>auth/login.php">
+                    <i class="fas fa-right-to-bracket"></i> <span>Log in</span>
+                </a>
+                <a href="<?= $base ?>auth/register.php">
+                    <i class="fas fa-user-plus"></i> <span>Sign up free</span>
+                </a>
+            <?php endif; ?>
         </div>
 
         <script>

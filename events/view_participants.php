@@ -319,6 +319,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                         <td data-label="Action">
                                             <div class="vp-btn-group">
                                                 <form method="POST" action="../BackendFiles/approve_participant.php">
+                                                    <?php echo mm_csrf_field(); ?>
                                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                     <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
                                                     <button type="submit" class="vp-btn vp-btn-approve">
@@ -326,6 +327,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                                     </button>
                                                 </form>
                                                 <form method="POST" action="../BackendFiles/reject_participant.php" data-mm-confirm="Reject this request?">
+                                                    <?php echo mm_csrf_field(); ?>
                                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                     <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
                                                     <button type="submit" class="vp-btn vp-btn-danger">
@@ -412,6 +414,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                         <td data-label="Action">
                                             <form method="POST" action="../BackendFiles/remove_participant.php"
                                                 data-mm-confirm="Are you sure you want to remove this participant?">
+                                                <?php echo mm_csrf_field(); ?>
                                                 <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                 <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
                                                 <button type="submit" class="vp-btn vp-btn-danger">
@@ -423,7 +426,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
-                        <div class="vp-empty" id="vpPendingNoMatch" style="display: none;">No pending requests match your search.</div>
+                        <div class="vp-empty" id="vpNoMatch" style="display: none;">No approved participants match your search.</div>
                     </div>
                 <?php else: ?>
                     <div class="vp-empty">No approved participants have joined this event yet.</div>
@@ -571,7 +574,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'participants_<?php echo htmlspecialchars($event_code ?: 'event'); ?>.csv';
+            a.download = 'participants_' + <?= json_encode($event_code ?: 'event') ?> + '.csv';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);

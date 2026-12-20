@@ -36,8 +36,8 @@ body {
     background: #F3F4F6;
     border: 1px solid #D9EBD3;
     border-radius: 10px;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     font-size: 18px;
     color: #1B1B1B;
     cursor: pointer;
@@ -85,6 +85,8 @@ body {
 .main {
     display: flex;
     flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
 }
 
 .sidebar {

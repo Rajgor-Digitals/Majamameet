@@ -1,5 +1,5 @@
 <?php
-include '../includes/header.php';
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
@@ -11,38 +11,61 @@ $host_email = $_SESSION['email'];
 $flashSuccess = '';
 $flashError = '';
 
-// Handle safe host-owned event deletion
+// Handle safe host-owned event deletion (before header.php outputs HTML)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
-    $delete_id = (int) $_POST['delete_event_id'];
+    if (!mm_verify_csrf()) {
+        $flashError = 'Your session expired. Please refresh and try again.';
+    } else {
+        $delete_id = (int) $_POST['delete_event_id'];
 
-    $checkSql = "SELECT event_code, event_name FROM events WHERE event_id = ? AND host_email = ?";
-    $checkStmt = mysqli_prepare($conn, $checkSql);
-    mysqli_stmt_bind_param($checkStmt, "is", $delete_id, $host_email);
-    mysqli_stmt_execute($checkStmt);
-    $checkRes = mysqli_stmt_get_result($checkStmt);
+        mysqli_begin_transaction($conn);
+        try {
+            $checkSql = "SELECT event_code, event_name, event_image FROM events WHERE event_id = ? AND host_email = ? FOR UPDATE";
+            $checkStmt = mysqli_prepare($conn, $checkSql);
+            mysqli_stmt_bind_param($checkStmt, "is", $delete_id, $host_email);
+            mysqli_stmt_execute($checkStmt);
+            $checkRes = mysqli_stmt_get_result($checkStmt);
 
-    if ($delRow = mysqli_fetch_assoc($checkRes)) {
-        $delCode = $delRow['event_code'];
+            if ($delRow = mysqli_fetch_assoc($checkRes)) {
+                $delCode = $delRow['event_code'];
 
-        $delPartStmt = mysqli_prepare($conn, "DELETE FROM event_participants WHERE event_code = ?");
-        mysqli_stmt_bind_param($delPartStmt, "s", $delCode);
-        mysqli_stmt_execute($delPartStmt);
+                $delPartStmt = mysqli_prepare($conn, "DELETE FROM event_participants WHERE event_code = ?");
+                mysqli_stmt_bind_param($delPartStmt, "s", $delCode);
+                if (!mysqli_stmt_execute($delPartStmt)) {
+                    throw new Exception('Failed to delete participants');
+                }
 
-        $delEvStmt = mysqli_prepare($conn, "DELETE FROM events WHERE event_id = ? AND host_email = ?");
-        mysqli_stmt_bind_param($delEvStmt, "is", $delete_id, $host_email);
-        if (mysqli_stmt_execute($delEvStmt)) {
-            $flashSuccess = 'Deleted "' . $delRow['event_name'] . '" successfully.';
-        } else {
+                $delEvStmt = mysqli_prepare($conn, "DELETE FROM events WHERE event_id = ? AND host_email = ?");
+                mysqli_stmt_bind_param($delEvStmt, "is", $delete_id, $host_email);
+                if (!mysqli_stmt_execute($delEvStmt) || mysqli_stmt_affected_rows($delEvStmt) !== 1) {
+                    throw new Exception('Failed to delete event');
+                }
+
+                mysqli_commit($conn);
+                if (!empty($delRow['event_image']) && file_exists("../" . $delRow['event_image'])) {
+                    @unlink("../" . $delRow['event_image']);
+                }
+                $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Deleted "' . $delRow['event_name'] . '" successfully.'];
+                header("Location: my_events.php");
+                exit();
+            } else {
+                mysqli_rollback($conn);
+                $flashError = 'Event not found or you do not have permission to delete it.';
+            }
+        } catch (Throwable $e) {
+            mysqli_rollback($conn);
             $flashError = 'Could not delete the event. Please try again.';
         }
-    } else {
-        $flashError = 'Event not found or you do not have permission to delete it.';
     }
 }
 
-// Fetch host's created events with live approved & pending counts
+include '../includes/header.php';
+
+// Fetch host's created events with live approved guest headcount & pending counts
+$gcChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$approvedExpr = ($gcChk && mysqli_num_rows($gcChk) > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
 $sql = "SELECT e.*,
-        COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_count,
+        COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
         COALESCE(SUM(CASE WHEN ep.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count
         FROM events e
         LEFT JOIN event_participants ep ON ep.event_code = e.event_code
@@ -214,6 +237,7 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
                                 <i class="fa-solid fa-qrcode"></i> Scan Entry
                             </a>
                             <form method="POST" class="me-delete-form" data-mm-confirm="Delete this event and all participant records?">
+                                <?php echo mm_csrf_field(); ?>
                                 <input type="hidden" name="delete_event_id" value="<?php echo (int) $row['event_id']; ?>">
                                 <button type="submit" class="me-btn me-btn-danger">
                                     <i class="fa-regular fa-trash-can"></i> Delete
@@ -223,6 +247,11 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
                     </div>
                 </article>
                 <?php endforeach; ?>
+            </div>
+            <div class="me-empty" id="meNoMatch" style="display: none;">
+                <div class="me-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                <h3>No matching events</h3>
+                <p>Try a different keyword or filter tab.</p>
             </div>
         <?php else: ?>
             <div class="me-empty">
@@ -246,13 +275,20 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
 
     function applyFilters() {
         const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visible = 0;
         cards.forEach(card => {
             const status = card.getAttribute('data-status');
             const hay = card.getAttribute('data-search') || '';
             const matchesFilter = activeFilter === 'all' || status === activeFilter;
             const matchesSearch = !q || hay.indexOf(q) !== -1;
-            card.style.display = (matchesFilter && matchesSearch) ? '' : 'none';
+            const show = (matchesFilter && matchesSearch);
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
         });
+        const noMatch = document.getElementById('meNoMatch');
+        if (noMatch) {
+            noMatch.style.display = (cards.length > 0 && visible === 0) ? 'block' : 'none';
+        }
     }
 
     if (searchInput) {

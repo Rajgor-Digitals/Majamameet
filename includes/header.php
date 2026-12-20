@@ -3,6 +3,7 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+require_once __DIR__ . '/security.php';
 
 // Base path relative to project root
 $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '/..')) ? '' : '../';
@@ -13,7 +14,7 @@ if (!isset($_SESSION['email'])) {
     exit();
 }
 
-$name = $_SESSION['name'];
+$name = $_SESSION['name'] ?? 'User';
 $current_page = basename($_SERVER['PHP_SELF']);
 ?>
 
@@ -22,6 +23,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= htmlspecialchars(mm_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="icon" href="<?= $base ?>frontend/MajamaMeet_logo_design.png" type="image/x-icon">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -89,9 +91,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
                     $initials = '';
                     foreach ($nameParts as $part) {
                         if ($part !== '') {
-                            $initials .= strtoupper(substr($part, 0, 1));
+                            $initials .= mb_strtoupper(mb_substr($part, 0, 1, 'UTF-8'), 'UTF-8');
                         }
-                        if (strlen($initials) >= 2) break;
+                        if (mb_strlen($initials, 'UTF-8') >= 2) break;
                     }
                     if ($initials === '') $initials = 'MM';
                 ?>

@@ -2,6 +2,7 @@
 session_start();
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
+require_once '../includes/security.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['email'])) {
@@ -21,8 +22,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST["password"] ?? '';
     $confirm_password = $_POST["confirm_password"] ?? '';
 
-    if (empty($name) || empty($email) || empty($password)) {
+    if (!mm_verify_csrf()) {
+        $error = "Your session expired. Please refresh and try again.";
+    } elseif (empty($name) || empty($email) || empty($password)) {
         $error = "All fields are required.";
+    } elseif (mb_strlen($name) > 100) {
+        $error = "Full name must be 100 characters or fewer.";
+    } elseif (strlen($password) > 72) {
+        $error = "Password must be 72 characters or fewer.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = "Please enter a valid email address.";
     } else {
@@ -52,6 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             if ($existing && (int) ($existing['is_verified'] ?? 0) === 1) {
                 $error = "An account with this email already exists.";
+            } elseif ((time() - (int) ($_SESSION['otp_last_sent'] ?? 0)) < 60 && ($_SESSION['pending_verify_email'] ?? '') === $email) {
+                $wait = 60 - (time() - (int) $_SESSION['otp_last_sent']);
+                $error = "Please wait {$wait}s before requesting another verification email.";
             } else {
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                 $otp = (string) random_int(100000, 999999);
@@ -60,7 +70,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 $mailResult = sendOtpEmail($email, $name, $otp);
                 if (!$mailResult['success']) {
-                    $error = "Verification email could not be sent: " . $mailResult['error'];
+                    $error = "Verification email could not be sent right now. Please try again.";
                 } else {
                     if ($existing) {
                         // Unverified account retrying signup -> refresh details
@@ -78,6 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         $_SESSION['pending_otp_hash'] = $otp_hash;
                         $_SESSION['pending_otp_expires'] = $expires_at;
                         $_SESSION['otp_last_sent'] = time();
+                        $_SESSION['pending_otp_attempts'] = 0;
                         header("Location: verify_otp.php");
                         exit();
                     } else {
@@ -178,6 +189,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="auth-divider"><span>OR</span></div>
 
                 <form method="POST">
+                    <?php echo mm_csrf_field(); ?>
                     <div class="auth-field">
                         <label for="name">Full name <span class="req-star">*</span></label>
                         <div class="inputbox has-icon">
@@ -223,10 +235,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     </div>
 
                     <ul class="pwd-rules" aria-label="Password requirements">
-                        <li class="pwd-rule" id="rule-length"><input type="checkbox" tabindex="-1"> <span>8+ characters</span></li>
-                        <li class="pwd-rule" id="rule-upper"><input type="checkbox" tabindex="-1"> <span>1 uppercase (A-Z)</span></li>
-                        <li class="pwd-rule" id="rule-number"><input type="checkbox" tabindex="-1"> <span>1 number (0-9)</span></li>
-                        <li class="pwd-rule" id="rule-symbol"><input type="checkbox" tabindex="-1"> <span>1 special character</span></li>
+                        <li class="pwd-rule" id="rule-length"><input type="checkbox" tabindex="-1" disabled> <span>8+ characters</span></li>
+                        <li class="pwd-rule" id="rule-upper"><input type="checkbox" tabindex="-1" disabled> <span>1 uppercase (A-Z)</span></li>
+                        <li class="pwd-rule" id="rule-number"><input type="checkbox" tabindex="-1" disabled> <span>1 number (0-9)</span></li>
+                        <li class="pwd-rule" id="rule-symbol"><input type="checkbox" tabindex="-1" disabled> <span>1 special character</span></li>
                     </ul>
 
                     <button type="submit" class="auth-submit-btn">Create your account</button>
@@ -293,7 +305,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         function handleCredentialResponse(response) {
             fetch("../BackendFiles/google_login.php", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": <?= json_encode(mm_csrf_token()) ?>
+                },
                 body: JSON.stringify({ credential: response.credential })
             })
                 .then(res => res.json())
@@ -309,10 +324,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 });
         }
 
-        window.addEventListener("load", function () {
+        let googleRegAttempts = 0;
+        function initGoogleSignUp() {
             const btnTarget = document.getElementById("googleSignInBtn");
             const wrapper = document.getElementById("googleBtnWrapper");
-            if (!btnTarget || !wrapper || typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+            if (!btnTarget || !wrapper) return;
+            if (typeof google === "undefined" || !google.accounts || !google.accounts.id) {
+                if (googleRegAttempts < 15) {
+                    googleRegAttempts++;
+                    setTimeout(initGoogleSignUp, 300);
+                }
                 return;
             }
             google.accounts.id.initialize({
@@ -330,7 +351,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 logo_alignment: "center",
                 width: btnWidth
             });
-        });
+        }
+        window.addEventListener("load", initGoogleSignUp);
     </script>
 </body>
 

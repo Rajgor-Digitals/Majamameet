@@ -2,6 +2,7 @@
 session_start();
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
+require_once '../includes/security.php';
 
 if (isset($_SESSION['email'])) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -13,10 +14,14 @@ if (isset($_SESSION['email'])) {
     exit();
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json');
+    mm_require_json_csrf();
+}
+
 $email = $_SESSION['pending_verify_email'] ?? '';
 if (empty($email)) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        header('Content-Type: application/json');
         echo json_encode(['success' => false, 'message' => 'Session expired. Please sign up or log in again.', 'redirect' => 'login.php']);
         exit();
     }
@@ -26,7 +31,6 @@ if (empty($email)) {
 
 // Handle AJAX POST requests (Verify OTP or Resend OTP)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    header('Content-Type: application/json');
     $action = $_POST['action'] ?? '';
 
     if ($action === 'resend') {
@@ -49,7 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ((int) $user['is_verified'] === 1) {
-            unset($_SESSION['pending_verify_email'], $_SESSION['pending_otp_hash'], $_SESSION['pending_otp_expires']);
+            unset(
+                $_SESSION['pending_verify_email'],
+                $_SESSION['pending_otp_hash'],
+                $_SESSION['pending_otp_expires'],
+                $_SESSION['pending_otp_attempts'],
+                $_SESSION['otp_last_sent']
+            );
             echo json_encode(['success' => false, 'message' => 'Email is already verified. Please log in.', 'redirect' => 'login.php']);
             exit();
         }
@@ -60,13 +70,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mailResult = sendOtpEmail($email, $user['Name'], $otp);
         if (!$mailResult['success']) {
-            echo json_encode(['success' => false, 'message' => 'Failed to resend code: ' . $mailResult['error']]);
+            echo json_encode(['success' => false, 'message' => 'Could not resend verification code right now. Please try again.']);
             exit();
         }
 
         $_SESSION['pending_otp_hash'] = $otp_hash;
         $_SESSION['pending_otp_expires'] = $expires_at;
         $_SESSION['otp_last_sent'] = time();
+        $_SESSION['pending_otp_attempts'] = 0;
 
         echo json_encode(['success' => true, 'message' => 'A fresh 6-digit code has been sent to your email.', 'cooldown' => 60]);
         exit();
@@ -93,33 +104,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
-        if ((int) $user['is_verified'] === 1) {
-            unset($_SESSION['pending_verify_email'], $_SESSION['pending_otp_hash'], $_SESSION['pending_otp_expires']);
-            echo json_encode(['success' => true, 'redirect' => '../user/dashboard.php']);
-            exit();
-        }
-
         if (empty($sessionOtpHash) || $sessionOtpExpires < time()) {
             echo json_encode(['success' => false, 'message' => 'Code expired or missing. Click Resend Code to get a new one.']);
             exit();
         }
 
         if (!password_verify($entered_otp, $sessionOtpHash)) {
+            $attempts = (int) ($_SESSION['pending_otp_attempts'] ?? 0) + 1;
+            $_SESSION['pending_otp_attempts'] = $attempts;
+            if ($attempts >= 5) {
+                unset($_SESSION['pending_otp_hash'], $_SESSION['pending_otp_expires']);
+                echo json_encode(['success' => false, 'message' => 'Too many incorrect attempts. Please click Resend Code for a new code.']);
+                exit();
+            }
             echo json_encode(['success' => false, 'message' => 'Invalid verification code. Please check and try again.']);
             exit();
         }
 
-        $up = mysqli_prepare($conn, "UPDATE Users SET is_verified = 1 WHERE email = ?");
-        mysqli_stmt_bind_param($up, "s", $email);
-        mysqli_stmt_execute($up);
+        if ((int) $user['is_verified'] !== 1) {
+            $up = mysqli_prepare($conn, "UPDATE Users SET is_verified = 1 WHERE email = ?");
+            mysqli_stmt_bind_param($up, "s", $email);
+            if (!mysqli_stmt_execute($up)) {
+                echo json_encode(['success' => false, 'message' => 'Could not verify your account. Please try again.']);
+                exit();
+            }
+        }
 
         unset(
             $_SESSION['pending_verify_email'],
             $_SESSION['pending_otp_hash'],
             $_SESSION['pending_otp_expires'],
-            $_SESSION['otp_last_sent']
+            $_SESSION['otp_last_sent'],
+            $_SESSION['pending_otp_attempts']
         );
         session_regenerate_id(true);
+        mm_rotate_csrf_token();
         $_SESSION['email'] = $email;
         $_SESSION['name'] = $user['Name'];
 
@@ -357,6 +376,7 @@ $initialNotice = (isset($_GET['notice']) && $_GET['notice'] === 'unverified')
                 const body = new FormData();
                 body.append('action', 'verify');
                 body.append('otp', code);
+                body.append('csrf_token', <?= json_encode(mm_csrf_token()) ?>);
 
                 fetch('verify_otp.php', { method: 'POST', body })
                     .then(res => res.json())
@@ -396,6 +416,7 @@ $initialNotice = (isset($_GET['notice']) && $_GET['notice'] === 'unverified')
 
                 const body = new FormData();
                 body.append('action', 'resend');
+                body.append('csrf_token', <?= json_encode(mm_csrf_token()) ?>);
 
                 fetch('verify_otp.php', { method: 'POST', body })
                     .then(res => res.json())

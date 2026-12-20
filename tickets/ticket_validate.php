@@ -12,7 +12,8 @@ $logged_in_email = $_SESSION['email'];
 $ticket_id = isset($_GET['ticket_id']) ? trim($_GET['ticket_id']) : '';
 
 if (!$ticket_id) {
-    header("Location: error.php?msg=No ticket ID provided");
+    $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'No ticket ID provided.'];
+    header("Location: ../user/dashboard.php");
     exit();
 }
 
@@ -26,7 +27,7 @@ $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.even
         FROM event_participants ep
         JOIN events e ON ep.event_code = e.event_code
         JOIN Users s ON e.host_email = s.email
-        WHERE ep.ticket_id = ?";
+        WHERE ep.ticket_id = ? AND ep.status = 'approved'";
 
 $stmt = $conn->prepare($sql);
 $stmt->bind_param("s", $ticket_id);
@@ -42,31 +43,30 @@ if ($row = $result->fetch_assoc()) {
     $participant_name = strtoupper($row['participant_name']);
     $participant_email = $row['user_email'];
     $event_name = strtoupper($row['event_name']);
-    $event_date = date('d/m/Y', strtotime($row['event_date']));
-    $event_time = $row['event_time'];
+    $event_date = !empty($row['event_date']) ? date('d/m/Y', strtotime($row['event_date'])) : 'TBD';
+    $event_time = !empty($row['event_time']) ? date('h:i A', strtotime($row['event_time'])) : 'TBD';
     $host_name = strtoupper($row['host_name']);
     $event_code = $row['event_code'];
     $ticket_host_email = $row['host_email'];
-    $ticket_status = $row['ticket_status'];
+    $raw_status = strtolower(trim((string) ($row['ticket_status'] ?? '')));
+    $ticket_status = ($raw_status === 'used') ? 'used' : 'unused';
     $guest_count = max(1, (int) ($row['guest_count'] ?? 1));
     $family_members = !empty($row['family_members']) ? json_decode($row['family_members'], true) : [];
     if (!is_array($family_members)) $family_members = [];
 
-    // ✅ Step 2: Check status + ownership
-    if ($ticket_status === "used") {
+    // ✅ Step 2: Always check host ownership BEFORE revealing ticket status
+    $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ?";
+    $hostCheckStmt = $conn->prepare($hostCheckSql);
+    $hostCheckStmt->bind_param("ss", $event_code, $logged_in_email);
+    $hostCheckStmt->execute();
+    $hostCheckResult = $hostCheckStmt->get_result();
+
+    if ($hostCheckResult->num_rows === 0) {
+        $ownership_status = "unauthorized";
+    } elseif ($ticket_status === "used") {
         $ownership_status = "used";
     } else {
-        $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ?";
-        $hostCheckStmt = $conn->prepare($hostCheckSql);
-        $hostCheckStmt->bind_param("ss", $event_code, $logged_in_email);
-        $hostCheckStmt->execute();
-        $hostCheckResult = $hostCheckStmt->get_result();
-
-        if ($hostCheckResult->num_rows > 0) {
-            $ownership_status = "authorized";
-        } else {
-            $ownership_status = "unauthorized";
-        }
+        $ownership_status = "authorized";
     }
 }
 
@@ -91,16 +91,15 @@ include '../includes/header.php';
                 <span class="ticket-status valid-status"><i class="fas fa-check-circle"></i> Valid Ticket</span>
                 <div class="event-name"><?= htmlspecialchars($event_name) ?></div>
 
-                <div class="ticket-info"><i class="fas fa-calendar-alt"></i> <strong>Date:</strong> <?= $event_date ?></div>
-                <div class="ticket-info"><i class="fas fa-clock"></i> <strong>Time:</strong> <?= $event_time ?></div>
-                <div class="ticket-info"><i class="fas fa-user"></i> <strong>Participant:</strong> <?= $participant_name ?></div>
+                <div class="ticket-info"><i class="fas fa-calendar-alt"></i> <strong>Date:</strong> <?= htmlspecialchars($event_date) ?></div>
+                <div class="ticket-info"><i class="fas fa-clock"></i> <strong>Time:</strong> <?= htmlspecialchars($event_time) ?></div>
+                <div class="ticket-info"><i class="fas fa-user"></i> <strong>Participant:</strong> <?= htmlspecialchars($participant_name) ?> (<?= htmlspecialchars($participant_email) ?>)</div>
                 <div class="ticket-info"><i class="fas fa-users"></i> <strong>Admits:</strong> <?= $guest_count === 1 ? '1 Guest' : $guest_count . ' Guests (Group Pass)' ?></div>
                 <?php if (!empty($family_members)): ?>
                     <div class="ticket-info"><i class="fas fa-user-friends"></i> <strong>Guests:</strong> <?= htmlspecialchars(implode(', ', $family_members)) ?></div>
                 <?php endif; ?>
-                    (<?= $participant_email ?>)</div>
-                <div class="ticket-info"><i class="fas fa-id-card"></i> <strong>Ticket ID:</strong> <?= $ticket_id ?>
-                    <br><strong>Event Code:</strong> <?= $event_code ?></div>
+                <div class="ticket-info"><i class="fas fa-id-card"></i> <strong>Ticket ID:</strong> <?= htmlspecialchars($ticket_id) ?>
+                    <br><strong>Event Code:</strong> <?= htmlspecialchars($event_code) ?></div>
 
             <?php elseif ($ownership_status === "used"): ?>
                 <span class="ticket-status invalid-status"><i class="fas fa-ban"></i> Already Used</span>
@@ -110,7 +109,7 @@ include '../includes/header.php';
             <?php else: ?>
                 <span class="ticket-status unauth-status"><i class="fas fa-exclamation-triangle"></i> Unauthorized</span>
                 <div class="event-name">Belongs to Another Host</div>
-                <p>This ticket is valid but NOT for your event.<br> It belongs to <strong><?= $host_name ?></strong>.</p>
+                <p>This ticket is valid but NOT for your event.<br> It belongs to <strong><?= htmlspecialchars($host_name) ?></strong>.</p>
             <?php endif; ?>
 
             <!-- ✅ Buttons -->
@@ -122,6 +121,7 @@ include '../includes/header.php';
 
                 <?php if ($ticket_found && $ownership_status === "authorized" && $ticket_status === "unused"): ?>
                     <form method="POST" action="../BackendFiles/mark_ticket.php">
+                        <?php echo mm_csrf_field(); ?>
                         <input type="hidden" name="ticket_id" value="<?php echo htmlspecialchars($ticket_id); ?>">
                         <button type="submit"
                             style="background:#28a745;color:white;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">
@@ -141,9 +141,6 @@ include '../includes/header.php';
         </div>
     </div>
 </div>
-
-</body>
-
-</html>
+</div>
 
 <?php include '../includes/footer.php'; ?>

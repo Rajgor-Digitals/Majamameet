@@ -10,9 +10,11 @@ if (!isset($_SESSION['email'])) {
 $email = $_SESSION['email'];
 $nowTs = time();
 
-// Fetch hosted (created) events with approved & pending participant counts
+// Fetch hosted (created) events with approved guest headcount & pending counts
+$gcChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$approvedExpr = ($gcChk && mysqli_num_rows($gcChk) > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
 $createdSql = "SELECT e.*,
-               COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_count,
+               COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
                COALESCE(SUM(CASE WHEN ep.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count
                FROM events e
                LEFT JOIN event_participants ep ON ep.event_code = e.event_code
@@ -24,10 +26,11 @@ mysqli_stmt_bind_param($createdStmt, "s", $email);
 mysqli_stmt_execute($createdStmt);
 $createdRes = mysqli_stmt_get_result($createdStmt);
 
-// Fetch joined events with participant approval status & request timestamp
-$joinedSql = "SELECT e.*, ep.status AS join_status, ep.requested_at
+// Fetch joined events with participant approval status & host name
+$joinedSql = "SELECT e.*, ep.status AS join_status, ep.requested_at, u.name AS host_name
               FROM event_participants ep
               JOIN events e ON e.event_code = ep.event_code
+              LEFT JOIN Users u ON u.email = e.host_email
               WHERE ep.user_email = ?
               ORDER BY e.event_date DESC, e.event_time DESC";
 $joinedStmt = mysqli_prepare($conn, $joinedSql);
@@ -42,7 +45,8 @@ $completedCount = 0;
 $upcomingCount = 0;
 
 while ($row = mysqli_fetch_assoc($createdRes)) {
-    $eventTs = strtotime(trim(($row['event_date'] ?? '') . ' ' . ($row['event_time'] ?? '23:59:59')));
+    $evTime = !empty($row['event_time']) ? $row['event_time'] : '23:59:59';
+    $eventTs = strtotime(trim(($row['event_date'] ?? '') . ' ' . $evTime));
     $isPast = ($eventTs !== false && $eventTs < $nowTs);
     $hostedCount++;
     if ($isPast) {
@@ -57,12 +61,13 @@ while ($row = mysqli_fetch_assoc($createdRes)) {
 }
 
 while ($row = mysqli_fetch_assoc($joinedRes)) {
-    $eventTs = strtotime(trim(($row['event_date'] ?? '') . ' ' . ($row['event_time'] ?? '23:59:59')));
+    $evTime = !empty($row['event_time']) ? $row['event_time'] : '23:59:59';
+    $eventTs = strtotime(trim(($row['event_date'] ?? '') . ' ' . $evTime));
     $isPast = ($eventTs !== false && $eventTs < $nowTs);
     $joinedCount++;
-    if ($isPast) {
+    if ($isPast && ($row['join_status'] ?? '') === 'approved') {
         $completedCount++;
-    } else {
+    } elseif (!$isPast && ($row['join_status'] ?? '') !== 'rejected') {
         $upcomingCount++;
     }
     $row['_role'] = 'joined';

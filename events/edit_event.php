@@ -3,6 +3,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -40,6 +41,9 @@ $error = "";
 
 // Update Event Logic
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
+    if (!mm_verify_csrf()) {
+        $error = "Your session expired. Please refresh and try again.";
+    } else {
     $event_name = trim($_POST['event_name'] ?? '');
     $event_date = trim($_POST['event_date'] ?? '');
     $event_time = trim($_POST['event_time'] ?? '');
@@ -47,12 +51,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
     $description = trim($_POST['description'] ?? '');
     $total_tickets = intval($_POST['total_tickets'] ?? 0);
 
+    $dateObj = DateTime::createFromFormat('Y-m-d', $event_date);
+    $validDate = ($dateObj && $dateObj->format('Y-m-d') === $event_date);
+
     if ($event_name === '' || $event_date === '' || $event_time === '' || $location === '' || $description === '') {
         $error = "Please fill in all required event fields.";
+    } elseif (mb_strlen($event_name) > 100) {
+        $error = "Event title must be 100 characters or fewer.";
+    } elseif (mb_strlen($description) > 300) {
+        $error = "Description must be 300 characters or fewer.";
+    } elseif (!$validDate) {
+        $error = "Please enter a valid event date.";
     } elseif ($total_tickets < 1) {
         $error = "Total tickets must be at least 1.";
-    } elseif ($total_tickets < $booked_tickets) {
-        $error = "You already have {$booked_tickets} booked participant(s). Total tickets cannot be less than {$booked_tickets}.";
     } else {
         $new_image_path = $event['event_image'] ?? null;
         $uploaded_new_image = false;
@@ -66,13 +77,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
                 $file_tmp = $_FILES['event_image']['tmp_name'];
                 $file_size = $_FILES['event_image']['size'];
                 $ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
+                $allowed_mime = ['image/jpeg', 'image/png', 'image/webp'];
+                $imgInfo = @getimagesize($file_tmp);
 
-                if (!in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
-                    $error = "Only JPG, JPEG, and PNG files are allowed.";
+                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                    $error = "Only JPG, JPEG, PNG, and WebP files are allowed.";
                 } elseif ($file_size > 3 * 1024 * 1024) {
                     $error = "Image size must not exceed 3 MB.";
-                } elseif (@getimagesize($file_tmp) === false) {
-                    $error = "Uploaded file is not a valid image.";
+                } elseif ($imgInfo === false || !in_array($imgInfo['mime'] ?? '', $allowed_mime, true)) {
+                    $error = "Uploaded file is not a valid JPG, PNG, or WebP image.";
                 } else {
                     if (!is_dir("../uploads")) {
                         mkdir("../uploads", 0755, true);
@@ -94,44 +107,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
         }
 
         if ($error === "") {
-            $new_remaining = $total_tickets - $booked_tickets;
-
-            $update_sql = "UPDATE events
-                           SET event_name = ?, event_date = ?, event_time = ?, location = ?, description = ?, total_tickets = ?, remaining_tickets = ?, event_image = ?
-                           WHERE event_id = ? AND host_email = ?";
-            $update_stmt = mysqli_prepare($conn, $update_sql);
-            if (!$update_stmt) {
-                die("Update prepare failed: " . mysqli_error($conn));
-            }
-            mysqli_stmt_bind_param(
-                $update_stmt,
-                "sssssiisis",
-                $event_name,
-                $event_date,
-                $event_time,
-                $location,
-                $description,
-                $total_tickets,
-                $new_remaining,
-                $new_image_path,
-                $event_id,
-                $host_email
-            );
-
-            if (mysqli_stmt_execute($update_stmt)) {
-                if (($uploaded_new_image || $remove_current_image) && !empty($event['event_image']) && $event['event_image'] !== $new_image_path && file_exists("../" . $event['event_image'])) {
-                    @unlink("../" . $event['event_image']);
+            mysqli_begin_transaction($conn);
+            try {
+                $lock_stmt = mysqli_prepare($conn, "SELECT total_tickets, remaining_tickets, event_image FROM events WHERE event_id = ? AND host_email = ? FOR UPDATE");
+                mysqli_stmt_bind_param($lock_stmt, "is", $event_id, $host_email);
+                mysqli_stmt_execute($lock_stmt);
+                $locked = mysqli_fetch_assoc(mysqli_stmt_get_result($lock_stmt));
+                if (!$locked) {
+                    throw new Exception('Event not found.');
                 }
-                $success = "Event updated successfully.";
-                $event['event_name'] = $event_name;
-                $event['event_date'] = $event_date;
-                $event['event_time'] = $event_time;
-                $event['location'] = $location;
-                $event['description'] = $description;
-                $event['total_tickets'] = $total_tickets;
-                $event['remaining_tickets'] = $new_remaining;
-                $event['event_image'] = $new_image_path;
-            } else {
+
+                $live_booked = max(0, (int) $locked['total_tickets'] - (int) $locked['remaining_tickets']);
+                if ($total_tickets < $live_booked) {
+                    mysqli_rollback($conn);
+                    if ($uploaded_new_image && file_exists("../" . $new_image_path)) {
+                        @unlink("../" . $new_image_path);
+                    }
+                    $error = "You already have {$live_booked} booked participant(s). Total tickets cannot be less than {$live_booked}.";
+                } else {
+                    $new_remaining = $total_tickets - $live_booked;
+                    $update_sql = "UPDATE events
+                                   SET event_name = ?, event_date = ?, event_time = ?, location = ?, description = ?, total_tickets = ?, remaining_tickets = ?, event_image = ?
+                                   WHERE event_id = ? AND host_email = ?";
+                    $update_stmt = mysqli_prepare($conn, $update_sql);
+                    if (!$update_stmt) {
+                        throw new Exception('Update prepare failed');
+                    }
+                    mysqli_stmt_bind_param(
+                        $update_stmt,
+                        "sssssiisis",
+                        $event_name,
+                        $event_date,
+                        $event_time,
+                        $location,
+                        $description,
+                        $total_tickets,
+                        $new_remaining,
+                        $new_image_path,
+                        $event_id,
+                        $host_email
+                    );
+
+                    if (!mysqli_stmt_execute($update_stmt)) {
+                        throw new Exception('Execute failed');
+                    }
+
+                    mysqli_commit($conn);
+                    if (($uploaded_new_image || $remove_current_image) && !empty($locked['event_image']) && $locked['event_image'] !== $new_image_path && file_exists("../" . $locked['event_image'])) {
+                        @unlink("../" . $locked['event_image']);
+                    }
+                    $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Event updated successfully.'];
+                    header("Location: edit_event.php?id=" . $event_id);
+                    exit();
+                }
+            } catch (Throwable $e) {
+                mysqli_rollback($conn);
                 if ($uploaded_new_image && file_exists("../" . $new_image_path)) {
                     @unlink("../" . $new_image_path);
                 }
@@ -139,34 +169,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
             }
         }
     }
+    }
 }
 
 // Delete Event Logic
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event'])) {
-    $img_sql = $conn->prepare("SELECT event_image FROM events WHERE event_id = ? AND host_email = ?");
-    $img_sql->bind_param("is", $event_id, $host_email);
-    $img_sql->execute();
-    $img_result = $img_sql->get_result();
-    if ($img_result && $img_result->num_rows > 0) {
-        $img_row = $img_result->fetch_assoc();
-        $event_image = $img_row['event_image'];
-        if (!empty($event_image) && file_exists("../" . $event_image)) {
-            unlink("../" . $event_image);
-        }
-    }
-
-    $del_participants = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
-    $del_participants->bind_param("s", $event['event_code']);
-    $del_participants->execute();
-
-    $del_event = $conn->prepare("DELETE FROM events WHERE event_id = ? AND host_email = ?");
-    $del_event->bind_param("is", $event_id, $host_email);
-
-    if ($del_event->execute()) {
-        header("Location: ../events/my_events.php");
-        exit();
+    if (!mm_verify_csrf()) {
+        $error = "Your session expired. Please refresh and try again.";
     } else {
-        $error = "Failed to delete event. Please try again.";
+        $conn->begin_transaction();
+        $event_image = null;
+        try {
+            $img_sql = $conn->prepare("SELECT event_image FROM events WHERE event_id = ? AND host_email = ?");
+            $img_sql->bind_param("is", $event_id, $host_email);
+            $img_sql->execute();
+            $img_result = $img_sql->get_result();
+            if ($img_result && $img_result->num_rows > 0) {
+                $img_row = $img_result->fetch_assoc();
+                $event_image = $img_row['event_image'];
+            }
+
+            $del_participants = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
+            $del_participants->bind_param("s", $event['event_code']);
+            $del_participants->execute();
+
+            $del_event = $conn->prepare("DELETE FROM events WHERE event_id = ? AND host_email = ?");
+            $del_event->bind_param("is", $event_id, $host_email);
+            $del_event->execute();
+
+            $conn->commit();
+            if (!empty($event_image) && file_exists("../" . $event_image)) {
+                @unlink("../" . $event_image);
+            }
+            header("Location: ../events/my_events.php");
+            exit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $error = "Failed to delete event. Please try again.";
+        }
     }
 }
 
@@ -223,9 +263,10 @@ include '../includes/header.php';
             <section class="ee-card">
                 <h2 class="ee-card-title"><i class="fa-solid fa-pen-to-square"></i> Event Details</h2>
                 <form class="ee-form" method="POST" id="editEventForm" enctype="multipart/form-data">
+                    <?php echo mm_csrf_field(); ?>
                     <div class="ee-field">
                         <label for="eventName">Event Name</label>
-                        <input type="text" id="eventName" name="event_name" class="ee-input"
+                        <input type="text" id="eventName" name="event_name" class="ee-input" maxlength="100"
                             value="<?php echo htmlspecialchars($event['event_name']); ?>" required>
                     </div>
 
@@ -250,7 +291,7 @@ include '../includes/header.php';
 
                     <div class="ee-field">
                         <label for="eventDescription">Description</label>
-                        <textarea id="eventDescription" name="description" class="ee-textarea" rows="4" required><?php echo htmlspecialchars($event['description']); ?></textarea>
+                        <textarea id="eventDescription" name="description" class="ee-textarea" rows="4" maxlength="300" required><?php echo htmlspecialchars($event['description']); ?></textarea>
                     </div>
 
                     <div class="ee-field">
@@ -288,8 +329,8 @@ include '../includes/header.php';
                                 </button>
                             </div>
                             <input type="file" id="eventImageInput" name="event_image"
-                                accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="ee-file-hidden">
-                            <p class="ee-hint">Optional. JPG, JPEG, or PNG up to 3 MB.</p>
+                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="ee-file-hidden">
+                            <p class="ee-hint">Optional. JPG, JPEG, PNG, or WebP up to 3 MB.</p>
                         </div>
                     </div>
 
@@ -323,7 +364,7 @@ include '../includes/header.php';
                             <span class="ee-summary-val"><?php echo (int) $event['total_tickets']; ?></span>
                         </div>
                     </div>
-                    <a href="../events/view_participants.php" class="ee-btn ee-btn-secondary">
+                    <a href="../events/view_participants.php?event_code=<?php echo urlencode($event['event_code']); ?>" class="ee-btn ee-btn-secondary">
                         <i class="fa-solid fa-users"></i> View Participants
                     </a>
                 </section>
@@ -348,6 +389,7 @@ include '../includes/header.php';
         <h3 id="deleteEventTitle">Delete this event?</h3>
         <p>This will permanently delete <strong><?php echo htmlspecialchars($event['event_name']); ?></strong> and remove all <?php echo $booked_tickets; ?> participant registration(s).</p>
         <form method="POST" style="margin: 0;">
+            <?php echo mm_csrf_field(); ?>
             <div class="ee-modal-actions">
                 <button type="button" class="ee-btn ee-btn-secondary" id="cancelDeleteEventBtn">Cancel</button>
                 <button type="submit" name="delete_event" class="ee-btn ee-btn-danger">
@@ -388,8 +430,8 @@ include '../includes/header.php';
         imgInput.addEventListener('change', function () {
             const file = imgInput.files && imgInput.files[0];
             if (!file) return;
-            if (!['image/jpeg', 'image/png'].includes(file.type)) {
-                if (window.mmNotify) window.mmNotify('Only JPG, JPEG, and PNG files are allowed.', 'error');
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                if (window.mmNotify) window.mmNotify('Only JPG, JPEG, PNG, and WebP files are allowed.', 'error');
                 imgInput.value = '';
                 return;
             }

@@ -1,6 +1,7 @@
 <?php
 session_start();
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -11,6 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['delete'])) {
     header("Location: ../user/profile.php");
     exit();
 }
+
+mm_require_csrf('../user/profile.php');
 
 $user_email = $_SESSION['email'];
 $confirm_password = $_POST['confirm_password'] ?? '';
@@ -27,6 +30,14 @@ $pwStmt->execute();
 $pwRes = $pwStmt->get_result();
 $userRow = $pwRes->fetch_assoc();
 $pwStmt->close();
+
+if (!$userRow) {
+    session_unset();
+    session_destroy();
+    mm_clear_session_cookie();
+    header("Location: ../auth/login.php");
+    exit();
+}
 
 $stored_password = $userRow['password'] ?? '';
 $pw_info = password_get_info($stored_password);
@@ -49,16 +60,20 @@ if (!$password_matches) {
 
 // Start transaction
 $conn->begin_transaction();
+$imagesToDelete = [];
 
 try {
     // Step 1: Get all event codes hosted by this user
-    $stmt = $conn->prepare("SELECT event_code FROM events WHERE host_email = ?");
+    $stmt = $conn->prepare("SELECT event_code, event_image FROM events WHERE host_email = ?");
     $stmt->bind_param("s", $user_email);
     $stmt->execute();
     $result = $stmt->get_result();
 
     while ($row = $result->fetch_assoc()) {
         $event_code = $row['event_code'];
+        if (!empty($row['event_image'])) {
+            $imagesToDelete[] = $row['event_image'];
+        }
 
         // Delete participants of this event
         $del_part = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
@@ -89,9 +104,17 @@ try {
     // Commit transaction
     $conn->commit();
 
-    // Clear session
+    foreach ($imagesToDelete as $imgFile) {
+        $safePath = dirname(__DIR__) . '/uploads/' . basename($imgFile);
+        if (is_file($safePath)) {
+            @unlink($safePath);
+        }
+    }
+
+    // Clear session & cookie
     session_unset();
     session_destroy();
+    mm_clear_session_cookie();
 
     header("Location: ../index.php?message=Account+deleted+successfully");
     exit();
@@ -99,7 +122,8 @@ try {
 } catch (Exception $e) {
     // Rollback if something goes wrong
     $conn->rollback();
-    echo "Error deleting account: " . htmlspecialchars($e->getMessage());
+    header("Location: ../user/profile.php?err=DeleteFailed");
+    exit();
 }
 
 $conn->close();

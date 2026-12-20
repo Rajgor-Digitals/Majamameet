@@ -205,7 +205,7 @@ include '../includes/header.php';
                             </button>
                         </div>
                         <button type="submit" class="sc-btn primary">
-                            <i class="fa-solid fa-shield-check"></i> Search / Verify
+                            <i class="fa-solid fa-shield-halved"></i> Search / Verify
                         </button>
                     </form>
 
@@ -309,8 +309,17 @@ include '../includes/header.php';
     let vibrateOn = true;
     let torchOn = false;
 
-    const totalGlobalChecked = <?php echo (int) $totalCheckedIn; ?>;
-    const totalGlobalApproved = <?php echo (int) $totalPasses; ?>;
+    function computeGlobalStats() {
+        let checked = 0;
+        let approved = 0;
+        Array.from(eventLockSelect.options).forEach(opt => {
+            if (opt.value) {
+                checked += parseInt(opt.getAttribute('data-checked') || '0', 10);
+                approved += parseInt(opt.getAttribute('data-approved') || '0', 10);
+            }
+        });
+        return { checked, approved };
+    }
 
     function updateProgressUI(checked, total, labelText) {
         const pct = total > 0 ? Math.min(100, Math.round((checked / total) * 100)) : 0;
@@ -323,7 +332,8 @@ include '../includes/header.php';
         eventLockSelect.addEventListener('change', function () {
             const opt = eventLockSelect.options[eventLockSelect.selectedIndex];
             if (!eventLockSelect.value) {
-                updateProgressUI(totalGlobalChecked, totalGlobalApproved, 'All Events Check-In Progress');
+                const g = computeGlobalStats();
+                updateProgressUI(g.checked, g.approved, 'All Events Check-In Progress');
             } else {
                 const app = parseInt(opt.getAttribute('data-approved') || '0', 10);
                 const chk = parseInt(opt.getAttribute('data-checked') || '0', 10);
@@ -470,6 +480,10 @@ include '../includes/header.php';
             tone = 'warn';
             iconHtml = '<i class="fa-solid fa-triangle-exclamation"></i>';
             badgeText = 'Wrong Event';
+        } else if (st === 'unauthorized') {
+            tone = 'error';
+            iconHtml = '<i class="fa-solid fa-shield-halved"></i>';
+            badgeText = 'Unauthorized Host';
         }
 
         resultCard.classList.add('tone-' + tone);
@@ -496,6 +510,9 @@ include '../includes/header.php';
                     data.event_stats.total_approved,
                     (att.event_name || 'Event') + ' — Gate Progress'
                 );
+            } else if (!eventLockSelect.value) {
+                const g = computeGlobalStats();
+                updateProgressUI(g.checked, g.approved, 'All Events Check-In Progress');
             }
         }
 
@@ -568,7 +585,13 @@ include '../includes/header.php';
         formData.append('locked_event_code', eventLockSelect ? eventLockSelect.value : '');
 
         try {
-            const resp = await fetch(API_URL, { method: 'POST', body: formData });
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+            const resp = await fetch(API_URL, {
+                method: 'POST',
+                headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+                body: formData
+            });
             const data = await resp.json();
             showResultCard(data);
         } catch (_) {
@@ -617,7 +640,7 @@ include '../includes/header.php';
                 cameraIdOrConfig,
                 { fps: 12, qrbox: { width: 220, height: 220 }, aspectRatio: 1.333 },
                 function (decodedText) {
-                    if (scanCooldown) return;
+                    if (scanCooldown || (groupModal && groupModal.classList.contains('open'))) return;
                     scanCooldown = true;
                     statusPill.classList.add('verified');
                     statusText.textContent = 'Scanned';
@@ -666,9 +689,14 @@ include '../includes/header.php';
                             camSelect.appendChild(opt);
                         });
                         const backCam = cameras.find(c => /back|rear|environment/i.test(c.label || ''));
-                        if (backCam) camSelect.value = backCam.id;
+                        if (backCam) {
+                            camSelect.value = backCam.id;
+                            camSelectWrap.style.display = 'flex';
+                            await startScanner(camSelect.value);
+                            return;
+                        }
                         camSelectWrap.style.display = 'flex';
-                        await startScanner(camSelect.value);
+                        await startScanner({ facingMode: 'environment' });
                         return;
                     }
                     await startScanner(cameras[0].id);

@@ -73,7 +73,10 @@ body {
 }
 
 .btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     padding: 10px 22px;
     background: #0B462B;
     color: #FFFFFF;
@@ -96,9 +99,8 @@ body {
     }
     .content h2 {
         font-size: 1.45rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
         max-width: 100%;
     }
     .card {

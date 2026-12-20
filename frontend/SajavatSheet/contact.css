@@ -1,6 +1,9 @@
 
 
 .contact-content {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
     padding: 40px 20px;
     max-width: 800px;
     margin: auto;
@@ -10,7 +13,7 @@
 .contact-header {
     text-align: center;
     padding: 40px 20px;
-    background: linear-gradient(135deg, #FF9A9E 0%, #FFD1FF 100%);
+    background: linear-gradient(135deg, #0B462B 0%, #14532D 100%);
     border-radius: 12px;
     margin-bottom: 30px;
     color: #fff;

@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Kolkata');
+
 $configFile = __DIR__ . '/db_config.php';
 $allConfigs = file_exists($configFile) ? require $configFile : [];
 
@@ -27,5 +29,11 @@ if (!$conn) {
     die("Connection failed: " . mysqli_connect_error());
 }
 
-$base_url = rtrim($dbCfg['base_url'], '/');
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    ? 'https' : 'http';
+$base_url = rtrim((string) ($dbCfg['base_url'] ?? ''), '/');
+if ($base_url === '' && !empty($_SERVER['HTTP_HOST'])) {
+    $base_url = $scheme . '://' . $_SERVER['HTTP_HOST'];
+}
 ?>

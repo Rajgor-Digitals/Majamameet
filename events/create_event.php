@@ -3,6 +3,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -16,6 +17,11 @@ unset($_SESSION['create_event_code'], $_SESSION['create_event_error'], $_SESSION
 
 // Event Creation Logic (POST-Redirect-GET prevents duplicate inserts on refresh)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
+    if (!mm_verify_csrf()) {
+        $_SESSION['create_event_error'] = "Your session expired. Please refresh and try again.";
+        header("Location: create_event.php");
+        exit();
+    }
     $event_name = trim($_POST['event_name'] ?? '');
     $event_date = trim($_POST['event_date'] ?? '');
     $event_time = trim($_POST['event_time'] ?? '');
@@ -32,7 +38,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
     $selected_datetime = strtotime("$event_date $event_time");
     $current_time = time();
 
-    if ($selected_datetime < $current_time) {
+    $dateObj = DateTime::createFromFormat('Y-m-d', $event_date);
+    $validDate = ($dateObj && $dateObj->format('Y-m-d') === $event_date);
+
+    if ($event_name === '' || $event_date === '' || $event_time === '' || $location === '' || $description === '') {
+        $error = "Event name, date, time, location, and description are required.";
+    } elseif (mb_strlen($event_name) > 100) {
+        $error = "Event name must be 100 characters or fewer.";
+    } elseif (mb_strlen($description) > 300) {
+        $error = "Description must be 300 characters or fewer.";
+    } elseif (!$validDate) {
+        $error = "Please enter a valid event date.";
+    } elseif ($selected_datetime === false || $selected_datetime < $current_time) {
         $error = "Event date/time cannot be in the past.";
     } elseif ($event_date > $three_years_later) {
         $error = "Event date cannot be more than 3 years from today.";
@@ -41,20 +58,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
     } else {
         // Handle file upload
         $image_path = null;
-        if (isset($_FILES['event_image']) && $_FILES['event_image']['error'] == 0) {
+        if (isset($_FILES['event_image']) && $_FILES['event_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['event_image']['error'] !== UPLOAD_ERR_OK) {
+                $error = "❌ Image upload failed. Please choose a JPG, PNG, or WebP image under 3 MB.";
+            } else {
             $file_name = $_FILES['event_image']['name'];
             $file_tmp = $_FILES['event_image']['tmp_name'];
             $file_size = $_FILES['event_image']['size'];
 
-            $allowed_ext = ['jpg', 'jpeg', 'png'];
+            $allowed_ext = ['jpg', 'jpeg', 'png', 'webp'];
+            $allowed_mime = ['image/jpeg', 'image/png', 'image/webp'];
             $ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
+            $imgInfo = @getimagesize($file_tmp);
 
-            if (!in_array($ext, $allowed_ext)) {
-                $error = "❌ Only JPG, JPEG, PNG files are allowed.";
+            if (!in_array($ext, $allowed_ext, true)) {
+                $error = "❌ Only JPG, JPEG, PNG, and WebP files are allowed.";
             } elseif ($file_size > 3 * 1024 * 1024) {
                 $error = "❌ File size must not exceed 3 MB.";
-            } elseif (@getimagesize($file_tmp) === false) {
-                $error = "❌ Uploaded file is not a valid image.";
+            } elseif ($imgInfo === false || !in_array($imgInfo['mime'] ?? '', $allowed_mime, true)) {
+                $error = "❌ Uploaded file is not a valid JPG, PNG, or WebP image.";
             } else {
                 if (!is_dir("../uploads")) {
                     mkdir("../uploads", 0777, true);
@@ -66,10 +88,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
                     $error = "❌ Failed to upload image.";
                 }
             }
+            }
         }
 
         if (empty($error)) {
-            $event_code = strtoupper(substr(str_shuffle("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 12));
+            $chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            $event_code = "";
+            for ($attempt = 0; $attempt < 5; $attempt++) {
+                $candidate = "";
+                for ($i = 0; $i < 12; $i++) {
+                    $candidate .= $chars[random_int(0, 35)];
+                }
+                $chkCode = mysqli_prepare($conn, "SELECT 1 FROM events WHERE event_code = ? LIMIT 1");
+                mysqli_stmt_bind_param($chkCode, "s", $candidate);
+                mysqli_stmt_execute($chkCode);
+                if (mysqli_num_rows(mysqli_stmt_get_result($chkCode)) === 0) {
+                    $event_code = $candidate;
+                    break;
+                }
+            }
+            if ($event_code === "") {
+                $event_code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 12));
+            }
 
             $sql = "INSERT INTO events (event_name, event_date, event_time, location, description, host_email, event_code, total_tickets, remaining_tickets, event_image, is_private, approval_required)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -96,6 +136,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
                 header("Location: create_event.php");
                 exit();
             } else {
+                if (!empty($image_path) && file_exists("../" . $image_path)) {
+                    @unlink("../" . $image_path);
+                }
                 $error = "❌ Failed to create event. Please try again.";
             }
         }
@@ -206,6 +249,7 @@ include '../includes/header.php';
         <?php endif; ?>
 
         <form method="POST" enctype="multipart/form-data" id="createEventForm">
+            <?php echo mm_csrf_field(); ?>
             <div class="ce-grid">
                 <!-- Left Column: Form Cards -->
                 <div class="ce-form-col">
@@ -338,9 +382,9 @@ include '../includes/header.php';
                             <label for="event_image" class="ce-dropzone" id="coverDropzone">
                                 <i class="fas fa-cloud-upload-alt"></i>
                                 <strong id="dropzoneTitle">Upload event cover</strong>
-                                <span id="dropzoneSub">Recommended: 16:9 JPG or PNG &bull; Max 3MB</span>
+                                <span id="dropzoneSub">Recommended: 16:9 JPG, PNG, or WebP &bull; Max 3MB</span>
                             </label>
-                            <input type="file" name="event_image" id="event_image" accept="image/*" style="display:none;">
+                            <input type="file" name="event_image" id="event_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
                             <button type="button" class="ce-remove-file-btn" id="removeImageBtn" style="display:none;">
                                 <i class="fas fa-times"></i> Remove cover image
                             </button>
@@ -437,23 +481,36 @@ include '../includes/header.php';
     const liveLocIcon = document.getElementById('liveLocIcon');
     const liveDesc = document.getElementById('liveDesc');
 
-    // Restrict past dates
-    dateInput.setAttribute('min', new Date().toISOString().split('T')[0]);
+    // Restrict past dates using local calendar date
+    const nowLocal = new Date();
+    const localTodayStr = nowLocal.getFullYear() + '-' + String(nowLocal.getMonth() + 1).padStart(2, '0') + '-' + String(nowLocal.getDate()).padStart(2, '0');
+    dateInput.setAttribute('min', localTodayStr);
 
-    dateInput.addEventListener('change', function () {
+    function syncTimeConstraint() {
+        if (!dateInput.value) {
+            timeInput.disabled = true;
+            timeInput.removeAttribute('min');
+            return;
+        }
         timeInput.disabled = false;
-        const selectedDate = new Date(this.value);
         const today = new Date();
-
-        if (selectedDate.toDateString() === today.toDateString()) {
+        const todayStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+        if (dateInput.value === todayStr) {
             const h = today.getHours().toString().padStart(2, '0');
             const m = today.getMinutes().toString().padStart(2, '0');
             timeInput.setAttribute('min', `${h}:${m}`);
         } else {
             timeInput.removeAttribute('min');
         }
+    }
+
+    dateInput.addEventListener('change', function () {
+        syncTimeConstraint();
         updatePreview();
     });
+    if (dateInput.value) {
+        syncTimeConstraint();
+    }
 
     let isOnlineMode = false;
     function setLocationMode(isOnline) {
@@ -474,6 +531,17 @@ include '../includes/header.php';
 
     modePhysical.addEventListener('click', () => setLocationMode(false));
     modeOnline.addEventListener('click', () => setLocationMode(true));
+    [modePhysical, modeOnline].forEach((el, idx) => {
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setLocationMode(idx === 1);
+            }
+        });
+    });
+    if (/^https?:\/\//i.test(locationInput.value.trim())) {
+        setLocationMode(true);
+    }
 
     // Map Location Autocomplete (OpenStreetMap Photon API — zero API key required)
     const locationDropdown = document.getElementById('locationDropdown');
@@ -686,8 +754,8 @@ include '../includes/header.php';
     function handleSelectedFile(file) {
         if (!file) return;
 
-        if (!['image/jpeg', 'image/png'].includes(file.type)) {
-            if (window.mmNotify) window.mmNotify("Only JPG, JPEG, and PNG files are allowed.", "error");
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            if (window.mmNotify) window.mmNotify("Only JPG, JPEG, PNG, and WebP files are allowed.", "error");
             imageInput.value = "";
             return;
         }
@@ -745,7 +813,7 @@ include '../includes/header.php';
         liveCoverImg.src = '';
         liveCoverBox.classList.remove('has-img');
         dropzoneTitle.textContent = 'Upload event cover';
-        dropzoneSub.textContent = 'Recommended: 16:9 JPG or PNG • Max 3MB';
+        dropzoneSub.textContent = 'Recommended: 16:9 JPG, PNG, or WebP • Max 3MB';
         removeImageBtn.style.display = 'none';
         updateStepper();
     });

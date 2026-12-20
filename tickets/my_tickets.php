@@ -1,11 +1,13 @@
 <?php
-include '../includes/header.php';
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
     exit();
 }
+
+include '../includes/header.php';
 
 $user_email = $_SESSION['email'];
 $nowTs = time();
@@ -102,6 +104,9 @@ while ($row = mysqli_fetch_assoc($result)) {
                     </button>
                     <button type="button" class="mt-tab" data-bucket="active" role="tab" aria-selected="false">
                         Active <span class="mt-tab-badge"><?php echo $activeCount; ?></span>
+                    </button>
+                    <button type="button" class="mt-tab" data-bucket="pending" role="tab" aria-selected="false">
+                        Pending <span class="mt-tab-badge"><?php echo $pendingCount; ?></span>
                     </button>
                     <button type="button" class="mt-tab" data-bucket="past" role="tab" aria-selected="false">
                         Past <span class="mt-tab-badge"><?php echo $pastCount; ?></span>

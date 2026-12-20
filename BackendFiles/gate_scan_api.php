@@ -2,6 +2,7 @@
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     http_response_code(401);
@@ -33,8 +34,14 @@ function getEventCheckinStats($conn, $event_code, $host_email) {
 }
 
 if ($action === 'verify_scan' || $action === 'checkin_ticket') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['status' => 'error', 'message' => 'Method not allowed.']);
+        exit();
+    }
+    mm_require_json_csrf();
     $rawTicket = trim($_POST['ticket_id'] ?? '');
-    if (preg_match('/ticket_id=([^&\s]+)/i', $rawTicket, $m)) {
+    if (preg_match('/ticket_id=([^&#\s]+)/i', $rawTicket, $m)) {
         $ticket_id = urldecode($m[1]);
     } else {
         $ticket_id = $rawTicket;
@@ -47,14 +54,9 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         exit();
     }
 
-    // Ensure checked_in_at column exists so staff see exact timestamp on 2nd scan
+    // Check optional checked_in_at and guest_count columns
     $colCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
     $hasCheckedInAt = ($colCheck && $colCheck->num_rows > 0);
-    if (!$hasCheckedInAt) {
-        if ($conn->query("ALTER TABLE event_participants ADD COLUMN checked_in_at DATETIME NULL")) {
-            $hasCheckedInAt = true;
-        }
-    }
 
     $checkedInCol = $hasCheckedInAt ? ", ep.checked_in_at" : "";
     $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
@@ -147,8 +149,8 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
 
     // Single-use enforcement: 1st valid scan atomically marks ticket as 'used'
     $updSql = $hasCheckedInAt
-        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND ticket_status = 'unused'"
-        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND ticket_status = 'unused'";
+        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
+        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $upd = $conn->prepare($updSql);
     $upd->bind_param("s", $ticket_id);
     $upd->execute();
@@ -158,9 +160,21 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
     $guestCount = max(1, (int) ($row['guest_count'] ?? 1));
     $guestLabel = $guestCount > 1 ? " Admits {$guestCount} guests." : "";
 
+    if (!$checkedInNow) {
+        echo json_encode([
+            'status' => 'used',
+            'checked_in' => false,
+            'guest_count' => $guestCount,
+            'message' => 'Duplicate Scan! This ticket has already been checked in.',
+            'attendee' => $attendee,
+            'event_stats' => getEventCheckinStats($conn, $row['event_code'], $host_email)
+        ]);
+        exit();
+    }
+
     echo json_encode([
         'status' => 'valid',
-        'checked_in' => $checkedInNow,
+        'checked_in' => true,
         'guest_count' => $guestCount,
         'message' => 'Entry Granted!' . $guestLabel . ' Ticket marked as used (single-scan complete).',
         'attendee' => $attendee,

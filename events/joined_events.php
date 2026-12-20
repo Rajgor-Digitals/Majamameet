@@ -177,6 +177,7 @@ while ($row = mysqli_fetch_assoc($result)) {
                                     <i class="fa-solid fa-eye"></i> Event Details
                                 </a>
                                 <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?">
+                                    <?php echo mm_csrf_field(); ?>
                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($row['event_code']); ?>">
                                     <input type="hidden" name="redirect" value="joined">
                                     <button type="submit" class="me-btn danger">

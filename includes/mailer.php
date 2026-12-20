@@ -23,12 +23,15 @@ function sendViaBrevo(array $cfg, string $toEmail, string $toName, string $subje
         return ['success' => false, 'error' => 'PHP cURL extension is required for Brevo API.'];
     }
 
+    $safeToName = str_replace(["\r", "\n"], '', $toName);
+    $safeSubject = str_replace(["\r", "\n"], '', $subject);
+
     $payload = json_encode([
         'sender' => ['name' => $fromName, 'email' => $fromEmail],
-        'to' => [['email' => $toEmail, 'name' => $toName]],
-        'subject' => $subject,
+        'to' => [['email' => $toEmail, 'name' => $safeToName]],
+        'subject' => $safeSubject,
         'htmlContent' => $htmlBody,
-    ]);
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 
     $ch = curl_init('https://api.brevo.com/v3/smtp/email');
     curl_setopt($ch, CURLOPT_POST, true);
@@ -120,22 +123,30 @@ function sendViaSmtp(array $cfg, string $toEmail, string $toName, string $subjec
         return ['success' => false, 'error' => 'SMTP authentication failed.'];
     }
 
+    $safeToEmail = str_replace(["\r", "\n"], '', $toEmail);
+    $safeToName = str_replace(["\r", "\n"], '', $toName);
+    $safeSubject = str_replace(["\r", "\n"], '', $subject);
+    $safeFromName = str_replace(["\r", "\n"], '', $fromName);
+
     if (!smtpCommand($socket, "MAIL FROM:<{$user}>", 250) ||
-        !smtpCommand($socket, "RCPT TO:<{$toEmail}>", 250) ||
+        !smtpCommand($socket, "RCPT TO:<{$safeToEmail}>", 250) ||
         !smtpCommand($socket, "DATA", 354)) {
         fclose($socket);
         return ['success' => false, 'error' => 'SMTP rejected recipient address.'];
     }
 
     $headers = [
-        "From: {$fromName} <{$user}>",
-        "To: {$toName} <{$toEmail}>",
-        "Subject: {$subject}",
+        "From: {$safeFromName} <{$user}>",
+        "To: {$safeToName} <{$safeToEmail}>",
+        "Subject: {$safeSubject}",
         "MIME-Version: 1.0",
         "Content-Type: text/html; charset=UTF-8",
     ];
 
-    $message = implode("\r\n", $headers) . "\r\n\r\n" . $htmlBody . "\r\n.";
+    $normBody = str_replace(["\r\n", "\r"], "\n", $htmlBody);
+    $normBody = str_replace("\n", "\r\n", $normBody);
+    $normBody = preg_replace('/^\./m', '..', $normBody);
+    $message = implode("\r\n", $headers) . "\r\n\r\n" . $normBody . "\r\n.";
     if (!smtpCommand($socket, $message, 250)) {
         fclose($socket);
         return ['success' => false, 'error' => 'Failed to send email.'];
@@ -216,7 +227,16 @@ function sendEventStatusEmail(
     if ($status === 'approved') {
         $subject = "Approved! Your ticket for {$eventName} is ready";
         $safeTicket = htmlspecialchars($ticketId ?? '', ENT_QUOTES, 'UTF-8');
-        $ticketUrl = $baseUrl ? rtrim($baseUrl, '/') . '/tickets/ticket.php?event_code=' . urlencode($eventCode) : '';
+        $ticketUrl = '';
+        if ($baseUrl && !empty($ticketId)) {
+            require_once __DIR__ . '/security.php';
+            $token = mm_ticket_sign($eventCode, $toEmail, $ticketId);
+            $ticketUrl = rtrim($baseUrl, '/') . '/tickets/ticket.php?event_code=' . urlencode($eventCode)
+                . '&ticket_id=' . urlencode($ticketId)
+                . '&token=' . urlencode($token);
+        } elseif ($baseUrl) {
+            $ticketUrl = rtrim($baseUrl, '/') . '/tickets/ticket.php?event_code=' . urlencode($eventCode);
+        }
         $btnHtml = $ticketUrl
             ? "<div style=\"margin: 22px 0; text-align: center;\">
                    <a href=\"" . htmlspecialchars($ticketUrl, ENT_QUOTES, 'UTF-8') . "\" style=\"display: inline-block; padding: 12px 24px; background: #181A18; color: #fff; text-decoration: none; border-radius: 12px; font-weight: bold;\">View Digital Ticket</a>

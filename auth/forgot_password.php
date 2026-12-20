@@ -2,6 +2,7 @@
 session_start();
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
+require_once '../includes/security.php';
 
 if (isset($_SESSION['email'])) {
     header("Location: ../user/dashboard.php");
@@ -13,8 +14,13 @@ $error = '';
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $email = strtolower(trim($_POST["email"] ?? ''));
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (!mm_verify_csrf()) {
+        $error = "Your session expired. Please refresh and try again.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = "Please enter a valid email address.";
+    } elseif ((time() - (int) ($_SESSION['reset_otp_last_sent'] ?? 0)) < 60 && ($_SESSION['reset_email'] ?? '') === $email) {
+        $wait = 60 - (time() - (int) $_SESSION['reset_otp_last_sent']);
+        $error = "Please wait {$wait}s before requesting another reset code.";
     } else {
         $stmt = mysqli_prepare($conn, "SELECT Name FROM Users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
@@ -30,13 +36,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $mailResult = sendOtpEmail($email, $user['Name'], $otp, 'reset');
             if (!$mailResult['success']) {
-                $error = "Could not send reset code: " . $mailResult['error'];
+                $error = "Could not send reset code right now. Please try again.";
             } else {
                 $_SESSION['reset_email'] = $email;
                 $_SESSION['reset_otp_hash'] = $otp_hash;
                 $_SESSION['reset_otp_expires'] = $expires_at;
                 $_SESSION['reset_otp_last_sent'] = time();
                 $_SESSION['reset_verified'] = false;
+                $_SESSION['reset_otp_attempts'] = 0;
 
                 header("Location: reset_password.php");
                 exit();
@@ -65,6 +72,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo">
 
         <form method="POST">
+            <?php echo mm_csrf_field(); ?>
             <h1>Forgot Password</h1>
 
             <?php if (!empty($error)): ?>

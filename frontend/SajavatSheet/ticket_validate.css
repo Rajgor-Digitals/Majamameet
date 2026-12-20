@@ -60,7 +60,7 @@ body {
 
 .valid-status { background: #28a745; color: #fff; }
 .unauth-status { background: #FF9800; color: #fff; }
-.invalid-status { background: #0B462B; color: #fff; }
+.invalid-status { background: #DC2626; color: #fff; }
 
 .event-name {
     font-size: 26px;
@@ -73,6 +73,7 @@ body {
     margin: 12px 0;
     padding: 12px;
     border-left: 5px solid #083621;
+    overflow-wrap: anywhere;
     background: #EDFFE5;
     border-radius: 10px;
     font-size: 16px;

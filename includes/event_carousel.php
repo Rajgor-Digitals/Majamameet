@@ -193,6 +193,7 @@ $carousel_events = [
             const dt = Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
+            let moved = false;
             if (targetOffset !== null) {
                 const diff = wrapDistance(targetOffset - offset);
                 if (Math.abs(diff) < 0.005) {
@@ -201,11 +202,15 @@ $carousel_events = [
                 } else {
                     offset = ((offset + diff * Math.min(1, dt * 7)) % total + total) % total;
                 }
+                moved = true;
             } else if (!isPaused) {
                 offset = (offset + speed * dt) % total;
+                moved = true;
             }
 
-            render();
+            if (moved) {
+                render();
+            }
             requestAnimationFrame(tick);
         }
 
@@ -229,6 +234,11 @@ $carousel_events = [
                     targetOffset = (Math.round(offset) + dir + total) % total;
                 }
             }
+            touchStartX = null;
+            isPaused = false;
+        }, { passive: true });
+
+        viewport.addEventListener('touchcancel', () => {
             touchStartX = null;
             isPaused = false;
         }, { passive: true });

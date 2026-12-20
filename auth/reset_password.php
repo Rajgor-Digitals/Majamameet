@@ -2,6 +2,7 @@
 session_start();
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
+require_once '../includes/security.php';
 
 if (isset($_SESSION['email'])) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -13,10 +14,14 @@ if (isset($_SESSION['email'])) {
     exit();
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json');
+    mm_require_json_csrf();
+}
+
 $email = $_SESSION['reset_email'] ?? '';
 if (empty($email)) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        header('Content-Type: application/json');
         echo json_encode(['success' => false, 'message' => 'Session expired. Please enter your email again.', 'redirect' => 'forgot_password.php']);
         exit();
     }
@@ -26,7 +31,6 @@ if (empty($email)) {
 
 // Handle AJAX requests: resend | verify_otp | update_password
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    header('Content-Type: application/json');
     $action = $_POST['action'] ?? '';
 
     if ($action === 'resend') {
@@ -54,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mailResult = sendOtpEmail($email, $user['Name'], $otp, 'reset');
         if (!$mailResult['success']) {
-            echo json_encode(['success' => false, 'message' => 'Failed to resend code: ' . $mailResult['error']]);
+            echo json_encode(['success' => false, 'message' => 'Could not resend reset code right now. Please try again.']);
             exit();
         }
 
@@ -62,6 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['reset_otp_expires'] = $expires_at;
         $_SESSION['reset_otp_last_sent'] = time();
         $_SESSION['reset_verified'] = false;
+        $_SESSION['reset_otp_attempts'] = 0;
 
         echo json_encode(['success' => true, 'message' => 'A fresh 6-digit reset code has been sent.', 'cooldown' => 60]);
         exit();
@@ -83,13 +88,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!password_verify($entered_otp, $sessionOtpHash)) {
+            $attempts = (int) ($_SESSION['reset_otp_attempts'] ?? 0) + 1;
+            $_SESSION['reset_otp_attempts'] = $attempts;
+            if ($attempts >= 5) {
+                unset($_SESSION['reset_otp_hash'], $_SESSION['reset_otp_expires']);
+                echo json_encode(['success' => false, 'message' => 'Too many incorrect attempts. Please click Resend Code for a new code.']);
+                exit();
+            }
             echo json_encode(['success' => false, 'message' => 'Invalid reset code. Please check and try again.']);
             exit();
         }
 
         // Mark OTP verified & clear single-use OTP hash
         $_SESSION['reset_verified'] = true;
-        unset($_SESSION['reset_otp_hash'], $_SESSION['reset_otp_expires']);
+        unset($_SESSION['reset_otp_hash'], $_SESSION['reset_otp_expires'], $_SESSION['reset_otp_attempts']);
 
         echo json_encode(['success' => true]);
         exit();
@@ -106,6 +118,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (strlen($password) < 8) {
             echo json_encode(['success' => false, 'message' => 'Password must be at least 8 characters long.']);
+            exit();
+        }
+        if (strlen($password) > 72) {
+            echo json_encode(['success' => false, 'message' => 'Password must be 72 characters or fewer.']);
             exit();
         }
         if (!preg_match("/[A-Z]/", $password)) {
@@ -130,6 +146,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_stmt_execute($curStmt);
         $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($curStmt));
 
+        if (!$userRow) {
+            echo json_encode(['success' => false, 'message' => 'Account not found.', 'redirect' => 'forgot_password.php']);
+            exit();
+        }
+
         $existingPassword = $userRow['password'] ?? '';
         if ($existingPassword !== '') {
             $pwInfo = password_get_info($existingPassword);
@@ -144,7 +165,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $hashed = password_hash($password, PASSWORD_DEFAULT);
-        $up = mysqli_prepare($conn, "UPDATE Users SET password = ?, is_verified = 1 WHERE email = ?");
+        $hasPwChangedCol = false;
+        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM Users LIKE 'password_changed_at'");
+        if ($colChk && mysqli_num_rows($colChk) > 0) {
+            $hasPwChangedCol = true;
+        }
+        $upSql = $hasPwChangedCol
+            ? "UPDATE Users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?"
+            : "UPDATE Users SET password = ?, is_verified = 1 WHERE email = ?";
+        $up = mysqli_prepare($conn, $upSql);
         mysqli_stmt_bind_param($up, "ss", $hashed, $email);
 
         if (mysqli_stmt_execute($up)) {
@@ -152,11 +181,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['reset_email'],
                 $_SESSION['reset_otp_hash'],
                 $_SESSION['reset_otp_expires'],
+                $_SESSION['reset_otp_attempts'],
                 $_SESSION['reset_otp_last_sent'],
                 $_SESSION['reset_verified'],
                 $_SESSION['must_set_password']
             );
             session_regenerate_id(true);
+            mm_rotate_csrf_token();
             $_SESSION['email'] = $email;
             $_SESSION['name'] = $userRow['Name'] ?? '';
 
@@ -459,6 +490,7 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
                 const body = new FormData();
                 body.append('action', 'verify_otp');
                 body.append('otp', code);
+                body.append('csrf_token', <?= json_encode(mm_csrf_token()) ?>);
 
                 fetch('reset_password.php', { method: 'POST', body })
                     .then(res => res.json())
@@ -496,6 +528,7 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
 
                 const body = new FormData();
                 body.append('action', 'resend');
+                body.append('csrf_token', <?= json_encode(mm_csrf_token()) ?>);
 
                 fetch('reset_password.php', { method: 'POST', body })
                     .then(res => res.json())
@@ -549,6 +582,7 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
 
                 const body = new FormData(passwordForm);
                 body.append('action', 'update_password');
+                body.append('csrf_token', <?= json_encode(mm_csrf_token()) ?>);
 
                 fetch('reset_password.php', { method: 'POST', body })
                     .then(res => res.json())
@@ -567,6 +601,9 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
                             savePwdBtn.disabled = false;
                             showAlert(pwdAlert, data.message || 'Could not update password.', 'error');
                             triggerShake();
+                            if (data.redirect) {
+                                setTimeout(() => { window.location.href = data.redirect; }, 1400);
+                            }
                         }
                     })
                     .catch(() => {

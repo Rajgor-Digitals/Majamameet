@@ -265,8 +265,12 @@ if ($searched_code !== '') {
                         </div>
 
                         <!-- Action / Status Box -->
+                        <?php
+                            $evTs = strtotime(trim(($event_details['event_date'] ?? '') . ' ' . (!empty($event_details['event_time']) ? $event_details['event_time'] : '23:59:59')));
+                            $isEventEnded = ($evTs !== false && $evTs < time());
+                        ?>
                         <div class="je-action-area">
-                            <?php if ($event_details['host_email'] === $user_email): ?>
+                            <?php if (strcasecmp($event_details['host_email'], $user_email) === 0): ?>
                                 <div class="je-status-box host">
                                     <span><i class="fa-solid fa-crown"></i> You are the host of this event.</span>
                                     <a href="view_participants.php?event_code=<?php echo urlencode($event_details['event_code']); ?>" class="je-btn primary">
@@ -284,6 +288,7 @@ if ($searched_code !== '') {
                                 <div class="je-status-box pending">
                                     <span><i class="fa-solid fa-hourglass-half"></i> Join request pending host approval</span>
                                     <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?">
+                                        <?php echo mm_csrf_field(); ?>
                                         <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                         <button type="submit" class="je-btn danger">Cancel Request</button>
                                     </form>
@@ -292,9 +297,14 @@ if ($searched_code !== '') {
                                 <div class="je-status-box rejected">
                                     <span><i class="fa-solid fa-ban"></i> Your join request was declined by the host.</span>
                                 </div>
+                            <?php elseif ($isEventEnded): ?>
+                                <div class="je-status-box rejected">
+                                    <span><i class="fa-solid fa-clock"></i> Registration closed &mdash; this event has already started or ended.</span>
+                                </div>
                             <?php elseif ($remTickets > 0): ?>
                                 <?php $maxGuests = min(10, (int) $remTickets); ?>
                                 <form method="POST" action="../BackendFiles/join_handler.php" class="je-join-form">
+                                    <?php echo mm_csrf_field(); ?>
                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
 
                                     <div class="je-guest-box">

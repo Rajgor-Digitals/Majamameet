@@ -1,18 +1,52 @@
 <?php
 session_start();
 require '../DataBaseConn/db.php';
+require_once '../includes/security.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(["success" => false, "message" => "Method not allowed."]);
+    exit();
+}
 
 if (!isset($_SESSION['email'])) {
+    http_response_code(401);
     echo json_encode(["success" => false, "message" => "Not logged in"]);
     exit();
 }
 
+mm_require_json_csrf();
+
 $email = $_SESSION['email'];
+
+// Only allow initial password setup when account has no password or must_set_password is active
+$chk = mysqli_prepare($conn, "SELECT password FROM Users WHERE email = ? LIMIT 1");
+mysqli_stmt_bind_param($chk, "s", $email);
+mysqli_stmt_execute($chk);
+$row = mysqli_fetch_assoc(mysqli_stmt_get_result($chk));
+mysqli_stmt_close($chk);
+
+if (!$row) {
+    http_response_code(404);
+    echo json_encode(["success" => false, "message" => "Account not found."]);
+    exit();
+}
+
+if (($row['password'] ?? '') !== '') {
+    http_response_code(403);
+    echo json_encode(["success" => false, "message" => "Password is already set. Please update it from Profile Settings."]);
+    exit();
+}
+
 $password = $_POST["password"] ?? '';
 $confirm_password = $_POST["confirm_password"] ?? '';
 
 if (strlen($password) < 8) {
     echo json_encode(["success" => false, "message" => "Password must be at least 8 characters long."]);
+} elseif (strlen($password) > 72) {
+    echo json_encode(["success" => false, "message" => "Password must be 72 characters or fewer."]);
 } elseif (!preg_match("/[A-Z]/", $password)) {
     echo json_encode(["success" => false, "message" => "Password must contain at least one uppercase letter."]);
 } elseif (!preg_match("/[0-9]/", $password)) {
@@ -29,10 +63,11 @@ if (strlen($password) < 8) {
 
     if (mysqli_stmt_execute($stmt)) {
         unset($_SESSION['must_set_password']);
+        session_regenerate_id(true);
+        mm_rotate_csrf_token();
         echo json_encode(["success" => true, "message" => "Password set successfully!"]);
     } else {
         echo json_encode(["success" => false, "message" => "Database error. Try again."]);
     }
 }
-
 ?>

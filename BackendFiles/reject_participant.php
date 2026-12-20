@@ -2,6 +2,7 @@
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
 session_start();
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -13,6 +14,7 @@ $host_email = $_SESSION['email'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST['user_email'])) {
     $event_code = trim($_POST['event_code']);
     $user_email = trim($_POST['user_email']);
+    mm_require_csrf('../events/view_participants.php?event_code=' . urlencode($event_code));
 
     // 1. Verify Host
     $event_sql = "SELECT event_name FROM events WHERE event_code = ? AND host_email = ?";
@@ -33,10 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
         mysqli_stmt_bind_param($stmt_update, "ss", $event_code, $user_email);
 
         if (mysqli_stmt_execute($stmt_update)) {
-            if ($pRow) {
-                sendEventStatusEmail($user_email, $pRow['name'], $eventRow['event_name'], $event_code, 'rejected', null, $base_url ?? '');
+            if (mysqli_stmt_affected_rows($stmt_update) > 0) {
+                if ($pRow) {
+                    sendEventStatusEmail($user_email, $pRow['name'], $eventRow['event_name'], $event_code, 'rejected', null, $base_url ?? '');
+                }
+                $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Participant request rejected.'];
+            } else {
+                $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Participant request is no longer pending.'];
             }
-            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Participant request rejected.'];
             header("Location: ../events/view_participants.php?event_code=" . urlencode($event_code));
             exit();
         } else {
@@ -50,4 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
         exit();
     }
 }
+header("Location: ../events/view_participants.php");
+exit();
 ?>

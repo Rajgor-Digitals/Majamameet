@@ -1,46 +1,93 @@
 <?php
-session_start();
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
-if (!isset($_SESSION['email'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
-
-$user_email = $_SESSION['email'];
+$is_logged_in = isset($_SESSION['email']);
+$user_email = $is_logged_in ? $_SESSION['email'] : '';
 $event_code = trim($_GET['event_code'] ?? '');
+$req_ticket_id = trim($_GET['ticket_id'] ?? '');
+$req_token = trim($_GET['token'] ?? '');
+$using_signed_link = false;
 
 if (empty($event_code)) {
     die("Event code not provided.");
 }
 
+// Allow viewing via a valid signed email link even without logging in
+if ($req_ticket_id !== '' && $req_token !== '') {
+    $using_signed_link = true;
+} elseif (!$is_logged_in) {
+    header("Location: ../auth/login.php");
+    exit();
+}
+
 // Fetch event + participant details including stored ticket_id, location, and status
-$sql = "SELECT 
-            e.event_name,
-            e.event_date,
-            e.event_time,
-            e.location,
-            e.is_private,
-            s.Name AS host_name,
-            ep.name AS participant_name,
-            ep.ticket_id,
-            ep.status,
-            ep.guest_count,
-            ep.family_members
-        FROM events e
-        JOIN Users s ON e.host_email = s.email
-        JOIN event_participants ep ON ep.event_code = e.event_code
-        WHERE e.event_code = ? AND ep.user_email = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("ss", $event_code, $user_email);
+$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+$guestCols = ($gcCheck && $gcCheck->num_rows > 0)
+    ? "ep.guest_count, ep.family_members"
+    : "1 AS guest_count, NULL AS family_members";
+
+if ($using_signed_link) {
+    $sql = "SELECT 
+                e.event_name,
+                e.event_date,
+                e.event_time,
+                e.location,
+                e.is_private,
+                COALESCE(s.Name, e.host_email) AS host_name,
+                ep.name AS participant_name,
+                ep.user_email,
+                ep.ticket_id,
+                ep.status,
+                {$guestCols}
+            FROM events e
+            LEFT JOIN Users s ON e.host_email = s.email
+            JOIN event_participants ep ON ep.event_code = e.event_code
+            WHERE e.event_code = ? AND ep.ticket_id = ?";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("ss", $event_code, $req_ticket_id);
+} else {
+    $sql = "SELECT 
+                e.event_name,
+                e.event_date,
+                e.event_time,
+                e.location,
+                e.is_private,
+                COALESCE(s.Name, e.host_email) AS host_name,
+                ep.name AS participant_name,
+                ep.user_email,
+                ep.ticket_id,
+                ep.status,
+                {$guestCols}
+            FROM events e
+            LEFT JOIN Users s ON e.host_email = s.email
+            JOIN event_participants ep ON ep.event_code = e.event_code
+            WHERE e.event_code = ? AND ep.user_email = ?";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("ss", $event_code, $user_email);
+}
 $stmt->execute();
 $result = $stmt->get_result();
 
 if ($result->num_rows === 0) {
+    if ($using_signed_link && !$is_logged_in) {
+        http_response_code(403);
+        die("This ticket link is invalid or no longer active. Please log in to view your tickets.");
+    }
     die("No ticket found for this event.");
 }
 
 $row = $result->fetch_assoc();
+
+// Verify HMAC signature strictly when accessed via signed email link
+if ($using_signed_link) {
+    if (!mm_ticket_verify($event_code, (string) ($row['user_email'] ?? ''), (string) ($row['ticket_id'] ?? ''), $req_token)) {
+        http_response_code(403);
+        die("Invalid or expired ticket link. Please log in to access your pass.");
+    }
+    $user_email = (string) ($row['user_email'] ?? '');
+}
+
 $participant_status = strtolower(trim($row['status'] ?? 'approved'));
 if ($participant_status !== 'approved' && $participant_status !== '') {
     die("Your registration for this event is currently " . htmlspecialchars($participant_status) . ". Entry pass is available once approved.");
@@ -53,7 +100,10 @@ $event_location = !empty($row['location']) ? $row['location'] : 'Online / TBD';
 $is_private = !empty($row['is_private']);
 $host_name = $row['host_name'];
 $participant_name = !empty($row['participant_name']) ? $row['participant_name'] : $user_email;
-$ticket_id = $row['ticket_id'];
+$ticket_id = trim((string) ($row['ticket_id'] ?? ''));
+if ($ticket_id === '') {
+    die("Ticket ID has not been issued yet.");
+}
 $guest_count = max(1, (int) ($row['guest_count'] ?? 1));
 $family_members = [];
 if (!empty($row['family_members'])) {
@@ -66,7 +116,21 @@ if (!empty($row['family_members'])) {
 // Generate QR Code pointing to validation page with stored ticket_id
 $ticket_url = $base_url . "/tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id);
 $qr_url = "https://api.qrserver.com/v1/create-qr-code/?data=" . urlencode($ticket_url) . "&size=220x220&margin=6";
-$qr_raw = @file_get_contents($qr_url);
+$qr_raw = false;
+if (function_exists('curl_init')) {
+    $ch = curl_init($qr_url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 6);
+    $body = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code === 200 && $body !== false) {
+        $qr_raw = $body;
+    }
+}
+if ($qr_raw === false) {
+    $qr_raw = @file_get_contents($qr_url);
+}
 $qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)) : $qr_url;
 $flashMsg = $_SESSION['mm_flash'] ?? null;
 unset($_SESSION['mm_flash']);
@@ -100,9 +164,15 @@ unset($_SESSION['mm_flash']);
         <?php endif; ?>
         <!-- Top Actions (excluded from PNG download & print) -->
         <div class="pass-toolbar">
-            <a href="../events/joined_events.php" class="pass-btn outline">
-                <i class="fa-solid fa-arrow-left"></i> Back
-            </a>
+            <?php if ($is_logged_in): ?>
+                <a href="../events/joined_events.php" class="pass-btn outline">
+                    <i class="fa-solid fa-arrow-left"></i> Back
+                </a>
+            <?php else: ?>
+                <a href="../index.php" class="pass-btn outline">
+                    <i class="fa-solid fa-house"></i> Home
+                </a>
+            <?php endif; ?>
             <div class="pass-toolbar-right">
                 <button type="button" class="pass-btn outline" onclick="window.print()">
                     <i class="fa-solid fa-print"></i> Print
@@ -204,6 +274,10 @@ unset($_SESSION['mm_flash']);
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <script>
         document.getElementById('downloadBtn').addEventListener('click', function () {
+            if (typeof html2canvas !== 'function') {
+                alert('Download library is still loading or blocked. Please use Print / Save as PDF instead.');
+                return;
+            }
             const btn = this;
             const orig = btn.innerHTML;
             btn.disabled = true;
@@ -215,9 +289,11 @@ unset($_SESSION['mm_flash']);
                 useCORS: true
             }).then(function (canvas) {
                 const link = document.createElement('a');
-                link.download = 'majamameet_pass_<?= htmlspecialchars($ticket_id) ?>.png';
+                link.download = <?= json_encode('majamameet_pass_' . $ticket_id . '.png') ?>;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
+            }).catch(function () {
+                alert('Could not export PNG pass. Please use Print / Save as PDF instead.');
             }).finally(function () {
                 btn.disabled = false;
                 btn.innerHTML = orig;

@@ -91,5 +91,6 @@ h2 {
 @media (max-width: 600px) {
     h2 { font-size: 1.8rem; }
     .faq-question { font-size: 0.95rem; padding: 14px; }
-    .faq-answer { font-size: 0.9rem; padding: 12px; }
+    .faq-answer { font-size: 0.9rem; padding: 0 12px; }
+    .faq-item.active .faq-answer { padding: 12px; }
 }
