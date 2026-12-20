@@ -141,6 +141,8 @@ unset($_SESSION['mm_flash']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" href="../frontend/favicon.svg?v=3" type="image/svg+xml">
     <title>MajamaMeet | Entry Pass - <?= htmlspecialchars($event_name) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
