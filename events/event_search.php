@@ -68,7 +68,7 @@ if ($searched_code !== '') {
 ?>
 <head>
     <title>MajamaMeet | Join Event</title>
-    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=15">
+    <link rel="stylesheet" href="../frontend/SajavatSheet/event_search.css?v=16">
 </head>
 
 <div class="je-page">
@@ -124,13 +124,25 @@ if ($searched_code !== '') {
         <script>
             (function () {
                 const overlay = document.getElementById('jeConfirmOverlay');
+                const prevPadRight = document.body.style.paddingRight;
+                const sbWidth = window.innerWidth - document.documentElement.clientWidth;
+                if (overlay) {
+                    // Move directly onto body so .je-page's enter animation never leaves the sidebar unblurred
+                    document.body.appendChild(overlay);
+                    if (sbWidth > 0) document.body.style.paddingRight = sbWidth + 'px';
+                    document.body.style.overflow = 'hidden';
+                }
                 <?php if ($jcIsPrivate): ?>
                 const doneBtn = document.getElementById('jeConfirmDoneBtn');
+                let isClosing = false;
                 function closePendingOverlay() {
-                    if (!overlay) return;
+                    if (!overlay || isClosing) return;
+                    isClosing = true;
                     overlay.classList.add('closing');
                     setTimeout(function () {
                         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                        document.body.style.overflow = '';
+                        document.body.style.paddingRight = prevPadRight;
                     }, 300);
                 }
                 if (doneBtn) doneBtn.addEventListener('click', closePendingOverlay);

@@ -914,14 +914,22 @@
 }
 
 .je-confirm-overlay.closing {
-    opacity: 0;
     pointer-events: none;
+    animation: jeFadeOutOverlay 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .je-confirm-overlay.closing .je-confirm-card {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-    transition: opacity 0.28s ease, transform 0.28s ease;
+    animation: jeCardOut 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes jeFadeOutOverlay {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes jeCardOut {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(10px); }
 }
 
 @keyframes jeFadeOverlay {
