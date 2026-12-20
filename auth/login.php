@@ -24,7 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = "Invalid email or password.";
         } else {
-            $sql = "SELECT * FROM Users WHERE email = ?";
+            $sql = "SELECT * FROM Users WHERE email = ? AND is_deleted = 0";
             $stmt = mysqli_prepare($conn, $sql);
             mysqli_stmt_bind_param($stmt, "s", $email);
             mysqli_stmt_execute($stmt);

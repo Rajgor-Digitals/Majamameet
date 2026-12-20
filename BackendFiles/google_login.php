@@ -78,13 +78,20 @@ $email = strtolower(trim($payload['email']));
 $name = $payload['name'] ?? explode('@', $email)[0];
 
 // Check if user already exists
-$sql = "SELECT Name, password, is_verified FROM Users WHERE email = ?";
+$sql = "SELECT Name, password, is_verified, is_deleted FROM Users WHERE email = ?";
 $stmt = mysqli_prepare($conn, $sql);
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
 
 if ($existing = mysqli_fetch_assoc($result)) {
+    if (!empty($existing['is_deleted'])) {
+        echo json_encode([
+            "success" => false,
+            "message" => "This account has been deleted. Please contact support to restore it."
+        ]);
+        exit();
+    }
     $wasUnverified = ((int) ($existing['is_verified'] ?? 0) !== 1);
     if ($wasUnverified) {
         // Clear any unverified pre-registered password/name to prevent pre-account takeover

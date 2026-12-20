@@ -1,5 +1,4 @@
 <?php
-session_start();
 require '../DataBaseConn/db.php';
 require_once '../includes/security.php';
 
@@ -23,8 +22,8 @@ if ($confirm_password === '') {
     exit();
 }
 
-// Verify current password before deleting account
-$pwStmt = $conn->prepare("SELECT password FROM Users WHERE email = ? LIMIT 1");
+// Verify current password before soft-deleting account
+$pwStmt = $conn->prepare("SELECT password FROM Users WHERE email = ? AND is_deleted = 0 LIMIT 1");
 $pwStmt->bind_param("s", $user_email);
 $pwStmt->execute();
 $pwRes = $pwStmt->get_result();
@@ -58,58 +57,72 @@ if (!$password_matches) {
     exit();
 }
 
-// Start transaction
+// Soft-delete transaction: hide from frontend while preserving all rows & files in DB
 $conn->begin_transaction();
-$imagesToDelete = [];
 
 try {
-    // Step 1: Get all event codes hosted by this user
-    $stmt = $conn->prepare("SELECT event_code, event_image FROM events WHERE host_email = ?");
+    // Step 1: Soft-delete all active events hosted by this user and their participants
+    $stmt = $conn->prepare("SELECT event_code FROM events WHERE host_email = ? AND is_deleted = 0 FOR UPDATE");
     $stmt->bind_param("s", $user_email);
     $stmt->execute();
     $result = $stmt->get_result();
-
+    $hostedCodes = [];
     while ($row = $result->fetch_assoc()) {
-        $event_code = $row['event_code'];
-        if (!empty($row['event_image'])) {
-            $imagesToDelete[] = $row['event_image'];
-        }
+        $hostedCodes[] = $row['event_code'];
+    }
+    $stmt->close();
 
-        // Delete participants of this event
-        $del_part = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
+    foreach ($hostedCodes as $event_code) {
+        $del_part = $conn->prepare("UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
         $del_part->bind_param("s", $event_code);
         $del_part->execute();
         $del_part->close();
 
-        // Delete the event itself
-        $del_event = $conn->prepare("DELETE FROM events WHERE event_code = ?");
+        $del_event = $conn->prepare("UPDATE events SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
         $del_event->bind_param("s", $event_code);
         $del_event->execute();
         $del_event->close();
     }
-    $stmt->close();
 
-    // Step 2: Delete user's participation in other events
-    $del_user_part = $conn->prepare("DELETE FROM event_participants WHERE user_email = ?");
+    // Step 2: Restore seats for approved registrations on OTHER hosts' events, then soft-delete
+    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
+    $hasGuestCol = ($gcCheck && $gcCheck->num_rows > 0);
+    $seatExpr = $hasGuestCol ? "COALESCE(guest_count, 1)" : "1";
+
+    $appStmt = $conn->prepare(
+        "SELECT event_code, {$seatExpr} AS seats
+         FROM event_participants
+         WHERE user_email = ? AND status = 'approved' AND is_deleted = 0
+         FOR UPDATE"
+    );
+    $appStmt->bind_param("s", $user_email);
+    $appStmt->execute();
+    $appRes = $appStmt->get_result();
+    while ($appRow = $appRes->fetch_assoc()) {
+        $seats = max(1, (int) ($appRow['seats'] ?? 1));
+        $restore = $conn->prepare(
+            "UPDATE events SET remaining_tickets = LEAST(total_tickets, remaining_tickets + ?)
+             WHERE event_code = ? AND is_deleted = 0"
+        );
+        $restore->bind_param("is", $seats, $appRow['event_code']);
+        $restore->execute();
+        $restore->close();
+    }
+    $appStmt->close();
+
+    $del_user_part = $conn->prepare("UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE user_email = ? AND is_deleted = 0");
     $del_user_part->bind_param("s", $user_email);
     $del_user_part->execute();
     $del_user_part->close();
 
-    // Step 3: Delete user account
-    $del_user = $conn->prepare("DELETE FROM Users WHERE email = ?");
+    // Step 3: Soft-delete user account (data stays preserved in Users table)
+    $del_user = $conn->prepare("UPDATE Users SET is_deleted = 1, deleted_at = NOW() WHERE email = ? AND is_deleted = 0");
     $del_user->bind_param("s", $user_email);
     $del_user->execute();
     $del_user->close();
 
-    // Commit transaction
+    // Commit transaction (cover images intentionally kept intact on disk)
     $conn->commit();
-
-    foreach ($imagesToDelete as $imgFile) {
-        $safePath = dirname(__DIR__) . '/uploads/' . basename($imgFile);
-        if (is_file($safePath)) {
-            @unlink($safePath);
-        }
-    }
 
     // Clear session & cookie
     session_unset();
@@ -119,12 +132,9 @@ try {
     header("Location: ../index.php?message=Account+deleted+successfully");
     exit();
 
-} catch (Exception $e) {
-    // Rollback if something goes wrong
+} catch (Throwable $e) {
     $conn->rollback();
     header("Location: ../user/profile.php?err=DeleteFailed");
     exit();
 }
-
-$conn->close();
 ?>

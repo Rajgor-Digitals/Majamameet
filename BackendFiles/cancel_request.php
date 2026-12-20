@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
     $stmt = mysqli_prepare(
         $conn,
-        "DELETE FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending'"
+        "UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND user_email = ? AND status = 'pending' AND is_deleted = 0"
     );
     mysqli_stmt_bind_param($stmt, "ss", $event_code, $user_email);
     mysqli_stmt_execute($stmt);

@@ -18,7 +18,7 @@ $host_email = $_SESSION['email'];
 
 // Fetch host's created events for quick dropdown selection
 $hostEvents = [];
-$heSql = "SELECT event_code, event_name, event_date FROM events WHERE host_email = ? ORDER BY event_date DESC, event_time DESC";
+$heSql = "SELECT event_code, event_name, event_date FROM events WHERE host_email = ? AND is_deleted = 0 ORDER BY event_date DESC, event_time DESC";
 $heStmt = mysqli_prepare($conn, $heSql);
 mysqli_stmt_bind_param($heStmt, "s", $host_email);
 mysqli_stmt_execute($heStmt);
@@ -36,7 +36,7 @@ if (isset($_POST['search']) && !empty($_POST['event_code'])) {
 }
 
 if ($event_code) {
-    $sql = "SELECT * FROM events WHERE event_code = ? AND host_email = ?";
+    $sql = "SELECT * FROM events WHERE event_code = ? AND host_email = ? AND is_deleted = 0";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "ss", $event_code, $host_email);
     mysqli_stmt_execute($stmt);
@@ -58,7 +58,7 @@ if ($event_code) {
         $guestSelect = $hasGuestCols ? ", COALESCE(guest_count, 1) AS guest_count, family_members" : ", 1 AS guest_count, NULL AS family_members";
 
         // Fetch Approved Participants
-        $part_sql = "SELECT name, user_email, status{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'approved'";
+        $part_sql = "SELECT name, user_email, status{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'approved' AND is_deleted = 0";
         $stmt_part = mysqli_prepare($conn, $part_sql);
         mysqli_stmt_bind_param($stmt_part, "s", $event_code);
         mysqli_stmt_execute($stmt_part);
@@ -68,7 +68,7 @@ if ($event_code) {
         }
 
         // Fetch Pending Requests
-        $pending_sql = "SELECT name, user_email, status, requested_at{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'pending'";
+        $pending_sql = "SELECT name, user_email, status, requested_at{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'pending' AND is_deleted = 0";
         $stmt_pending = mysqli_prepare($conn, $pending_sql);
         mysqli_stmt_bind_param($stmt_pending, "s", $event_code);
         mysqli_stmt_execute($stmt_pending);

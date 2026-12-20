@@ -60,7 +60,7 @@ function up_cooldown_state($lastChangedAt, $cooldownDays = 7) {
 }
 
 // Fetch user record
-$userStmt = mysqli_prepare($conn, "SELECT Name, email, is_verified, password, name_changed_at, password_changed_at FROM Users WHERE email = ? LIMIT 1");
+$userStmt = mysqli_prepare($conn, "SELECT Name, email, is_verified, password, name_changed_at, password_changed_at FROM Users WHERE email = ? AND is_deleted = 0 LIMIT 1");
 mysqli_stmt_bind_param($userStmt, "s", $email);
 mysqli_stmt_execute($userStmt);
 $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($userStmt));
@@ -168,12 +168,18 @@ $isVerified = !empty($userRow['is_verified']);
 $hasPassword = !empty($userRow['password']);
 
 // Stats
-$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM events WHERE host_email = ?");
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM events WHERE host_email = ? AND is_deleted = 0");
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
 $events_created = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
 
-$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM event_participants WHERE user_email = ?");
+$stmt = mysqli_prepare(
+    $conn,
+    "SELECT COUNT(*) AS count
+     FROM event_participants ep
+     JOIN events e ON ep.event_code = e.event_code
+     WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0"
+);
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
 $events_joined = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
@@ -183,7 +189,7 @@ $stmt = mysqli_prepare(
     "SELECT COUNT(*) AS count
      FROM event_participants ep
      JOIN events e ON ep.event_code = e.event_code
-     WHERE ep.user_email = ? AND ep.status = 'approved' AND e.event_date >= CURDATE()"
+     WHERE ep.user_email = ? AND ep.status = 'approved' AND e.event_date >= CURDATE() AND ep.is_deleted = 0 AND e.is_deleted = 0"
 );
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
@@ -193,12 +199,12 @@ $active_tickets = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['coun
 $stmt = mysqli_prepare(
     $conn,
     "(SELECT event_name, event_date, location, 'created' AS type, 'host' AS status
-      FROM events WHERE host_email = ?)
+      FROM events WHERE host_email = ? AND is_deleted = 0)
      UNION ALL
      (SELECT e.event_name, e.event_date, e.location, 'joined' AS type, ep.status AS status
       FROM event_participants ep
       JOIN events e ON ep.event_code = e.event_code
-      WHERE ep.user_email = ?)
+      WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0)
      ORDER BY event_date DESC
      LIMIT 10"
 );

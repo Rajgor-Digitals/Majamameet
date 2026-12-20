@@ -18,8 +18,8 @@ if (!isset($_GET['id'])) {
 $event_id = intval($_GET['id']);
 $host_email = $_SESSION['email'];
 
-// Fetch event details (host-owned only)
-$sql = "SELECT * FROM events WHERE event_id = ? AND host_email = ? LIMIT 1";
+// Fetch event details (active host-owned only)
+$sql = "SELECT * FROM events WHERE event_id = ? AND host_email = ? AND is_deleted = 0 LIMIT 1";
 $stmt = mysqli_prepare($conn, $sql);
 if (!$stmt) {
     die("Prepare failed: " . mysqli_error($conn));
@@ -172,37 +172,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_event'])) {
     }
 }
 
-// Delete Event Logic
+// Soft Delete Event Logic (keeps data & cover image in DB/disk, hides from frontend)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event'])) {
     if (!mm_verify_csrf()) {
         $error = "Your session expired. Please refresh and try again.";
     } else {
         $conn->begin_transaction();
-        $event_image = null;
         try {
-            $img_sql = $conn->prepare("SELECT event_image FROM events WHERE event_id = ? AND host_email = ?");
-            $img_sql->bind_param("is", $event_id, $host_email);
-            $img_sql->execute();
-            $img_result = $img_sql->get_result();
-            if ($img_result && $img_result->num_rows > 0) {
-                $img_row = $img_result->fetch_assoc();
-                $event_image = $img_row['event_image'];
+            $lock_sql = $conn->prepare("SELECT event_code, event_name FROM events WHERE event_id = ? AND host_email = ? AND is_deleted = 0 FOR UPDATE");
+            $lock_sql->bind_param("is", $event_id, $host_email);
+            $lock_sql->execute();
+            $lock_row = $lock_sql->get_result()->fetch_assoc();
+
+            if (!$lock_row) {
+                $conn->rollback();
+                $error = "Event not found or already deleted.";
+            } else {
+                $del_participants = $conn->prepare("UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
+                $del_participants->bind_param("s", $lock_row['event_code']);
+                $del_participants->execute();
+
+                $del_event = $conn->prepare("UPDATE events SET is_deleted = 1, deleted_at = NOW() WHERE event_id = ? AND host_email = ? AND is_deleted = 0");
+                $del_event->bind_param("is", $event_id, $host_email);
+                $del_event->execute();
+
+                if ($del_event->affected_rows !== 1) {
+                    throw new Exception('Failed to delete event');
+                }
+
+                $conn->commit();
+                $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Deleted "' . $lock_row['event_name'] . '" successfully.'];
+                header("Location: ../events/my_events.php");
+                exit();
             }
-
-            $del_participants = $conn->prepare("DELETE FROM event_participants WHERE event_code = ?");
-            $del_participants->bind_param("s", $event['event_code']);
-            $del_participants->execute();
-
-            $del_event = $conn->prepare("DELETE FROM events WHERE event_id = ? AND host_email = ?");
-            $del_event->bind_param("is", $event_id, $host_email);
-            $del_event->execute();
-
-            $conn->commit();
-            if (!empty($event_image) && file_exists("../" . $event_image)) {
-                @unlink("../" . $event_image);
-            }
-            header("Location: ../events/my_events.php");
-            exit();
         } catch (Throwable $e) {
             $conn->rollback();
             $error = "Failed to delete event. Please try again.";

@@ -41,5 +41,14 @@ run_query($conn, "ALTER TABLE Users ADD COLUMN password_changed_at DATETIME NULL
 run_query($conn, "ALTER TABLE Users DROP COLUMN otp_code");
 run_query($conn, "ALTER TABLE Users DROP COLUMN otp_expires_at");
 
+// 4. Add Soft Delete columns across Users, events, and event_participants
+echo "Adding soft delete columns...\n";
+run_query($conn, "ALTER TABLE Users ADD COLUMN is_deleted TINYINT(1) NOT NULL DEFAULT 0");
+run_query($conn, "ALTER TABLE Users ADD COLUMN deleted_at DATETIME NULL");
+run_query($conn, "ALTER TABLE events ADD COLUMN is_deleted TINYINT(1) NOT NULL DEFAULT 0");
+run_query($conn, "ALTER TABLE events ADD COLUMN deleted_at DATETIME NULL");
+run_query($conn, "ALTER TABLE event_participants ADD COLUMN is_deleted TINYINT(1) NOT NULL DEFAULT 0");
+run_query($conn, "ALTER TABLE event_participants ADD COLUMN deleted_at DATETIME NULL");
+
 echo "Database update completed.\n";
 ?>

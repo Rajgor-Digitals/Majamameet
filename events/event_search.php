@@ -28,7 +28,7 @@ if (isset($_POST['search'])) {
 }
 
 if ($searched_code !== '') {
-    $sql = "SELECT * FROM events WHERE event_code = ?";
+    $sql = "SELECT * FROM events WHERE event_code = ? AND is_deleted = 0";
     $stmt = mysqli_prepare($conn, $sql);
     if (!$stmt) {
         die("Prepare failed (event): " . mysqli_error($conn));
@@ -53,8 +53,8 @@ if ($searched_code !== '') {
             $host_name = $host_email;
         }
 
-        // Check current user's participation status
-        $part_stmt = mysqli_prepare($conn, "SELECT status FROM event_participants WHERE event_code = ? AND user_email = ?");
+        // Check current user's active participation status
+        $part_stmt = mysqli_prepare($conn, "SELECT status FROM event_participants WHERE event_code = ? AND user_email = ? AND is_deleted = 0");
         mysqli_stmt_bind_param($part_stmt, "ss", $searched_code, $user_email);
         mysqli_stmt_execute($part_stmt);
         $part_row = mysqli_fetch_assoc(mysqli_stmt_get_result($part_stmt));

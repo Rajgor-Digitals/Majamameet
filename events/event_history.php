@@ -14,11 +14,11 @@ $nowTs = time();
 $gcChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
 $approvedExpr = ($gcChk && mysqli_num_rows($gcChk) > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
 $createdSql = "SELECT e.*,
-               COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
-               COALESCE(SUM(CASE WHEN ep.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count
+               COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.is_deleted = 0 THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
+               COALESCE(SUM(CASE WHEN ep.status = 'pending' AND ep.is_deleted = 0 THEN 1 ELSE 0 END), 0) AS pending_count
                FROM events e
-               LEFT JOIN event_participants ep ON ep.event_code = e.event_code
-               WHERE e.host_email = ?
+               LEFT JOIN event_participants ep ON ep.event_code = e.event_code AND ep.is_deleted = 0
+               WHERE e.host_email = ? AND e.is_deleted = 0
                GROUP BY e.event_id
                ORDER BY e.event_date DESC, e.event_time DESC";
 $createdStmt = mysqli_prepare($conn, $createdSql);
@@ -31,7 +31,7 @@ $joinedSql = "SELECT e.*, ep.status AS join_status, ep.requested_at, u.name AS h
               FROM event_participants ep
               JOIN events e ON e.event_code = ep.event_code
               LEFT JOIN Users u ON u.email = e.host_email
-              WHERE ep.user_email = ?
+              WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
               ORDER BY e.event_date DESC, e.event_time DESC";
 $joinedStmt = mysqli_prepare($conn, $joinedSql);
 mysqli_stmt_bind_param($joinedStmt, "s", $email);

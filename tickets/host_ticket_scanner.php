@@ -17,8 +17,8 @@ $eventsSql = "SELECT e.event_id, e.event_name, e.event_code, e.event_date, e.eve
                      COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$sumExpr} ELSE 0 END), 0) AS total_approved,
                      COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
               FROM events e
-              LEFT JOIN event_participants ep ON ep.event_code = e.event_code
-              WHERE e.host_email = ?
+              LEFT JOIN event_participants ep ON ep.event_code = e.event_code AND ep.is_deleted = 0
+              WHERE e.host_email = ? AND e.is_deleted = 0
               GROUP BY e.event_id
               ORDER BY e.event_date DESC, e.event_time DESC";
 $evStmt = $conn->prepare($eventsSql);

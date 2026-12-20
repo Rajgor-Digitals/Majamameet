@@ -21,7 +21,7 @@ function getEventCheckinStats($conn, $event_code, $host_email) {
                     COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
                  FROM event_participants ep
                  JOIN events e ON ep.event_code = e.event_code
-                 WHERE ep.event_code = ? AND e.host_email = ?";
+                 WHERE ep.event_code = ? AND e.host_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0";
     $st = $conn->prepare($statsSql);
     $st->bind_param("ss", $event_code, $host_email);
     $st->execute();
@@ -66,7 +66,7 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
                    e.event_name, e.event_date, e.event_time, e.host_email
             FROM event_participants ep
             JOIN events e ON ep.event_code = e.event_code
-            WHERE ep.ticket_id = ?
+            WHERE ep.ticket_id = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
             LIMIT 1";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param("s", $ticket_id);
@@ -149,8 +149,8 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
 
     // Single-use enforcement: 1st valid scan atomically marks ticket as 'used'
     $updSql = $hasCheckedInAt
-        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
-        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
+        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $upd = $conn->prepare($updSql);
     $upd->bind_param("s", $ticket_id);
     $upd->execute();
@@ -197,7 +197,7 @@ if ($action === 'search_attendee') {
         $sql = "SELECT ep.ticket_id, ep.name, ep.user_email, ep.ticket_status, ep.event_code, e.event_name
                 FROM event_participants ep
                 JOIN events e ON ep.event_code = e.event_code
-                WHERE e.host_email = ? AND ep.status = 'approved' AND ep.event_code = ?
+                WHERE e.host_email = ? AND ep.status = 'approved' AND ep.event_code = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
                   AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
                 ORDER BY ep.name ASC
                 LIMIT 8";
@@ -207,7 +207,7 @@ if ($action === 'search_attendee') {
         $sql = "SELECT ep.ticket_id, ep.name, ep.user_email, ep.ticket_status, ep.event_code, e.event_name
                 FROM event_participants ep
                 JOIN events e ON ep.event_code = e.event_code
-                WHERE e.host_email = ? AND ep.status = 'approved'
+                WHERE e.host_email = ? AND ep.status = 'approved' AND ep.is_deleted = 0 AND e.is_deleted = 0
                   AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
                 ORDER BY e.event_date DESC, ep.name ASC
                 LIMIT 8";

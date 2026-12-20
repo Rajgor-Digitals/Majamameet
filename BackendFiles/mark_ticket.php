@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
         "SELECT ep.ticket_status
          FROM event_participants ep
          JOIN events e ON ep.event_code = e.event_code
-         WHERE ep.ticket_id = ? AND e.host_email = ? AND ep.status = 'approved'"
+         WHERE ep.ticket_id = ? AND e.host_email = ? AND ep.status = 'approved' AND ep.is_deleted = 0 AND e.is_deleted = 0"
     );
     $authStmt->bind_param("ss", $ticket_id, $host_email);
     $authStmt->execute();
@@ -33,8 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
 
     $chkCol = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
     $updSql = ($chkCol && $chkCol->num_rows > 0)
-        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
-        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
+        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $stmt = $conn->prepare($updSql);
     $stmt->bind_param("s", $ticket_id);
 

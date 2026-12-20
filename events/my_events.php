@@ -11,7 +11,7 @@ $host_email = $_SESSION['email'];
 $flashSuccess = '';
 $flashError = '';
 
-// Handle safe host-owned event deletion (before header.php outputs HTML)
+// Handle safe host-owned event soft deletion (keeps data & image in DB/disk, hides from frontend)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
     if (!mm_verify_csrf()) {
         $flashError = 'Your session expired. Please refresh and try again.';
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
 
         mysqli_begin_transaction($conn);
         try {
-            $checkSql = "SELECT event_code, event_name, event_image FROM events WHERE event_id = ? AND host_email = ? FOR UPDATE";
+            $checkSql = "SELECT event_code, event_name FROM events WHERE event_id = ? AND host_email = ? AND is_deleted = 0 FOR UPDATE";
             $checkStmt = mysqli_prepare($conn, $checkSql);
             mysqli_stmt_bind_param($checkStmt, "is", $delete_id, $host_email);
             mysqli_stmt_execute($checkStmt);
@@ -29,22 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
             if ($delRow = mysqli_fetch_assoc($checkRes)) {
                 $delCode = $delRow['event_code'];
 
-                $delPartStmt = mysqli_prepare($conn, "DELETE FROM event_participants WHERE event_code = ?");
+                $delPartStmt = mysqli_prepare($conn, "UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
                 mysqli_stmt_bind_param($delPartStmt, "s", $delCode);
                 if (!mysqli_stmt_execute($delPartStmt)) {
                     throw new Exception('Failed to delete participants');
                 }
 
-                $delEvStmt = mysqli_prepare($conn, "DELETE FROM events WHERE event_id = ? AND host_email = ?");
+                $delEvStmt = mysqli_prepare($conn, "UPDATE events SET is_deleted = 1, deleted_at = NOW() WHERE event_id = ? AND host_email = ? AND is_deleted = 0");
                 mysqli_stmt_bind_param($delEvStmt, "is", $delete_id, $host_email);
                 if (!mysqli_stmt_execute($delEvStmt) || mysqli_stmt_affected_rows($delEvStmt) !== 1) {
                     throw new Exception('Failed to delete event');
                 }
 
                 mysqli_commit($conn);
-                if (!empty($delRow['event_image']) && file_exists("../" . $delRow['event_image'])) {
-                    @unlink("../" . $delRow['event_image']);
-                }
                 $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Deleted "' . $delRow['event_name'] . '" successfully.'];
                 header("Location: my_events.php");
                 exit();
@@ -65,11 +62,11 @@ include '../includes/header.php';
 $gcChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
 $approvedExpr = ($gcChk && mysqli_num_rows($gcChk) > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
 $sql = "SELECT e.*,
-        COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
-        COALESCE(SUM(CASE WHEN ep.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count
+        COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.is_deleted = 0 THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
+        COALESCE(SUM(CASE WHEN ep.status = 'pending' AND ep.is_deleted = 0 THEN 1 ELSE 0 END), 0) AS pending_count
         FROM events e
-        LEFT JOIN event_participants ep ON ep.event_code = e.event_code
-        WHERE e.host_email = ?
+        LEFT JOIN event_participants ep ON ep.event_code = e.event_code AND ep.is_deleted = 0
+        WHERE e.host_email = ? AND e.is_deleted = 0
         GROUP BY e.event_id
         ORDER BY e.event_date DESC, e.event_time DESC";
 $stmt = mysqli_prepare($conn, $sql);

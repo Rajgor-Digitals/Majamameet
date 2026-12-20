@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     }
 
     // ✅ 1. Get user's name
-    $name_sql = "SELECT name FROM Users WHERE email = ?";
+    $name_sql = "SELECT name FROM Users WHERE email = ? AND is_deleted = 0";
     $stmt_name = mysqli_prepare($conn, $name_sql);
     if (!$stmt_name) {
         die("Name prepare failed: " . mysqli_error($conn));
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     }
 
     // ✅ 2. Get full event details for checks
-    $event_sql = "SELECT host_email, event_date, event_time, remaining_tickets, is_private FROM events WHERE event_code = ?";
+    $event_sql = "SELECT host_email, event_date, event_time, remaining_tickets, is_private FROM events WHERE event_code = ? AND is_deleted = 0";
     $stmt_event = mysqli_prepare($conn, $event_sql);
     if (!$stmt_event) {
         die("Event prepare failed: " . mysqli_error($conn));
@@ -111,8 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         exit();
     }
 
-    // ✅ 3. Check if already joined or requested
-    $check_sql = "SELECT status FROM event_participants WHERE event_code = ? AND user_email = ?";
+    // ✅ 3. Check if already joined or requested (allow clean re-join if previously soft-deleted)
+    $reactivateDeleted = false;
+    $check_sql = "SELECT status, is_deleted FROM event_participants WHERE event_code = ? AND user_email = ?";
     $stmt_check = mysqli_prepare($conn, $check_sql);
     if (!$stmt_check) {
         die("Check prepare failed: " . mysqli_error($conn));
@@ -123,15 +124,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
     if (mysqli_num_rows($result_check) > 0) {
         $row = mysqli_fetch_assoc($result_check);
-        if ($row['status'] == 'pending') {
-            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Request already sent. Waiting for host approval.'];
-        } elseif ($row['status'] == 'rejected') {
-            $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Your request to join this event was declined by the host.'];
+        if ((int) ($row['is_deleted'] ?? 0) === 1) {
+            $reactivateDeleted = true;
         } else {
-            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You have already joined this event.'];
+            if ($row['status'] == 'pending') {
+                $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Request already sent. Waiting for host approval.'];
+            } elseif ($row['status'] == 'rejected') {
+                $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Your request to join this event was declined by the host.'];
+            } else {
+                $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'You have already joined this event.'];
+            }
+            header("Location: ../events/event_search.php?code=" . urlencode($event_code));
+            exit();
         }
-        header("Location: ../events/event_search.php?code=" . urlencode($event_code));
-        exit();
     }
 
     // ✅ 4. Join Logic (Public vs Private)
@@ -142,12 +147,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
         mysqli_begin_transaction($conn);
         try {
-            $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, NOW())";
-            $stmt_insert = mysqli_prepare($conn, $insert_sql);
-            mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
+            if ($reactivateDeleted) {
+                $reactivate_sql = "UPDATE event_participants SET name = ?, status = ?, ticket_id = NULL, ticket_status = ?, guest_count = ?, family_members = ?, requested_at = NOW(), approved_at = NULL, is_deleted = 0, deleted_at = NULL WHERE event_code = ? AND user_email = ? AND is_deleted = 1";
+                $stmt_insert = mysqli_prepare($conn, $reactivate_sql);
+                mysqli_stmt_bind_param($stmt_insert, "sssisss", $user_name, $status, $ticket_status, $guest_count, $family_members_json, $event_code, $user_email);
+                if (!mysqli_stmt_execute($stmt_insert) || mysqli_stmt_affected_rows($stmt_insert) !== 1) {
+                    throw new Exception('Reactivate failed');
+                }
+            } else {
+                $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, NOW())";
+                $stmt_insert = mysqli_prepare($conn, $insert_sql);
+                mysqli_stmt_bind_param($stmt_insert, "sssssis", $event_code, $user_email, $user_name, $status, $ticket_status, $guest_count, $family_members_json);
 
-            if (!mysqli_stmt_execute($stmt_insert)) {
-                throw new Exception('Insert failed');
+                if (!mysqli_stmt_execute($stmt_insert)) {
+                    throw new Exception('Insert failed');
+                }
             }
             mysqli_commit($conn);
             $_SESSION['mm_joined_confirm'] = [
@@ -172,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
 
         mysqli_begin_transaction($conn);
         try {
-            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ? AND remaining_tickets >= ?";
+            $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ? AND remaining_tickets >= ? AND is_deleted = 0";
             $stmt_update = mysqli_prepare($conn, $update_sql);
             mysqli_stmt_bind_param($stmt_update, "isi", $guest_count, $event_code, $guest_count);
             mysqli_stmt_execute($stmt_update);
@@ -184,12 +198,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
                 exit();
             }
 
-            $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
-            $stmt_insert = mysqli_prepare($conn, $insert_sql);
-            mysqli_stmt_bind_param($stmt_insert, "ssssssis", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json);
+            if ($reactivateDeleted) {
+                $reactivate_sql = "UPDATE event_participants SET name = ?, status = ?, ticket_id = ?, ticket_status = ?, guest_count = ?, family_members = ?, requested_at = NOW(), approved_at = NOW(), is_deleted = 0, deleted_at = NULL WHERE event_code = ? AND user_email = ? AND is_deleted = 1";
+                $stmt_insert = mysqli_prepare($conn, $reactivate_sql);
+                mysqli_stmt_bind_param($stmt_insert, "ssssisss", $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json, $event_code, $user_email);
+                if (!mysqli_stmt_execute($stmt_insert) || mysqli_stmt_affected_rows($stmt_insert) !== 1) {
+                    throw new Exception('Reactivate failed');
+                }
+            } else {
+                $insert_sql = "INSERT INTO event_participants (event_code, user_email, name, status, ticket_id, ticket_status, guest_count, family_members, requested_at, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
+                $stmt_insert = mysqli_prepare($conn, $insert_sql);
+                mysqli_stmt_bind_param($stmt_insert, "ssssssis", $event_code, $user_email, $user_name, $status, $ticket_id, $ticket_status, $guest_count, $family_members_json);
 
-            if (!mysqli_stmt_execute($stmt_insert)) {
-                throw new Exception('Insert failed');
+                if (!mysqli_stmt_execute($stmt_insert)) {
+                    throw new Exception('Insert failed');
+                }
             }
 
             mysqli_commit($conn);

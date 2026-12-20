@@ -50,14 +50,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = "Passwords do not match.";
         } else {
             // Check if email already exists
-            $check_sql = "SELECT is_verified FROM Users WHERE email = ?";
+            $check_sql = "SELECT is_verified, is_deleted FROM Users WHERE email = ?";
             $check_stmt = mysqli_prepare($conn, $check_sql);
             mysqli_stmt_bind_param($check_stmt, "s", $email);
             mysqli_stmt_execute($check_stmt);
             $check_result = mysqli_stmt_get_result($check_stmt);
             $existing = mysqli_fetch_assoc($check_result);
 
-            if ($existing && (int) ($existing['is_verified'] ?? 0) === 1) {
+            if ($existing && !empty($existing['is_deleted'])) {
+                $error = "This email belongs to a deactivated account. Please contact support to restore it.";
+            } elseif ($existing && (int) ($existing['is_verified'] ?? 0) === 1) {
                 $error = "An account with this email already exists.";
             } elseif ((time() - (int) ($_SESSION['otp_last_sent'] ?? 0)) < 60 && ($_SESSION['pending_verify_email'] ?? '') === $email) {
                 $wait = 60 - (time() - (int) $_SESSION['otp_last_sent']);

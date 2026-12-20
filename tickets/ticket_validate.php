@@ -27,7 +27,7 @@ $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.even
         FROM event_participants ep
         JOIN events e ON ep.event_code = e.event_code
         JOIN Users s ON e.host_email = s.email
-        WHERE ep.ticket_id = ? AND ep.status = 'approved'";
+        WHERE ep.ticket_id = ? AND ep.status = 'approved' AND ep.is_deleted = 0 AND e.is_deleted = 0";
 
 $stmt = $conn->prepare($sql);
 $stmt->bind_param("s", $ticket_id);
@@ -55,7 +55,7 @@ if ($row = $result->fetch_assoc()) {
     if (!is_array($family_members)) $family_members = [];
 
     // ✅ Step 2: Always check host ownership BEFORE revealing ticket status
-    $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ?";
+    $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ? AND is_deleted = 0";
     $hostCheckStmt = $conn->prepare($hostCheckSql);
     $hostCheckStmt->bind_param("ss", $event_code, $logged_in_email);
     $hostCheckStmt->execute();
