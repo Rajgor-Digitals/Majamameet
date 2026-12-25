@@ -46,9 +46,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $error = "Please enter a valid email address.";
     } else {
         $domain = substr(strrchr($email, "@"), 1);
+        $dnsFailed = false;
+        if (function_exists('checkdnsrr') && $domain !== '') {
+            try {
+                $dnsFailed = (!@checkdnsrr($domain, 'MX') && !@checkdnsrr($domain, 'A'));
+            } catch (Throwable $e) {
+                // DNS lookup unavailable on shared hosting; OTP verification still enforces real inbox ownership
+                $dnsFailed = false;
+            }
+        }
         if (in_array($domain, $disposableDomains, true)) {
             $error = "Disposable or temporary email addresses are not allowed.";
-        } elseif (!checkdnsrr($domain, 'MX') && !checkdnsrr($domain, 'A')) {
+        } elseif ($dnsFailed) {
             $error = "This email domain does not appear to accept emails.";
         } elseif (strlen($password) < 8) {
             $error = "Password must be at least 8 characters long.";

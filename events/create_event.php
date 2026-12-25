@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
                 $error = "❌ Uploaded file is not a valid JPG, PNG, or WebP image.";
             } else {
                 if (!is_dir("../uploads")) {
-                    mkdir("../uploads", 0777, true);
+                    mkdir("../uploads", 0755, true);
                 }
                 $new_name = uniqid("event_", true) . "." . $ext;
                 $image_path = "uploads/" . $new_name;
