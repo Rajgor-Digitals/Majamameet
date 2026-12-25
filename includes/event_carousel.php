@@ -75,7 +75,7 @@ $carousel_events = [
                     <div class="mm-event-card-inner">
                         <div class="mm-card-cover">
                             <img src="<?php echo htmlspecialchars($ev['image']); ?>"
-                                alt="<?php echo htmlspecialchars($ev['title']); ?>" loading="lazy">
+                                alt="<?php echo htmlspecialchars($ev['title']); ?>" loading="lazy" decoding="async">
                             <span class="mm-category-badge <?php echo htmlspecialchars($ev['badge_class']); ?>">
                                 <i class="fas <?php echo htmlspecialchars($ev['icon']); ?>"></i>
                                 <?php echo htmlspecialchars($ev['category']); ?>

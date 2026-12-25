@@ -307,7 +307,7 @@ include '../includes/header.php';
                             <input type="hidden" name="remove_image" id="removeImageFlag" value="0">
                             <div class="ee-photo-preview <?php echo $hasCurrentImg ? '' : 'empty'; ?>" id="eePhotoPreview">
                                 <?php if ($hasCurrentImg): ?>
-                                    <img src="<?php echo htmlspecialchars($currentImgSrc); ?>" alt="Current event cover" id="eePhotoImg">
+                                    <img src="<?php echo htmlspecialchars($currentImgSrc); ?>" alt="Current event cover" id="eePhotoImg" decoding="async" fetchpriority="high">
                                 <?php else: ?>
                                     <div class="ee-photo-placeholder" id="eePhotoPlaceholder">
                                         <i class="fa-regular fa-image"></i>

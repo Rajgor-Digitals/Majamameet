@@ -220,7 +220,7 @@ if ($searched_code !== '') {
                 <div class="je-result-body <?php echo !empty($event_details['event_image']) ? 'has-media' : ''; ?>">
                     <?php if (!empty($event_details['event_image'])): ?>
                         <div class="je-result-media">
-                            <img src="../<?php echo htmlspecialchars($event_details['event_image']); ?>" alt="<?php echo htmlspecialchars($event_details['event_name']); ?>">
+                            <img src="../<?php echo htmlspecialchars($event_details['event_image']); ?>" alt="<?php echo htmlspecialchars($event_details['event_name']); ?>" decoding="async" fetchpriority="high">
                         </div>
                     <?php endif; ?>
 
