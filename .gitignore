@@ -1,2 +1,9 @@
 DataBaseConn/mail_config.php
 DataBaseConn/db_config.php
+DataBaseConn/app_config.php
+.env
+.env.*
+*.log
+*.bak
+uploads/*
+!uploads/.htaccess

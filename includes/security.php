@@ -127,14 +127,14 @@ function mm_require_json_csrf(): void
 }
 
 /**
- * Derive a stable app secret for signing stateless email ticket links.
- * Uses existing config values so no extra DB columns or manual env setup are required.
+ * Legacy ticket-signing secret formula preserved exactly for backward compatibility
+ * with previously emailed ticket links.
  */
-function mm_ticket_secret(): string
+function mm_legacy_ticket_secret(): string
 {
-    static $secret = null;
-    if ($secret !== null) {
-        return $secret;
+    static $legacySecret = null;
+    if ($legacySecret !== null) {
+        return $legacySecret;
     }
 
     $parts = ['majamameet_ticket_access_v1'];
@@ -154,8 +154,37 @@ function mm_ticket_secret(): string
         }
     }
 
-    $secret = hash('sha256', implode('|', $parts));
-    return $secret;
+    $legacySecret = hash('sha256', implode('|', $parts));
+    return $legacySecret;
+}
+
+/**
+ * Return the active ticket-signing secret.
+ * Prefers dedicated MM_APP_SECRET env var or DataBaseConn/app_config.php['app_secret']
+ * when configured (non-placeholder, >= 32 chars); otherwise preserves legacy secret.
+ */
+function mm_ticket_secret(): string
+{
+    $envSecret = getenv('MM_APP_SECRET');
+    if (is_string($envSecret)) {
+        $envSecret = trim($envSecret);
+        if (strlen($envSecret) >= 32 && strpos($envSecret, 'replace-with-') !== 0) {
+            return hash('sha256', 'majamameet_app_secret_v2|' . $envSecret);
+        }
+    }
+
+    $appCfgPath = dirname(__DIR__) . '/DataBaseConn/app_config.php';
+    if (is_file($appCfgPath)) {
+        $appCfg = require $appCfgPath;
+        if (is_array($appCfg)) {
+            $cfgSecret = trim((string) ($appCfg['app_secret'] ?? ''));
+            if (strlen($cfgSecret) >= 32 && strpos($cfgSecret, 'replace-with-') !== 0) {
+                return hash('sha256', 'majamameet_app_secret_v2|' . $cfgSecret);
+            }
+        }
+    }
+
+    return mm_legacy_ticket_secret();
 }
 
 /**
@@ -168,7 +197,8 @@ function mm_ticket_sign(string $eventCode, string $userEmail, string $ticketId):
 }
 
 /**
- * Verify a ticket access token in constant time.
+ * Verify a ticket access token in constant time against the active secret,
+ * falling back to the legacy secret so previously emailed links remain valid.
  */
 function mm_ticket_verify(string $eventCode, string $userEmail, string $ticketId, string $token): bool
 {
@@ -176,8 +206,21 @@ function mm_ticket_verify(string $eventCode, string $userEmail, string $ticketId
     if ($token === '' || trim($eventCode) === '' || trim($userEmail) === '' || trim($ticketId) === '') {
         return false;
     }
-    $expected = mm_ticket_sign($eventCode, $userEmail, $ticketId);
-    return hash_equals($expected, $token);
+
+    $payload = strtoupper(trim($eventCode)) . '|' . strtolower(trim($userEmail)) . '|' . trim($ticketId);
+    $activeSecret = mm_ticket_secret();
+    $expected = substr(hash_hmac('sha256', $payload, $activeSecret), 0, 32);
+    if (hash_equals($expected, $token)) {
+        return true;
+    }
+
+    $legacySecret = mm_legacy_ticket_secret();
+    if (!hash_equals($activeSecret, $legacySecret)) {
+        $legacyExpected = substr(hash_hmac('sha256', $payload, $legacySecret), 0, 32);
+        return hash_equals($legacyExpected, $token);
+    }
+
+    return false;
 }
 
 /**
