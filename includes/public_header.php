@@ -1,8 +1,6 @@
 <?php
-// Start session safely
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+// Start session safely via centralized security bootstrap
+require_once __DIR__ . '/security.php';
 $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '/..')) ? '' : '../';
 $current_page = basename($_SERVER['PHP_SELF']);
 ?>

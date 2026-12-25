@@ -1,7 +1,6 @@
 <?php
-session_start();
-require '../DataBaseConn/db.php';
 require_once '../includes/security.php';
+require '../DataBaseConn/db.php';
 
 header('Content-Type: application/json; charset=utf-8');
 

@@ -1,18 +1,30 @@
 <?php
 function mm_is_https(): bool
 {
-    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if (isset($_SERVER['REQUEST_SCHEME']) && strtolower((string) $_SERVER['REQUEST_SCHEME']) === 'https') {
+        return true;
+    }
+    if (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443) {
+        return true;
+    }
+    return false;
 }
 
 function mm_start_session(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
+        $isHttps = mm_is_https();
         ini_set('session.use_strict_mode', '1');
+        ini_set('session.cookie_httponly', '1');
+        ini_set('session.cookie_samesite', 'Lax');
+        ini_set('session.cookie_secure', $isHttps ? '1' : '0');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'secure' => mm_is_https(),
+            'secure' => $isHttps,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

@@ -1,8 +1,7 @@
 <?php
-session_start();
+require_once '../includes/security.php';
 header('Content-Type: application/json; charset=utf-8');
 require '../DataBaseConn/db.php';
-require_once '../includes/security.php';
 
 if (!isset($_SESSION['email'])) {
     http_response_code(401);

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
 // ✅ If not logged in → redirect

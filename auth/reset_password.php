@@ -1,8 +1,7 @@
 <?php
-session_start();
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 require '../includes/mailer.php';
-require_once '../includes/security.php';
 
 if (isset($_SESSION['email'])) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

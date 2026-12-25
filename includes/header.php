@@ -1,8 +1,5 @@
 <?php
-// Start session safely
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+// Start session safely via centralized security bootstrap
 require_once __DIR__ . '/security.php';
 
 // Base path relative to project root

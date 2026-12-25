@@ -1,7 +1,6 @@
 <?php
-session_start();
-require '../DataBaseConn/db.php';
 require_once '../includes/security.php';
+require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");

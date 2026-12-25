@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
 
 if (!isset($_SESSION['email'])) {
