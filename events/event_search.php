@@ -291,7 +291,7 @@ if ($searched_code !== '') {
                             <?php elseif ($participant_status === 'pending'): ?>
                                 <div class="je-status-box pending">
                                     <span><i class="fa-solid fa-hourglass-half"></i> Join request pending host approval</span>
-                                    <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?">
+                                    <form method="POST" action="../BackendFiles/cancel_request.php" data-mm-confirm="Cancel your join request?" data-mm-pending="Cancelling...">
                                         <?php echo mm_csrf_field(); ?>
                                         <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                         <button type="submit" class="je-btn danger">Cancel Request</button>
@@ -307,7 +307,7 @@ if ($searched_code !== '') {
                                 </div>
                             <?php elseif ($remTickets > 0): ?>
                                 <?php $maxGuests = min(10, (int) $remTickets); ?>
-                                <form method="POST" action="../BackendFiles/join_handler.php" class="je-join-form">
+                                <form method="POST" action="../BackendFiles/join_handler.php" class="je-join-form" data-mm-pending="<?php echo (!empty($event_details['is_private']) && !empty($event_details['approval_required'])) ? 'Sending Request...' : 'Joining...'; ?>">
                                     <?php echo mm_csrf_field(); ?>
                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
 

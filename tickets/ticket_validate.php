@@ -123,7 +123,7 @@ include '../includes/header.php';
                         class="fas fa-arrow-left"></i> Back to Dashboard</button>
 
                 <?php if ($ticket_found && $ownership_status === "authorized" && $ticket_status === "unused"): ?>
-                    <form method="POST" action="../BackendFiles/mark_ticket.php">
+                    <form method="POST" action="../BackendFiles/mark_ticket.php" data-mm-pending="Marking...">
                         <?php echo mm_csrf_field(); ?>
                         <input type="hidden" name="ticket_id" value="<?php echo htmlspecialchars($ticket_id); ?>">
                         <button type="submit"

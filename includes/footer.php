@@ -73,9 +73,59 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
         setTimeout(removeToast, 5000);
     };
 
-    // Smooth internal page transition & bfcache restore
+    // Smooth internal page transition & bfcache restore (also reset pending-submit buttons)
+    function mmResetPendingForm(form) {
+        if (!form || !form.removeAttribute) return;
+        form.removeAttribute('data-mm-submitting');
+        form.removeAttribute('data-mm-confirmed');
+        form.querySelectorAll('button[data-mm-orig-html], input[data-mm-orig-val]').forEach(function (btn) {
+            if (btn.hasAttribute('data-mm-orig-html')) {
+                btn.innerHTML = btn.getAttribute('data-mm-orig-html');
+                btn.removeAttribute('data-mm-orig-html');
+            }
+            if (btn.hasAttribute('data-mm-orig-val')) {
+                btn.value = btn.getAttribute('data-mm-orig-val');
+                btn.removeAttribute('data-mm-orig-val');
+            }
+            btn.disabled = btn.getAttribute('data-mm-orig-disabled') === '1';
+            btn.removeAttribute('data-mm-orig-disabled');
+            btn.removeAttribute('aria-busy');
+        });
+    }
+
+    function mmApplyPendingState(form) {
+        if (!form || !form.getAttribute) return;
+        const label = form.getAttribute('data-mm-pending');
+        if (!label || form.getAttribute('data-mm-submitting') === '1') return;
+        form.setAttribute('data-mm-submitting', '1');
+        const submitBtns = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+        submitBtns.forEach(function (btn) {
+            btn.setAttribute('data-mm-orig-disabled', btn.disabled ? '1' : '0');
+            btn.setAttribute('aria-busy', 'true');
+            if (btn.tagName === 'BUTTON') {
+                btn.setAttribute('data-mm-orig-html', btn.innerHTML);
+                btn.textContent = '';
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-spinner fa-spin';
+                icon.setAttribute('aria-hidden', 'true');
+                btn.appendChild(icon);
+                btn.appendChild(document.createTextNode(' ' + label));
+            } else {
+                btn.setAttribute('data-mm-orig-val', btn.value);
+                btn.value = label;
+            }
+            // Defer disabling by one tick so named submit buttons (e.g. name="delete") still serialize in POST
+            setTimeout(function () {
+                if (form.getAttribute('data-mm-submitting') === '1') {
+                    btn.disabled = true;
+                }
+            }, 0);
+        });
+    }
+
     window.addEventListener('pageshow', function () {
         document.body.classList.remove('mm-page-leaving');
+        document.querySelectorAll('form[data-mm-submitting="1"]').forEach(mmResetPendingForm);
     });
 
     document.addEventListener('click', function (e) {
@@ -114,12 +164,26 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
         document.addEventListener('submit', function (e) {
             const form = e.target;
             if (!form || !form.getAttribute) return;
+
+            // Block duplicate submit while request is already in flight
+            if (form.getAttribute('data-mm-submitting') === '1') {
+                e.preventDefault();
+                return;
+            }
+
             const confirmMsg = form.getAttribute('data-mm-confirm');
-            if (!confirmMsg || form.getAttribute('data-mm-confirmed') === '1') return;
-            e.preventDefault();
-            pendingForm = form;
-            if (msgEl) msgEl.textContent = confirmMsg;
-            if (modal) modal.classList.add('open');
+            if (confirmMsg && form.getAttribute('data-mm-confirmed') !== '1') {
+                e.preventDefault();
+                pendingForm = form;
+                if (msgEl) msgEl.textContent = confirmMsg;
+                if (modal) modal.classList.add('open');
+                return;
+            }
+
+            // Apply pending state only after HTML5 validation passes and no listener prevented submit
+            if (e.defaultPrevented || !form.hasAttribute('data-mm-pending')) return;
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+            mmApplyPendingState(form);
         });
 
         if (okBtn) {
@@ -128,6 +192,9 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
                 const f = pendingForm;
                 f.setAttribute('data-mm-confirmed', '1');
                 closeConfirm();
+                if (f.hasAttribute('data-mm-pending')) {
+                    mmApplyPendingState(f);
+                }
                 f.submit();
             });
         }

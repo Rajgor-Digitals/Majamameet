@@ -166,6 +166,68 @@ include '../includes/header.php';
     <title>MajamaMeet | Create Event</title>
 </head>
 <link rel="stylesheet" href="../frontend/SajavatSheet/create_event.css?v=15">
+<style>
+    .ce-skel-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+    .ce-skel-list {
+        display: flex;
+        flex-direction: column;
+        padding: 4px 0;
+        overflow-x: hidden;
+    }
+    .ce-skel-loc-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding: 8px 14px;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    .ce-skel-loc-row + .ce-skel-loc-row {
+        border-top: 1px solid #f0f3ee;
+    }
+    .ce-skel-bar {
+        display: block;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #e8ede6 25%, #f4f7f2 50%, #e8ede6 75%);
+        background-size: 200% 100%;
+        animation: ceSkelShimmer 1.3s ease-in-out infinite;
+    }
+    .ce-skel-icon {
+        flex: 0 0 18px;
+        height: 18px;
+        border-radius: 50%;
+    }
+    .ce-skel-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .ce-skel-main { width: 58%; height: 12px; }
+    .ce-skel-sub { width: 82%; max-width: 260px; height: 10px; }
+    @keyframes ceSkelShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ce-skel-bar {
+            animation: none;
+            background: #e8ede6;
+        }
+    }
+</style>
 
 <div class="create-page-wrap">
     <div class="create-inner">
@@ -245,7 +307,7 @@ include '../includes/header.php';
             <div class="ce-alert error"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
 
-        <form method="POST" enctype="multipart/form-data" id="createEventForm">
+        <form method="POST" enctype="multipart/form-data" id="createEventForm" data-mm-pending="Creating Event...">
             <?php echo mm_csrf_field(); ?>
             <div class="ce-grid">
                 <!-- Left Column: Form Cards -->
@@ -571,6 +633,7 @@ include '../includes/header.php';
 
     function renderLocationSuggestions(features) {
         if (!locationDropdown) return;
+        locationDropdown.setAttribute('aria-busy', 'false');
         locationDropdown.innerHTML = '';
         locActiveIdx = -1;
 
@@ -607,13 +670,21 @@ include '../includes/header.php';
             const q = locationInput.value.trim();
             clearTimeout(locTimer);
             if (q.length < 3) {
+                locationDropdown.setAttribute('aria-busy', 'false');
                 closeLocationDropdown();
                 return;
             }
             locTimer = setTimeout(async () => {
                 if (locController) locController.abort();
                 locController = new AbortController();
-                locationDropdown.innerHTML = '<div class="ce-loc-status"><i class="fas fa-spinner fa-spin"></i> Searching map locations...</div>';
+                locationDropdown.setAttribute('aria-busy', 'true');
+                locationDropdown.innerHTML =
+                    '<div class="ce-skel-list" role="status" aria-live="polite">' +
+                    '<span class="ce-skel-sr">Searching map locations...</span>' +
+                    '<div class="ce-skel-loc-row" aria-hidden="true"><span class="ce-skel-bar ce-skel-icon"></span><span class="ce-skel-text"><span class="ce-skel-bar ce-skel-main"></span><span class="ce-skel-bar ce-skel-sub"></span></span></div>' +
+                    '<div class="ce-skel-loc-row" aria-hidden="true"><span class="ce-skel-bar ce-skel-icon"></span><span class="ce-skel-text"><span class="ce-skel-bar ce-skel-main"></span><span class="ce-skel-bar ce-skel-sub"></span></span></div>' +
+                    '<div class="ce-skel-loc-row" aria-hidden="true"><span class="ce-skel-bar ce-skel-icon"></span><span class="ce-skel-text"><span class="ce-skel-bar ce-skel-main"></span><span class="ce-skel-bar ce-skel-sub"></span></span></div>' +
+                    '</div>';
                 locationDropdown.classList.add('open');
                 try {
                     const res = await fetch(
@@ -656,7 +727,10 @@ include '../includes/header.php';
 
                     renderLocationSuggestions(features.slice(0, 8));
                 } catch (err) {
-                    if (err.name !== 'AbortError') closeLocationDropdown();
+                    if (err.name !== 'AbortError') {
+                        locationDropdown.setAttribute('aria-busy', 'false');
+                        closeLocationDropdown();
+                    }
                 }
             }, 300);
         });

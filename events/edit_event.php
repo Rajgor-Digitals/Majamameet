@@ -258,7 +258,7 @@ include '../includes/header.php';
             <!-- Left: Edit Form -->
             <section class="ee-card">
                 <h2 class="ee-card-title"><i class="fa-solid fa-pen-to-square"></i> Event Details</h2>
-                <form class="ee-form" method="POST" id="editEventForm" enctype="multipart/form-data">
+                <form class="ee-form" method="POST" id="editEventForm" enctype="multipart/form-data" data-mm-pending="Saving Changes...">
                     <?php echo mm_csrf_field(); ?>
                     <div class="ee-field">
                         <label for="eventName">Event Name</label>
@@ -384,7 +384,7 @@ include '../includes/header.php';
     <div class="ee-modal">
         <h3 id="deleteEventTitle">Delete this event?</h3>
         <p>This will permanently delete <strong><?php echo htmlspecialchars($event['event_name']); ?></strong> and remove all <?php echo $booked_tickets; ?> participant registration(s).</p>
-        <form method="POST" style="margin: 0;">
+        <form method="POST" style="margin: 0;" data-mm-pending="Deleting...">
             <?php echo mm_csrf_field(); ?>
             <div class="ee-modal-actions">
                 <button type="button" class="ee-btn ee-btn-secondary" id="cancelDeleteEventBtn">Cancel</button>

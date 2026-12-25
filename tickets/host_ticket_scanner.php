@@ -50,6 +50,70 @@ include '../includes/header.php';
 <head>
     <title>MajamaMeet | Gate Ticket Scanner</title>
     <link rel="stylesheet" href="../frontend/SajavatSheet/host_ticket_scanner.css?v=4">
+    <style>
+        .sc-skel-sr {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .sc-skel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-x: hidden;
+        }
+        .sc-skel-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 56px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f8faf7;
+            border: 1px solid #e6ece4;
+            box-sizing: border-box;
+            min-width: 0;
+        }
+        .sc-skel-info {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .sc-skel-bar {
+            display: block;
+            height: 11px;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #e8ede6 25%, #f4f7f2 50%, #e8ede6 75%);
+            background-size: 200% 100%;
+            animation: scSkelShimmer 1.3s ease-in-out infinite;
+        }
+        .sc-skel-name { width: 52%; height: 13px; }
+        .sc-skel-meta { width: 76%; max-width: 240px; }
+        .sc-skel-pill {
+            flex: 0 0 68px;
+            height: 30px;
+            border-radius: 999px;
+        }
+        @keyframes scSkelShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sc-skel-bar {
+                animation: none;
+                background: #e8ede6;
+            }
+        }
+    </style>
 </head>
 
 <div class="sc-page">
@@ -780,13 +844,40 @@ include '../includes/header.php';
         const trimmed = String(q || '').trim();
         if (!trimmed) {
             lookupSeq++;
+            lookupResults.setAttribute('aria-busy', 'false');
             lookupResults.innerHTML = '';
             return;
         }
         const seq = ++lookupSeq;
         lookupController = new AbortController();
         const locked = eventLockSelect ? eventLockSelect.value : '';
-        lookupResults.innerHTML = '<div class="sc-lookup-empty"><i class="fa-solid fa-spinner fa-spin"></i> Searching attendees...</div>';
+        lookupResults.setAttribute('aria-busy', 'true');
+        lookupResults.innerHTML = `
+            <div class="sc-skel-list" role="status" aria-live="polite">
+                <span class="sc-skel-sr">Searching attendees...</span>
+                <div class="sc-skel-row" aria-hidden="true">
+                    <div class="sc-skel-info">
+                        <span class="sc-skel-bar sc-skel-name"></span>
+                        <span class="sc-skel-bar sc-skel-meta"></span>
+                    </div>
+                    <span class="sc-skel-bar sc-skel-pill"></span>
+                </div>
+                <div class="sc-skel-row" aria-hidden="true">
+                    <div class="sc-skel-info">
+                        <span class="sc-skel-bar sc-skel-name"></span>
+                        <span class="sc-skel-bar sc-skel-meta"></span>
+                    </div>
+                    <span class="sc-skel-bar sc-skel-pill"></span>
+                </div>
+                <div class="sc-skel-row" aria-hidden="true">
+                    <div class="sc-skel-info">
+                        <span class="sc-skel-bar sc-skel-name"></span>
+                        <span class="sc-skel-bar sc-skel-meta"></span>
+                    </div>
+                    <span class="sc-skel-bar sc-skel-pill"></span>
+                </div>
+            </div>
+        `;
 
         try {
             const url = API_URL + '?action=search_attendee&q=' + encodeURIComponent(trimmed) + '&locked_event_code=' + encodeURIComponent(locked);
@@ -843,6 +934,7 @@ include '../includes/header.php';
             lookupResults.innerHTML = '<div class="sc-lookup-empty">Network error while searching attendees. Please check your connection.</div>';
         } finally {
             if (seq === lookupSeq) {
+                lookupResults.setAttribute('aria-busy', 'false');
                 lookupController = null;
             }
         }
@@ -854,6 +946,7 @@ include '../includes/header.php';
             const val = lookupInput.value.trim();
             if (val.length < 2) {
                 lookupSeq++;
+                lookupResults.setAttribute('aria-busy', 'false');
                 lookupResults.innerHTML = '';
                 return;
             }

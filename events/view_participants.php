@@ -306,7 +306,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                         <td data-label="Requested"><?php echo date("d/m/Y, g:i A", strtotime($p['requested_at'])); ?></td>
                                         <td data-label="Action">
                                             <div class="vp-btn-group">
-                                                <form method="POST" action="../BackendFiles/approve_participant.php">
+                                                <form method="POST" action="../BackendFiles/approve_participant.php" data-mm-pending="Approving...">
                                                     <?php echo mm_csrf_field(); ?>
                                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                     <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
@@ -314,7 +314,7 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                                         <i class="fa-solid fa-check"></i> Approve
                                                     </button>
                                                 </form>
-                                                <form method="POST" action="../BackendFiles/reject_participant.php" data-mm-confirm="Reject this request?">
+                                                <form method="POST" action="../BackendFiles/reject_participant.php" data-mm-confirm="Reject this request?" data-mm-pending="Rejecting...">
                                                     <?php echo mm_csrf_field(); ?>
                                                     <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                     <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">
@@ -401,7 +401,8 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                                         </td>
                                         <td data-label="Action">
                                             <form method="POST" action="../BackendFiles/remove_participant.php"
-                                                data-mm-confirm="Are you sure you want to remove this participant?">
+                                                data-mm-confirm="Are you sure you want to remove this participant?"
+                                                data-mm-pending="Removing...">
                                                 <?php echo mm_csrf_field(); ?>
                                                 <input type="hidden" name="event_code" value="<?php echo htmlspecialchars($event_details['event_code']); ?>">
                                                 <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($p['user_email']); ?>">

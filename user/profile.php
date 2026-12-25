@@ -437,7 +437,7 @@ include '../includes/header.php';
                 <h2 class="up-card-title">
                     <span><i class="fa-solid fa-user-pen"></i> Edit Profile & Password</span>
                 </h2>
-                <form method="POST" class="up-form" autocomplete="off">
+                <form method="POST" class="up-form" autocomplete="off" data-mm-pending="Saving...">
                     <?php echo mm_csrf_field(); ?>
                     <div class="up-form-grid">
                         <div class="up-field">
@@ -605,7 +605,7 @@ include '../includes/header.php';
     <div class="up-modal">
         <h4 id="deleteModalTitle">Delete your account?</h4>
         <p>This permanently deletes <strong><?php echo htmlspecialchars($email); ?></strong>, your hosted events, and your registrations. Enter your current password to confirm.</p>
-        <form action="../BackendFiles/delete_account.php" method="POST" class="up-form" autocomplete="off" style="margin: 0;">
+        <form action="../BackendFiles/delete_account.php" method="POST" class="up-form" autocomplete="off" style="margin: 0;" data-mm-pending="Deleting Account...">
             <?php echo mm_csrf_field(); ?>
             <div class="up-field">
                 <label for="deleteConfirmPw">Current Password</label>
