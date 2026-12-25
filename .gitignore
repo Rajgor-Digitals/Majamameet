@@ -5,5 +5,7 @@ DataBaseConn/app_config.php
 .env.*
 *.log
 *.bak
+*.sql
+!DataBaseConn/migrations/*.sql
 uploads/*
 !uploads/.htaccess
