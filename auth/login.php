@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 require_once '../includes/mailer.php';
 
 // Redirect if already logged in
@@ -19,10 +20,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else {
         $email = strtolower(trim($_POST["email"] ?? ''));
         $password = $_POST["password"] ?? '';
+        $clientIp = mm_client_ip();
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = "Invalid email or password.";
         } else {
+            $ipCheck = mm_rate_limit_check($conn, 'login', 'ip', $clientIp, 8, 900);
+            $acctCheck = mm_rate_limit_check($conn, 'login', 'ip_email', $clientIp . '|' . $email, 5, 900);
+
+            if (!$ipCheck['allowed'] || !$acctCheck['allowed']) {
+                $blocked = !$ipCheck['allowed'] ? $ipCheck : $acctCheck;
+                mm_rate_limit_status_headers($blocked);
+                $error = !empty($blocked['db_error'])
+                    ? "Service temporarily unavailable. Please try again shortly."
+                    : "Too many failed login attempts. Please wait a few minutes and try again.";
+            } else {
             $sql = "SELECT * FROM users WHERE email = ? AND is_deleted = 0";
             $stmt = mysqli_prepare($conn, $sql);
             mysqli_stmt_bind_param($stmt, "s", $email);
@@ -72,6 +84,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                             exit();
                         }
                     } else {
+                        mm_rate_limit_clear($conn, 'login', 'ip_email', $clientIp . '|' . $email);
                         session_regenerate_id(true);
                         mm_rotate_csrf_token();
                         if (!empty($_POST['rememberMe'])) {
@@ -91,8 +104,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
 
             if (!$loginSuccess && $error === '') {
+                // Count only failed login attempts (never clear shared IP bucket on success)
+                mm_rate_limit_hit($conn, 'login', 'ip', $clientIp, 8, 900);
+                mm_rate_limit_hit($conn, 'login', 'ip_email', $clientIp . '|' . $email, 5, 900);
                 // Generic error to prevent account enumeration
                 $error = "Invalid email or password.";
+            }
             }
         }
     }

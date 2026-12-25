@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 require '../includes/mailer.php';
 
 if (isset($_SESSION['email'])) {
@@ -41,6 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
+        $clientIp = mm_client_ip();
+        $ipLimit = mm_rate_limit_hit($conn, 'reset_resend', 'ip', $clientIp, 5, 900);
+        $emailLimit = mm_rate_limit_hit($conn, 'reset_resend', 'email', $email, 3, 900);
+        if (!$ipLimit['allowed'] || !$emailLimit['allowed']) {
+            mm_rate_limit_deny_json(!$ipLimit['allowed'] ? $ipLimit : $emailLimit, 'Too many reset code requests. Please wait a few minutes and try again.');
+        }
+
         $stmt = mysqli_prepare($conn, "SELECT Name FROM users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
@@ -78,6 +86,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
+        $resetKeyId = mm_client_ip() . '|' . strtolower(trim($email));
+        $otpCheck = mm_rate_limit_check($conn, 'reset_verify', 'ip_email', $resetKeyId, 10, 900);
+        if (!$otpCheck['allowed']) {
+            mm_rate_limit_deny_json($otpCheck, 'Too many incorrect reset attempts. Please try again later.');
+        }
+
         $sessionOtpHash = $_SESSION['reset_otp_hash'] ?? '';
         $sessionOtpExpires = (int) ($_SESSION['reset_otp_expires'] ?? 0);
 
@@ -87,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!password_verify($entered_otp, $sessionOtpHash)) {
+            mm_rate_limit_hit($conn, 'reset_verify', 'ip_email', $resetKeyId, 10, 900);
             $attempts = (int) ($_SESSION['reset_otp_attempts'] ?? 0) + 1;
             $_SESSION['reset_otp_attempts'] = $attempts;
             if ($attempts >= 5) {
@@ -99,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // Mark OTP verified & clear single-use OTP hash
+        mm_rate_limit_clear($conn, 'reset_verify', 'ip_email', $resetKeyId);
         $_SESSION['reset_verified'] = true;
         unset($_SESSION['reset_otp_hash'], $_SESSION['reset_otp_expires'], $_SESSION['reset_otp_attempts']);
 

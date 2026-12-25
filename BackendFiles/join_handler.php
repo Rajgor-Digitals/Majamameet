@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 
 if (!isset($_SESSION['email'])) {
     header("Location: ../auth/login.php");
@@ -11,6 +12,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $event_code = trim($_POST['event_code']);
     mm_require_csrf('../events/event_search.php?code=' . urlencode($event_code));
     $user_email = $_SESSION['email'];
+
+    $joinLimit = mm_rate_limit_hit($conn, 'join_event', 'user', strtolower($user_email), 15, 300);
+    if (!$joinLimit['allowed']) {
+        mm_rate_limit_status_headers($joinLimit);
+        $_SESSION['mm_flash'] = [
+            'type' => 'warning',
+            'message' => !empty($joinLimit['db_error'])
+                ? 'Registration service is temporarily unavailable. Please try again shortly.'
+                : 'Too many join requests. Please wait a few minutes and try again.'
+        ];
+        header("Location: ../events/event_search.php?code=" . urlencode($event_code));
+        exit();
+    }
     $guest_count = max(1, min(10, intval($_POST['guest_count'] ?? 1)));
 
     $rawMembers = $_POST['family_members'] ?? [];

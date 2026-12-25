@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 
 // ✅ If not logged in → redirect
 if (!isset($_SESSION['email'])) {
@@ -9,6 +10,18 @@ if (!isset($_SESSION['email'])) {
 }
 
 $logged_in_email = $_SESSION['email'];
+$valLimit = mm_rate_limit_hit($conn, 'ticket_validate', 'user_ip', strtolower($logged_in_email) . '|' . mm_client_ip(), 60, 60);
+if (!$valLimit['allowed']) {
+    mm_rate_limit_status_headers($valLimit);
+    $_SESSION['mm_flash'] = [
+        'type' => 'error',
+        'message' => !empty($valLimit['db_error'])
+            ? 'Ticket validation is temporarily unavailable. Please try again shortly.'
+            : 'Too many validation requests. Please wait a moment and try again.'
+    ];
+    header("Location: ../user/dashboard.php");
+    exit();
+}
 $ticket_id = isset($_GET['ticket_id']) ? trim($_GET['ticket_id']) : '';
 
 if (!$ticket_id) {

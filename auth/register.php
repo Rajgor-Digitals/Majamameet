@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 require '../includes/mailer.php';
 
 // Redirect if already logged in
@@ -23,6 +24,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (!mm_verify_csrf()) {
         $error = "Your session expired. Please refresh and try again.";
+    } else {
+        $regLimit = mm_rate_limit_hit($conn, 'register', 'ip', mm_client_ip(), 5, 900);
+        if (!$regLimit['allowed']) {
+            mm_rate_limit_status_headers($regLimit);
+            $error = !empty($regLimit['db_error'])
+                ? "Service temporarily unavailable. Please try again shortly."
+                : "Too many registration attempts. Please wait a few minutes and try again.";
+        }
+    }
+
+    if ($error !== '') {
+        // Rate limit or CSRF error already set
     } elseif (empty($name) || empty($email) || empty($password)) {
         $error = "All fields are required.";
     } elseif (mb_strlen($name) > 100) {

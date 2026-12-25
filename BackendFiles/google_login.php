@@ -1,6 +1,7 @@
 <?php
 require '../DataBaseConn/db.php';
 require_once '../includes/security.php';
+require_once '../includes/rate_limit.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -10,6 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 mm_require_json_csrf();
+
+$gLimit = mm_rate_limit_hit($conn, 'google_login', 'ip', mm_client_ip(), 15, 900);
+if (!$gLimit['allowed']) {
+    mm_rate_limit_deny_json($gLimit, 'Too many sign-in attempts. Please wait a few minutes and try again.');
+}
 
 // Must match data-client_id in auth/login.php
 $GOOGLE_CLIENT_ID = "729914594815-r93e13tc1jrtflsil0u5jd141j8ob7sj.apps.googleusercontent.com";

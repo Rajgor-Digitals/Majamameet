@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 require '../includes/mailer.php';
 
 if (isset($_SESSION['email'])) {
@@ -21,6 +22,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $wait = 60 - (time() - (int) $_SESSION['reset_otp_last_sent']);
         $error = "Please wait {$wait}s before requesting another reset code.";
     } else {
+        $clientIp = mm_client_ip();
+        $ipLimit = mm_rate_limit_hit($conn, 'forgot_pw', 'ip', $clientIp, 5, 900);
+        $emailLimit = mm_rate_limit_hit($conn, 'forgot_pw', 'email', $email, 3, 900);
+        if (!$ipLimit['allowed'] || !$emailLimit['allowed']) {
+            $blocked = !$ipLimit['allowed'] ? $ipLimit : $emailLimit;
+            mm_rate_limit_status_headers($blocked);
+            $error = !empty($blocked['db_error'])
+                ? "Service temporarily unavailable. Please try again shortly."
+                : "Too many reset requests. Please wait a few minutes and try again.";
+        } else {
         $stmt = mysqli_prepare($conn, "SELECT Name FROM users WHERE email = ? AND is_deleted = 0");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
@@ -47,6 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 header("Location: reset_password.php");
                 exit();
             }
+        }
         }
     }
 }

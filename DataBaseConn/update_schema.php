@@ -192,6 +192,27 @@ if (index_exists($conn, 'event_participants', 'unique_ticket_id')) {
     }
 }
 
+// 6. Create persistent rate_limits table (Task 07)
+echo "Checking rate_limits table...\n";
+if (table_exists($conn, 'rate_limits')) {
+    echo "[SKIP]    Table rate_limits already exists\n";
+} else {
+    run_migration(
+        $conn,
+        'Create table rate_limits',
+        "CREATE TABLE IF NOT EXISTS `rate_limits` (
+            `bucket_key` CHAR(64) NOT NULL,
+            `action` VARCHAR(40) NOT NULL,
+            `attempts` INT UNSIGNED NOT NULL DEFAULT 1,
+            `window_start` INT UNSIGNED NOT NULL,
+            `expires_at` INT UNSIGNED NOT NULL,
+            PRIMARY KEY (`bucket_key`),
+            INDEX `idx_rate_limits_expires` (`expires_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+        $hasFailures
+    );
+}
+
 if ($hasFailures) {
     echo "Database update finished with errors. Review the PHP error log.\n";
     exit(1);

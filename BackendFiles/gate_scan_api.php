@@ -2,6 +2,7 @@
 require_once '../includes/security.php';
 header('Content-Type: application/json; charset=utf-8');
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 
 if (!isset($_SESSION['email'])) {
     http_response_code(401);
@@ -11,6 +12,11 @@ if (!isset($_SESSION['email'])) {
 
 $host_email = $_SESSION['email'];
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+
+$scanLimit = mm_rate_limit_hit($conn, 'gate_scan', 'user_ip', strtolower($host_email) . '|' . mm_client_ip(), 120, 60);
+if (!$scanLimit['allowed']) {
+    mm_rate_limit_deny_json($scanLimit, 'Scanner request limit reached. Please wait a moment and continue scanning.');
+}
 
 function getEventCheckinStats($conn, $event_code, $host_email) {
     $statsSql = "SELECT

@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/security.php';
 require '../DataBaseConn/db.php';
+require_once '../includes/rate_limit.php';
 require '../includes/mailer.php';
 
 if (isset($_SESSION['email'])) {
@@ -39,6 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($wait > 0) {
             echo json_encode(['success' => false, 'message' => "Please wait {$wait}s before requesting a new code.", 'cooldown' => $wait]);
             exit();
+        }
+
+        $clientIp = mm_client_ip();
+        $ipLimit = mm_rate_limit_hit($conn, 'otp_resend', 'ip', $clientIp, 5, 900);
+        $emailLimit = mm_rate_limit_hit($conn, 'otp_resend', 'email', $email, 3, 900);
+        if (!$ipLimit['allowed'] || !$emailLimit['allowed']) {
+            mm_rate_limit_deny_json(!$ipLimit['allowed'] ? $ipLimit : $emailLimit, 'Too many code requests. Please wait a few minutes and try again.');
         }
 
         $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM users WHERE email = ?");
@@ -90,6 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
+        $otpKeyId = mm_client_ip() . '|' . strtolower(trim($email));
+        $otpCheck = mm_rate_limit_check($conn, 'otp_verify', 'ip_email', $otpKeyId, 10, 900);
+        if (!$otpCheck['allowed']) {
+            mm_rate_limit_deny_json($otpCheck, 'Too many incorrect verification attempts. Please try again later.');
+        }
+
         $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
@@ -109,6 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!password_verify($entered_otp, $sessionOtpHash)) {
+            mm_rate_limit_hit($conn, 'otp_verify', 'ip_email', $otpKeyId, 10, 900);
             $attempts = (int) ($_SESSION['pending_otp_attempts'] ?? 0) + 1;
             $_SESSION['pending_otp_attempts'] = $attempts;
             if ($attempts >= 5) {
@@ -129,6 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        mm_rate_limit_clear($conn, 'otp_verify', 'ip_email', $otpKeyId);
         unset(
             $_SESSION['pending_verify_email'],
             $_SESSION['pending_otp_hash'],
