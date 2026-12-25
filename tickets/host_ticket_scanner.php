@@ -760,16 +760,53 @@ include '../includes/header.php';
     });
 
     // Attendee Name / Email / Ticket ID Lookup
+    let lookupTimer = null;
+    let lookupController = null;
+    let lookupSeq = 0;
+
+    function cancelPendingLookup() {
+        if (lookupTimer) {
+            clearTimeout(lookupTimer);
+            lookupTimer = null;
+        }
+        if (lookupController) {
+            lookupController.abort();
+            lookupController = null;
+        }
+    }
+
     async function runLookup(q) {
-        if (!q) {
+        cancelPendingLookup();
+        const trimmed = String(q || '').trim();
+        if (!trimmed) {
+            lookupSeq++;
             lookupResults.innerHTML = '';
             return;
         }
+        const seq = ++lookupSeq;
+        lookupController = new AbortController();
         const locked = eventLockSelect ? eventLockSelect.value : '';
+        lookupResults.innerHTML = '<div class="sc-lookup-empty"><i class="fa-solid fa-spinner fa-spin"></i> Searching attendees...</div>';
+
         try {
-            const url = API_URL + '?action=search_attendee&q=' + encodeURIComponent(q) + '&locked_event_code=' + encodeURIComponent(locked);
-            const resp = await fetch(url);
+            const url = API_URL + '?action=search_attendee&q=' + encodeURIComponent(trimmed) + '&locked_event_code=' + encodeURIComponent(locked);
+            const resp = await fetch(url, { signal: lookupController.signal });
+            if (seq !== lookupSeq) return;
+
+            if (!resp.ok) {
+                let errMsg = 'Unable to search attendees right now. Please try again.';
+                if (resp.status === 429) {
+                    errMsg = 'Too many search requests. Please wait a moment and try again.';
+                } else if (resp.status === 503) {
+                    errMsg = 'Attendee search is temporarily unavailable. Please try again shortly.';
+                }
+                lookupResults.innerHTML = `<div class="sc-lookup-empty">${escapeHtml(errMsg)}</div>`;
+                return;
+            }
+
             const data = await resp.json();
+            if (seq !== lookupSeq) return;
+
             const matches = data.matches || [];
             if (matches.length === 0) {
                 lookupResults.innerHTML = '<div class="sc-lookup-empty">No matching approved attendees found.</div>';
@@ -800,27 +837,43 @@ include '../includes/header.php';
                     await runLookup(lookupInput.value.trim());
                 });
             });
-        } catch (_) {}
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            if (seq !== lookupSeq) return;
+            lookupResults.innerHTML = '<div class="sc-lookup-empty">Network error while searching attendees. Please check your connection.</div>';
+        } finally {
+            if (seq === lookupSeq) {
+                lookupController = null;
+            }
+        }
     }
 
-    let lookupTimer = null;
     if (lookupInput) {
         lookupInput.addEventListener('input', function () {
-            clearTimeout(lookupTimer);
+            cancelPendingLookup();
             const val = lookupInput.value.trim();
             if (val.length < 2) {
+                lookupSeq++;
                 lookupResults.innerHTML = '';
                 return;
             }
-            lookupTimer = setTimeout(() => runLookup(val), 250);
+            lookupTimer = setTimeout(() => {
+                lookupTimer = null;
+                runLookup(val);
+            }, 350);
         });
     }
 
     if (lookupForm) {
         lookupForm.addEventListener('submit', async function (e) {
             e.preventDefault();
+            cancelPendingLookup();
             const val = lookupInput.value.trim();
-            if (!val) return;
+            if (!val) {
+                lookupSeq++;
+                lookupResults.innerHTML = '';
+                return;
+            }
             if (/ticket_id=/i.test(val)) {
                 await verifyTicketId(val, 'verify_scan');
             } else {
