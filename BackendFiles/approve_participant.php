@@ -16,11 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
     mm_require_csrf('../events/view_participants.php?event_code=' . urlencode($event_code));
 
     // 1. Lock event & pending participant inside transaction (consistent lock order: events -> event_participants)
-    $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-    $hasGuestCol = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
-    $pSelect = $hasGuestCol
-        ? "SELECT name, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending' AND is_deleted = 0 FOR UPDATE"
-        : "SELECT name, 1 AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending' AND is_deleted = 0 FOR UPDATE";
+    $pSelect = "SELECT name, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND status = 'pending' AND is_deleted = 0 FOR UPDATE";
 
     mysqli_begin_transaction($conn);
     try {

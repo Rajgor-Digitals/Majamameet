@@ -30,10 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
         exit();
     }
 
-    $chkCol = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
-    $updSql = ($chkCol && $chkCol->num_rows > 0)
-        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
-        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $stmt = $conn->prepare($updSql);
     $stmt->bind_param("s", $ticket_id);
 

@@ -28,17 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
         ? json_encode(array_slice($cleanMembers, 0, $maxExtraMembers), JSON_UNESCAPED_UNICODE)
         : null;
 
-    // Ensure multi-guest columns exist on event_participants
-    foreach ([
-        'guest_count' => 'INT NOT NULL DEFAULT 1',
-        'family_members' => 'TEXT NULL'
-    ] as $col => $def) {
-        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE '" . $col . "'");
-        if ($colChk && mysqli_num_rows($colChk) === 0) {
-            @mysqli_query($conn, "ALTER TABLE event_participants ADD COLUMN " . $col . " " . $def);
-        }
-    }
-
     // ✅ 1. Get user's name
     $name_sql = "SELECT name FROM users WHERE email = ? AND is_deleted = 0";
     $stmt_name = mysqli_prepare($conn, $name_sql);

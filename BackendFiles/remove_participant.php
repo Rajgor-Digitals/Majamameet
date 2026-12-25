@@ -27,11 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
     }
 
     // 2. Lock participant row inside transaction and soft-delete atomically
-    $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-    $hasGuestCol = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
-    $checkSql = $hasGuestCol
-        ? "SELECT status, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND is_deleted = 0 FOR UPDATE"
-        : "SELECT status, 1 AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND is_deleted = 0 FOR UPDATE";
+    $checkSql = "SELECT status, COALESCE(guest_count, 1) AS guest_count FROM event_participants WHERE event_code = ? AND user_email = ? AND is_deleted = 0 FOR UPDATE";
 
     mysqli_begin_transaction($conn);
     try {

@@ -151,6 +151,7 @@ ensure_column($conn, 'event_participants', 'guest_count', 'INT NOT NULL DEFAULT 
 ensure_column($conn, 'event_participants', 'family_members', 'TEXT NULL', $hasFailures);
 ensure_column($conn, 'event_participants', 'requested_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP', $hasFailures);
 ensure_column($conn, 'event_participants', 'approved_at', 'DATETIME NULL', $hasFailures);
+ensure_column($conn, 'event_participants', 'checked_in_at', 'DATETIME NULL', $hasFailures);
 ensure_unique_key($conn, 'event_participants', 'unique_participant', '`user_email`, `event_code`', $hasFailures);
 
 // 3. Update Users table for Email verification & 7-day change cooldowns

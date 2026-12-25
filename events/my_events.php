@@ -59,10 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_event_id'])) {
 include '../includes/header.php';
 
 // Fetch host's created events with live approved guest headcount & pending counts
-$gcChk = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-$approvedExpr = ($gcChk && mysqli_num_rows($gcChk) > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
 $sql = "SELECT e.*,
-        COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.is_deleted = 0 THEN {$approvedExpr} ELSE 0 END), 0) AS approved_count,
+        COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.is_deleted = 0 THEN COALESCE(ep.guest_count, 1) ELSE 0 END), 0) AS approved_count,
         COALESCE(SUM(CASE WHEN ep.status = 'pending' AND ep.is_deleted = 0 THEN 1 ELSE 0 END), 0) AS pending_count
         FROM events e
         LEFT JOIN event_participants ep ON ep.event_code = e.event_code AND ep.is_deleted = 0

@@ -164,15 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $hashed = password_hash($password, PASSWORD_DEFAULT);
-        $hasPwChangedCol = false;
-        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM users LIKE 'password_changed_at'");
-        if ($colChk && mysqli_num_rows($colChk) > 0) {
-            $hasPwChangedCol = true;
-        }
-        $upSql = $hasPwChangedCol
-            ? "UPDATE users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?"
-            : "UPDATE users SET password = ?, is_verified = 1 WHERE email = ?";
-        $up = mysqli_prepare($conn, $upSql);
+        $up = mysqli_prepare($conn, "UPDATE users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?");
         mysqli_stmt_bind_param($up, "ss", $hashed, $email);
 
         if (mysqli_stmt_execute($up)) {

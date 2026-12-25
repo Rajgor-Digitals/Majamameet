@@ -22,11 +22,6 @@ if ($req_ticket_id !== '' && $req_token !== '') {
 }
 
 // Fetch event + participant details including stored ticket_id, location, and status
-$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-$guestCols = ($gcCheck && $gcCheck->num_rows > 0)
-    ? "ep.guest_count, ep.family_members"
-    : "1 AS guest_count, NULL AS family_members";
-
 if ($using_signed_link) {
     $sql = "SELECT 
                 e.event_name,
@@ -39,7 +34,7 @@ if ($using_signed_link) {
                 ep.user_email,
                 ep.ticket_id,
                 ep.status,
-                {$guestCols}
+                ep.guest_count, ep.family_members
             FROM events e
             LEFT JOIN users s ON e.host_email = s.email
             JOIN event_participants ep ON ep.event_code = e.event_code
@@ -58,7 +53,7 @@ if ($using_signed_link) {
                 ep.user_email,
                 ep.ticket_id,
                 ep.status,
-                {$guestCols}
+                ep.guest_count, ep.family_members
             FROM events e
             LEFT JOIN users s ON e.host_email = s.email
             JOIN event_participants ep ON ep.event_code = e.event_code

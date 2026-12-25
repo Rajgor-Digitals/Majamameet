@@ -18,10 +18,7 @@ if (!$ticket_id) {
 }
 
 // ✅ Step 1: Fetch ticket + event info
-$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-$guestCols = ($gcCheck && $gcCheck->num_rows > 0) ? ", COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members" : ", 1 AS guest_count, NULL AS family_members";
-
-$sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code, ep.ticket_status{$guestCols},
+$sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code, ep.ticket_status, COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members,
                e.event_name, e.event_date, e.event_time, e.host_email,
                s.name AS host_name
         FROM event_participants ep

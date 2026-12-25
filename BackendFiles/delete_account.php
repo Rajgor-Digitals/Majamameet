@@ -85,12 +85,8 @@ try {
     }
 
     // Step 2: Restore seats for approved registrations on OTHER hosts' events, then soft-delete
-    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-    $hasGuestCol = ($gcCheck && $gcCheck->num_rows > 0);
-    $seatExpr = $hasGuestCol ? "COALESCE(guest_count, 1)" : "1";
-
     $appStmt = $conn->prepare(
-        "SELECT event_code, {$seatExpr} AS seats
+        "SELECT event_code, COALESCE(guest_count, 1) AS seats
          FROM event_participants
          WHERE user_email = ? AND status = 'approved' AND is_deleted = 0
          FOR UPDATE"

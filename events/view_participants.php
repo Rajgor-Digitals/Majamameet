@@ -53,12 +53,8 @@ if ($event_code) {
         $host_row = mysqli_fetch_assoc($result_host);
         $host_name = $host_row ? $host_row['name'] : $host_email;
 
-        $gcCheck = mysqli_query($conn, "SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-        $hasGuestCols = ($gcCheck && mysqli_num_rows($gcCheck) > 0);
-        $guestSelect = $hasGuestCols ? ", COALESCE(guest_count, 1) AS guest_count, family_members" : ", 1 AS guest_count, NULL AS family_members";
-
         // Fetch Approved Participants
-        $part_sql = "SELECT name, user_email, status{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'approved' AND is_deleted = 0";
+        $part_sql = "SELECT name, user_email, status, COALESCE(guest_count, 1) AS guest_count, family_members FROM event_participants WHERE event_code = ? AND status = 'approved' AND is_deleted = 0";
         $stmt_part = mysqli_prepare($conn, $part_sql);
         mysqli_stmt_bind_param($stmt_part, "s", $event_code);
         mysqli_stmt_execute($stmt_part);
@@ -68,7 +64,7 @@ if ($event_code) {
         }
 
         // Fetch Pending Requests
-        $pending_sql = "SELECT name, user_email, status, requested_at{$guestSelect} FROM event_participants WHERE event_code = ? AND status = 'pending' AND is_deleted = 0";
+        $pending_sql = "SELECT name, user_email, status, requested_at, COALESCE(guest_count, 1) AS guest_count, family_members FROM event_participants WHERE event_code = ? AND status = 'pending' AND is_deleted = 0";
         $stmt_pending = mysqli_prepare($conn, $pending_sql);
         mysqli_stmt_bind_param($stmt_pending, "s", $event_code);
         mysqli_stmt_execute($stmt_pending);

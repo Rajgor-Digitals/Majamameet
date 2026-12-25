@@ -10,12 +10,9 @@ if (!isset($_SESSION['email'])) {
 $user_email = $_SESSION['email'];
 
 // Fetch host's events with live guest-summed approved & checked-in counts
-$gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-$sumExpr = ($gcCheck && $gcCheck->num_rows > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
-
 $eventsSql = "SELECT e.event_id, e.event_name, e.event_code, e.event_date, e.event_time,
-                     COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$sumExpr} ELSE 0 END), 0) AS total_approved,
-                     COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
+                     COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN COALESCE(ep.guest_count, 1) ELSE 0 END), 0) AS total_approved,
+                     COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN COALESCE(ep.guest_count, 1) ELSE 0 END), 0) AS checked_in
               FROM events e
               LEFT JOIN event_participants ep ON ep.event_code = e.event_code AND ep.is_deleted = 0
               WHERE e.host_email = ? AND e.is_deleted = 0

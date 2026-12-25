@@ -32,14 +32,6 @@ if (isset($_GET['err'])) {
     }
 }
 
-// Ensure 7-day cooldown tracking columns exist on Users
-foreach (['name_changed_at', 'password_changed_at'] as $col) {
-    $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM users LIKE '" . $col . "'");
-    if ($colCheck && mysqli_num_rows($colCheck) === 0) {
-        @mysqli_query($conn, "ALTER TABLE users ADD COLUMN " . $col . " DATETIME NULL");
-    }
-}
-
 function up_cooldown_state($lastChangedAt, $cooldownDays = 7) {
     if (empty($lastChangedAt)) {
         return ['locked' => false, 'unlock_ts' => 0, 'days_left' => 0];

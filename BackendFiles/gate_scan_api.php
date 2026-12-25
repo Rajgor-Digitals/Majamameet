@@ -13,11 +13,9 @@ $host_email = $_SESSION['email'];
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
 function getEventCheckinStats($conn, $event_code, $host_email) {
-    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-    $sumExpr = ($gcCheck && $gcCheck->num_rows > 0) ? "COALESCE(ep.guest_count, 1)" : "1";
     $statsSql = "SELECT
-                    COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN {$sumExpr} ELSE 0 END), 0) AS total_approved,
-                    COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN {$sumExpr} ELSE 0 END), 0) AS checked_in
+                    COALESCE(SUM(CASE WHEN ep.status = 'approved' THEN COALESCE(ep.guest_count, 1) ELSE 0 END), 0) AS total_approved,
+                    COALESCE(SUM(CASE WHEN ep.status = 'approved' AND ep.ticket_status = 'used' THEN COALESCE(ep.guest_count, 1) ELSE 0 END), 0) AS checked_in
                  FROM event_participants ep
                  JOIN events e ON ep.event_code = e.event_code
                  WHERE ep.event_code = ? AND e.host_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0";
@@ -53,15 +51,9 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         exit();
     }
 
-    // Check optional checked_in_at and guest_count columns
-    $colCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'checked_in_at'");
-    $hasCheckedInAt = ($colCheck && $colCheck->num_rows > 0);
-
-    $checkedInCol = $hasCheckedInAt ? ", ep.checked_in_at" : "";
-    $gcCheck = $conn->query("SHOW COLUMNS FROM event_participants LIKE 'guest_count'");
-    $guestCols = ($gcCheck && $gcCheck->num_rows > 0) ? ", COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members" : ", 1 AS guest_count, NULL AS family_members";
     $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.event_code,
-                   ep.status AS reg_status, ep.ticket_status{$checkedInCol}{$guestCols},
+                   ep.status AS reg_status, ep.ticket_status, ep.checked_in_at,
+                   COALESCE(ep.guest_count, 1) AS guest_count, ep.family_members,
                    e.event_name, e.event_date, e.event_time, e.host_email
             FROM event_participants ep
             JOIN events e ON ep.event_code = e.event_code
@@ -147,9 +139,7 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
     }
 
     // Single-use enforcement: 1st valid scan atomically marks ticket as 'used'
-    $updSql = $hasCheckedInAt
-        ? "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')"
-        : "UPDATE event_participants SET ticket_status = 'used' WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $upd = $conn->prepare($updSql);
     $upd->bind_param("s", $ticket_id);
     $upd->execute();
