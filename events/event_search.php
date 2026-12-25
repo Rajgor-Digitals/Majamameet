@@ -31,7 +31,7 @@ if ($searched_code !== '') {
     $sql = "SELECT * FROM events WHERE event_code = ? AND is_deleted = 0";
     $stmt = mysqli_prepare($conn, $sql);
     if (!$stmt) {
-        die("Prepare failed (event): " . mysqli_error($conn));
+        mm_handle_db_error($conn, 'event_search event prepare');
     }
     mysqli_stmt_bind_param($stmt, "s", $searched_code);
     mysqli_stmt_execute($stmt);

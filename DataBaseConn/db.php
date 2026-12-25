@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/error_handler.php';
 date_default_timezone_set('Asia/Kolkata');
 
 $configFile = __DIR__ . '/db_config.php';
@@ -26,7 +27,7 @@ $conn = mysqli_connect(
 );
 
 if (!$conn) {
-    die("Connection failed: " . mysqli_connect_error());
+    mm_handle_db_error(null, 'Database connection failed');
 }
 
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

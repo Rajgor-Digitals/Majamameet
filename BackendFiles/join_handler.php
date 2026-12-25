@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $name_sql = "SELECT name FROM users WHERE email = ? AND is_deleted = 0";
     $stmt_name = mysqli_prepare($conn, $name_sql);
     if (!$stmt_name) {
-        die("Name prepare failed: " . mysqli_error($conn));
+        mm_handle_db_error($conn, 'join_handler name prepare');
     }
     mysqli_stmt_bind_param($stmt_name, "s", $user_email);
     mysqli_stmt_execute($stmt_name);
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $event_sql = "SELECT host_email, event_date, event_time, remaining_tickets, is_private FROM events WHERE event_code = ? AND is_deleted = 0";
     $stmt_event = mysqli_prepare($conn, $event_sql);
     if (!$stmt_event) {
-        die("Event prepare failed: " . mysqli_error($conn));
+        mm_handle_db_error($conn, 'join_handler event prepare');
     }
     mysqli_stmt_bind_param($stmt_event, "s", $event_code);
     mysqli_stmt_execute($stmt_event);
@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     $check_sql = "SELECT status, is_deleted FROM event_participants WHERE event_code = ? AND user_email = ?";
     $stmt_check = mysqli_prepare($conn, $check_sql);
     if (!$stmt_check) {
-        die("Check prepare failed: " . mysqli_error($conn));
+        mm_handle_db_error($conn, 'join_handler check prepare');
     }
     mysqli_stmt_bind_param($stmt_check, "ss", $event_code, $user_email);
     mysqli_stmt_execute($stmt_check);

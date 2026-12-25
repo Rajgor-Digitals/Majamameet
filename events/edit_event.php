@@ -19,7 +19,7 @@ $host_email = $_SESSION['email'];
 $sql = "SELECT * FROM events WHERE event_id = ? AND host_email = ? AND is_deleted = 0 LIMIT 1";
 $stmt = mysqli_prepare($conn, $sql);
 if (!$stmt) {
-    die("Prepare failed: " . mysqli_error($conn));
+    mm_handle_db_error($conn, 'edit_event fetch prepare');
 }
 mysqli_stmt_bind_param($stmt, "is", $event_id, $host_email);
 mysqli_stmt_execute($stmt);
