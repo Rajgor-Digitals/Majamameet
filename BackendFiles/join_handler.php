@@ -169,11 +169,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     } else {
         // --- PUBLIC EVENT: Join Immediately (atomic capacity check + insert) ---
         $status = 'approved';
-        $ticket_id = 'MTK-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
         $ticket_status = 'unused';
 
         mysqli_begin_transaction($conn);
         try {
+            $ticket_id = mm_generate_ticket_id($conn);
             $update_sql = "UPDATE events SET remaining_tickets = remaining_tickets - ? WHERE event_code = ? AND remaining_tickets >= ? AND is_deleted = 0";
             $stmt_update = mysqli_prepare($conn, $update_sql);
             mysqli_stmt_bind_param($stmt_update, "isi", $guest_count, $event_code, $guest_count);

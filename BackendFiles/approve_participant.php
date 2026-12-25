@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'], $_POST[
             exit();
         }
 
-        $ticket_id = 'MTK-' . strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8));
+        $ticket_id = mm_generate_ticket_id($conn);
         $update_sql = "UPDATE event_participants SET status = 'approved', ticket_id = ?, ticket_status = 'unused', approved_at = NOW() WHERE event_code = ? AND user_email = ? AND status = 'pending' AND is_deleted = 0";
         $stmt_update = mysqli_prepare($conn, $update_sql);
         mysqli_stmt_bind_param($stmt_update, "sss", $ticket_id, $event_code, $user_email);

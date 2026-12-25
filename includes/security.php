@@ -177,3 +177,34 @@ function mm_ticket_verify(string $eventCode, string $userEmail, string $ticketId
     $expected = mm_ticket_sign($eventCode, $userEmail, $ticketId);
     return hash_equals($expected, $token);
 }
+
+/**
+ * Generate a cryptographically secure, collision-checked ticket ID.
+ * Format: MTK-XXXXXXXXXXXXXXXX (20 chars, 64 bits CSPRNG entropy, fits VARCHAR(50)).
+ * Never falls back to weak PRNGs (rand, mt_rand, uniqid, md5).
+ */
+function mm_generate_ticket_id(mysqli $conn, int $maxAttempts = 10): string
+{
+    $stmt = mysqli_prepare($conn, 'SELECT 1 FROM event_participants WHERE ticket_id = ? LIMIT 1');
+    if (!$stmt) {
+        throw new RuntimeException('Failed to prepare ticket ID uniqueness check.');
+    }
+
+    try {
+        for ($attempt = 0; $attempt < $maxAttempts; $attempt++) {
+            $candidate = 'MTK-' . strtoupper(bin2hex(random_bytes(8)));
+            mysqli_stmt_bind_param($stmt, 's', $candidate);
+            if (!mysqli_stmt_execute($stmt)) {
+                throw new RuntimeException('Failed to execute ticket ID uniqueness check.');
+            }
+            $res = mysqli_stmt_get_result($stmt);
+            if ($res instanceof mysqli_result && mysqli_num_rows($res) === 0) {
+                return $candidate;
+            }
+        }
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
+
+    throw new RuntimeException('Unable to generate a unique ticket ID after maximum attempts.');
+}
