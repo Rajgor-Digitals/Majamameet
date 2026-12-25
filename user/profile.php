@@ -167,25 +167,18 @@ $events_created = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['coun
 
 $stmt = mysqli_prepare(
     $conn,
-    "SELECT COUNT(*) AS count
+    "SELECT
+        COUNT(*) AS joined_count,
+        COALESCE(SUM(CASE WHEN ep.status = 'approved' AND e.event_date >= CURDATE() THEN 1 ELSE 0 END), 0) AS active_count
      FROM event_participants ep
      JOIN events e ON ep.event_code = e.event_code
      WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0"
 );
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
-$events_joined = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
-
-$stmt = mysqli_prepare(
-    $conn,
-    "SELECT COUNT(*) AS count
-     FROM event_participants ep
-     JOIN events e ON ep.event_code = e.event_code
-     WHERE ep.user_email = ? AND ep.status = 'approved' AND e.event_date >= CURDATE() AND ep.is_deleted = 0 AND e.is_deleted = 0"
-);
-mysqli_stmt_bind_param($stmt, "s", $email);
-mysqli_stmt_execute($stmt);
-$active_tickets = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['count'] ?? 0);
+$statRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt)) ?: [];
+$events_joined = (int) ($statRow['joined_count'] ?? 0);
+$active_tickets = (int) ($statRow['active_count'] ?? 0);
 
 // Recent Activity (up to 10 items)
 $stmt = mysqli_prepare(

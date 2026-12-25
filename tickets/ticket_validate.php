@@ -64,14 +64,8 @@ if ($row = $result->fetch_assoc()) {
     $family_members = !empty($row['family_members']) ? json_decode($row['family_members'], true) : [];
     if (!is_array($family_members)) $family_members = [];
 
-    // ✅ Step 2: Always check host ownership BEFORE revealing ticket status
-    $hostCheckSql = "SELECT 1 FROM events WHERE event_code = ? AND host_email = ? AND is_deleted = 0";
-    $hostCheckStmt = $conn->prepare($hostCheckSql);
-    $hostCheckStmt->bind_param("ss", $event_code, $logged_in_email);
-    $hostCheckStmt->execute();
-    $hostCheckResult = $hostCheckStmt->get_result();
-
-    if ($hostCheckResult->num_rows === 0) {
+    // ✅ Step 2: Always check host ownership BEFORE revealing ticket status (reuse joined host_email)
+    if (strcasecmp($ticket_host_email, $logged_in_email) !== 0) {
         $ownership_status = "unauthorized";
     } elseif ($ticket_status === "used") {
         $ownership_status = "used";

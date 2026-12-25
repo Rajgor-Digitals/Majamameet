@@ -36,7 +36,10 @@ if (isset($_GET['search']) && !empty($_GET['event_code'])) {
 }
 
 if ($event_code) {
-    $sql = "SELECT * FROM events WHERE event_code = ? AND host_email = ? AND is_deleted = 0";
+    $sql = "SELECT e.*, u.name AS host_name
+            FROM events e
+            LEFT JOIN users u ON u.email = e.host_email
+            WHERE e.event_code = ? AND e.host_email = ? AND e.is_deleted = 0";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "ss", $event_code, $host_email);
     mysqli_stmt_execute($stmt);
@@ -44,33 +47,22 @@ if ($event_code) {
 
     if (mysqli_num_rows($result) > 0) {
         $event_details = mysqli_fetch_assoc($result);
+        $host_name = !empty($event_details['host_name']) ? $event_details['host_name'] : $host_email;
 
-        $host_sql = "SELECT name FROM users WHERE email = ?";
-        $stmt_host = mysqli_prepare($conn, $host_sql);
-        mysqli_stmt_bind_param($stmt_host, "s", $host_email);
-        mysqli_stmt_execute($stmt_host);
-        $result_host = mysqli_stmt_get_result($stmt_host);
-        $host_row = mysqli_fetch_assoc($result_host);
-        $host_name = $host_row ? $host_row['name'] : $host_email;
-
-        // Fetch Approved Participants
-        $part_sql = "SELECT name, user_email, status, COALESCE(guest_count, 1) AS guest_count, family_members FROM event_participants WHERE event_code = ? AND status = 'approved' AND is_deleted = 0";
+        // Fetch Approved & Pending Participants in a single query and partition in PHP
+        $part_sql = "SELECT name, user_email, status, requested_at, COALESCE(guest_count, 1) AS guest_count, family_members
+                     FROM event_participants
+                     WHERE event_code = ? AND status IN ('approved', 'pending') AND is_deleted = 0";
         $stmt_part = mysqli_prepare($conn, $part_sql);
         mysqli_stmt_bind_param($stmt_part, "s", $event_code);
         mysqli_stmt_execute($stmt_part);
         $result_part = mysqli_stmt_get_result($stmt_part);
         while ($row = mysqli_fetch_assoc($result_part)) {
-            $participants[] = $row;
-        }
-
-        // Fetch Pending Requests
-        $pending_sql = "SELECT name, user_email, status, requested_at, COALESCE(guest_count, 1) AS guest_count, family_members FROM event_participants WHERE event_code = ? AND status = 'pending' AND is_deleted = 0";
-        $stmt_pending = mysqli_prepare($conn, $pending_sql);
-        mysqli_stmt_bind_param($stmt_pending, "s", $event_code);
-        mysqli_stmt_execute($stmt_pending);
-        $result_pending = mysqli_stmt_get_result($stmt_pending);
-        while ($row_p = mysqli_fetch_assoc($result_pending)) {
-            $pending_participants[] = $row_p;
+            if ($row['status'] === 'approved') {
+                $participants[] = $row;
+            } elseif ($row['status'] === 'pending') {
+                $pending_participants[] = $row;
+            }
         }
 
         $remaining_tickets = $event_details['remaining_tickets'];

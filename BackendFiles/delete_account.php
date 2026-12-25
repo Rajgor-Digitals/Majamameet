@@ -61,50 +61,52 @@ if (!$password_matches) {
 $conn->begin_transaction();
 
 try {
-    // Step 1: Soft-delete all active events hosted by this user and their participants
-    $stmt = $conn->prepare("SELECT event_code FROM events WHERE host_email = ? AND is_deleted = 0 FOR UPDATE");
-    $stmt->bind_param("s", $user_email);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $hostedCodes = [];
-    while ($row = $result->fetch_assoc()) {
-        $hostedCodes[] = $row['event_code'];
-    }
-    $stmt->close();
+    // Step 1: Soft-delete all active participants of hosted events first, then the hosted events
+    $del_part = $conn->prepare(
+        "UPDATE event_participants ep
+         JOIN events e ON ep.event_code = e.event_code
+         SET ep.is_deleted = 1, ep.deleted_at = NOW()
+         WHERE e.host_email = ? AND e.is_deleted = 0 AND ep.is_deleted = 0"
+    );
+    $del_part->bind_param("s", $user_email);
+    $del_part->execute();
+    $del_part->close();
 
-    foreach ($hostedCodes as $event_code) {
-        $del_part = $conn->prepare("UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
-        $del_part->bind_param("s", $event_code);
-        $del_part->execute();
-        $del_part->close();
+    $del_event = $conn->prepare("UPDATE events SET is_deleted = 1, deleted_at = NOW() WHERE host_email = ? AND is_deleted = 0");
+    $del_event->bind_param("s", $user_email);
+    $del_event->execute();
+    $del_event->close();
 
-        $del_event = $conn->prepare("UPDATE events SET is_deleted = 1, deleted_at = NOW() WHERE event_code = ? AND is_deleted = 0");
-        $del_event->bind_param("s", $event_code);
-        $del_event->execute();
-        $del_event->close();
-    }
-
-    // Step 2: Restore seats for approved registrations on OTHER hosts' events, then soft-delete
-    $appStmt = $conn->prepare(
-        "SELECT event_code, COALESCE(guest_count, 1) AS seats
+    // Step 2: Lock approved registrations to prevent concurrent double-restoration,
+    // restore seats on active OTHER hosts' events in bulk, then soft-delete
+    $lockAppStmt = $conn->prepare(
+        "SELECT 1
          FROM event_participants
          WHERE user_email = ? AND status = 'approved' AND is_deleted = 0
          FOR UPDATE"
     );
-    $appStmt->bind_param("s", $user_email);
-    $appStmt->execute();
-    $appRes = $appStmt->get_result();
-    while ($appRow = $appRes->fetch_assoc()) {
-        $seats = max(1, (int) ($appRow['seats'] ?? 1));
+    $lockAppStmt->bind_param("s", $user_email);
+    $lockAppStmt->execute();
+    $lockAppRes = $lockAppStmt->get_result();
+    $hasApprovedRegs = ($lockAppRes && $lockAppRes->num_rows > 0);
+    $lockAppStmt->close();
+
+    if ($hasApprovedRegs) {
         $restore = $conn->prepare(
-            "UPDATE events SET remaining_tickets = LEAST(total_tickets, remaining_tickets + ?)
-             WHERE event_code = ? AND is_deleted = 0"
+            "UPDATE events e
+             JOIN (
+                 SELECT event_code, SUM(GREATEST(1, COALESCE(guest_count, 1))) AS seats
+                 FROM event_participants
+                 WHERE user_email = ? AND status = 'approved' AND is_deleted = 0
+                 GROUP BY event_code
+             ) s ON e.event_code = s.event_code
+             SET e.remaining_tickets = LEAST(e.total_tickets, e.remaining_tickets + s.seats)
+             WHERE e.is_deleted = 0"
         );
-        $restore->bind_param("is", $seats, $appRow['event_code']);
+        $restore->bind_param("s", $user_email);
         $restore->execute();
         $restore->close();
     }
-    $appStmt->close();
 
     $del_user_part = $conn->prepare("UPDATE event_participants SET is_deleted = 1, deleted_at = NOW() WHERE user_email = ? AND is_deleted = 0");
     $del_user_part->bind_param("s", $user_email);

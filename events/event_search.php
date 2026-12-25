@@ -26,7 +26,10 @@ if (isset($_GET['code']) || isset($_GET['event_code'])) {
 }
 
 if ($searched_code !== '') {
-    $sql = "SELECT * FROM events WHERE event_code = ? AND is_deleted = 0";
+    $sql = "SELECT e.*, u.name AS host_name
+            FROM events e
+            LEFT JOIN users u ON u.email = e.host_email
+            WHERE e.event_code = ? AND e.is_deleted = 0";
     $stmt = mysqli_prepare($conn, $sql);
     if (!$stmt) {
         mm_handle_db_error($conn, 'event_search event prepare');
@@ -38,18 +41,9 @@ if ($searched_code !== '') {
     if (mysqli_num_rows($result) > 0) {
         $event_details = mysqli_fetch_assoc($result);
 
-        // Get host name
+        // Reuse joined host name with email fallback
         $host_email = $event_details['host_email'];
-        $user_sql = "SELECT name FROM users WHERE email = ?";
-        $user_stmt = mysqli_prepare($conn, $user_sql);
-        mysqli_stmt_bind_param($user_stmt, "s", $host_email);
-        mysqli_stmt_execute($user_stmt);
-        $user_result = mysqli_stmt_get_result($user_stmt);
-        if ($user = mysqli_fetch_assoc($user_result)) {
-            $host_name = $user['name'];
-        } else {
-            $host_name = $host_email;
-        }
+        $host_name = !empty($event_details['host_name']) ? $event_details['host_name'] : $host_email;
 
         // Check current user's active participation status
         $part_stmt = mysqli_prepare($conn, "SELECT status FROM event_participants WHERE event_code = ? AND user_email = ? AND is_deleted = 0");
