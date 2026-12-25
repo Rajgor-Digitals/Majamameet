@@ -233,7 +233,10 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
     <div class="otp-card" id="otpCard">
         <!-- Step 1: OTP Verification View -->
         <div class="otp-form-view <?php echo $isOtpVerified ? 'hidden' : ''; ?>" id="otpStepView">
-            <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" class="otp-logo">
+            <picture>
+                <source srcset="../frontend/MajamaMeet_logo_design.webp" type="image/webp">
+                <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" class="otp-logo" width="512" height="512" decoding="async">
+            </picture>
             <h1 class="otp-title">Verify Reset Code</h1>
             <p class="otp-subtitle">
                 Enter the 6-digit code sent to<br>
@@ -273,7 +276,10 @@ $initialExpiry = max(0, (int) ($_SESSION['reset_otp_expires'] ?? 0) - time());
 
         <!-- Step 2: New Password View -->
         <div class="otp-form-view <?php echo $isOtpVerified ? '' : 'hidden'; ?>" id="passwordStepView">
-            <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" class="otp-logo">
+            <picture>
+                <source srcset="../frontend/MajamaMeet_logo_design.webp" type="image/webp">
+                <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" class="otp-logo" width="512" height="512" decoding="async">
+            </picture>
             <h1 class="otp-title">Create New Password</h1>
             <p class="otp-subtitle">
                 Set a strong new password for<br>

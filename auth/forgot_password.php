@@ -82,7 +82,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <body>
     <div class="wrappers <?php echo !empty($error) ? 'shake' : ''; ?>">
         <h2 style="font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; color: #181A18; margin-bottom: 16px;">Reset Password</h2>
-        <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo">
+        <picture>
+            <source srcset="../frontend/MajamaMeet_logo_design.webp" type="image/webp">
+            <img src="../frontend/MajamaMeet_logo_design.png" alt="MajamaMeet Logo" width="512" height="512" decoding="async">
+        </picture>
 
         <form method="POST">
             <?php echo mm_csrf_field(); ?>
