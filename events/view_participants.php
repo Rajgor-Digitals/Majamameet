@@ -27,11 +27,11 @@ while ($heRow = mysqli_fetch_assoc($heRes)) {
     $hostEvents[] = $heRow;
 }
 
-if (isset($_POST['search']) && !empty($_POST['event_code'])) {
-    $event_code = trim($_POST['event_code']);
-} elseif (!empty($_POST['selected_event_code'])) {
-    $event_code = trim($_POST['selected_event_code']);
-} elseif (isset($_GET['event_code']) && !empty($_GET['event_code'])) {
+if (isset($_GET['search']) && !empty($_GET['event_code'])) {
+    $event_code = trim($_GET['event_code']);
+} elseif (!empty($_GET['selected_event_code'])) {
+    $event_code = trim($_GET['selected_event_code']);
+} elseif (!empty($_GET['event_code'])) {
     $event_code = trim($_GET['event_code']);
 }
 
@@ -108,9 +108,9 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
                         break;
                     }
                 }
-                $isManualCodeMode = !empty($hostEvents) && ((isset($_POST['search']) && $event_code !== '') || ($event_code !== '' && $selectedEventLabel === ''));
+                $isManualCodeMode = !empty($hostEvents) && ((isset($_GET['search']) && $event_code !== '') || ($event_code !== '' && $selectedEventLabel === ''));
             ?>
-            <form method="POST" class="vp-picker-grid <?php echo !empty($hostEvents) ? 'has-events' : ''; ?> <?php echo $isManualCodeMode ? 'mode-code' : ''; ?>" id="vpPickerForm">
+            <form method="GET" class="vp-picker-grid <?php echo !empty($hostEvents) ? 'has-events' : ''; ?> <?php echo $isManualCodeMode ? 'mode-code' : ''; ?>" id="vpPickerForm">
                 <?php if (!empty($hostEvents)): ?>
                     <div class="vp-picker-mode-tabs" id="vpPickerModeTabs" role="tablist" aria-label="Event lookup method">
                         <button type="button" class="vp-picker-mode-btn <?php echo !$isManualCodeMode ? 'active' : ''; ?>" data-mode="select" role="tab" aria-selected="<?php echo !$isManualCodeMode ? 'true' : 'false'; ?>">
@@ -455,6 +455,8 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
             opt.addEventListener('click', function () {
                 const val = opt.getAttribute('data-value') || '';
                 ddHidden.value = val;
+                const codeInput = document.getElementById('event_code_input');
+                if (codeInput) codeInput.value = val;
                 closeDropdown();
                 pickerForm.submit();
             });

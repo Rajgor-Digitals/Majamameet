@@ -16,15 +16,13 @@ $host_name = "";
 $error = "";
 $searched_code = "";
 
-if (isset($_POST['search'])) {
-    $raw = trim($_POST['event_code'] ?? '');
+if (isset($_GET['code']) || isset($_GET['event_code'])) {
+    $raw = trim((string) ($_GET['code'] ?? $_GET['event_code'] ?? ''));
     if (preg_match('/code=([A-Za-z0-9]{12})/i', $raw, $m)) {
         $searched_code = strtoupper($m[1]);
     } else {
         $searched_code = strtoupper($raw);
     }
-} elseif (isset($_GET['code'])) {
-    $searched_code = strtoupper(trim($_GET['code'] ?? ''));
 }
 
 if ($searched_code !== '') {
@@ -175,10 +173,10 @@ if ($searched_code !== '') {
 
         <!-- Code / Invite Link Lookup Card -->
         <div class="je-card je-finder-card">
-            <form method="POST" class="je-finder-form" id="jeCodeForm">
+            <form method="GET" class="je-finder-form" id="jeCodeForm">
                 <div class="je-input-group">
                     <i class="fa-solid fa-key je-input-icon"></i>
-                    <input type="text" id="jeCodeInput" name="event_code" class="je-input"
+                    <input type="text" id="jeCodeInput" name="code" class="je-input"
                         placeholder="Enter 12-char code or link..."
                         required maxlength="120"
                         value="<?php echo htmlspecialchars($searched_code); ?>">
@@ -186,7 +184,7 @@ if ($searched_code !== '') {
                         <i class="fa-regular fa-clipboard"></i> <span>Paste</span>
                     </button>
                 </div>
-                <button type="submit" name="search" class="je-submit-btn">
+                <button type="submit" class="je-submit-btn">
                     <i class="fa-solid fa-magnifying-glass"></i> Find Event
                 </button>
             </form>
