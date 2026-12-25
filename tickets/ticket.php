@@ -83,9 +83,10 @@ if ($using_signed_link) {
     $user_email = (string) ($row['user_email'] ?? '');
 }
 
-$participant_status = strtolower(trim($row['status'] ?? 'approved'));
-if ($participant_status !== 'approved' && $participant_status !== '') {
-    die("Your registration for this event is currently " . htmlspecialchars($participant_status) . ". Entry pass is available once approved.");
+$participant_status = strtolower(trim((string) ($row['status'] ?? '')));
+if ($participant_status !== 'approved') {
+    $displayStatus = $participant_status !== '' ? htmlspecialchars($participant_status, ENT_QUOTES, 'UTF-8') : 'unavailable';
+    die("Your registration for this event is currently " . $displayStatus . ". Entry pass is available once approved.");
 }
 
 $event_name = $row['event_name'];

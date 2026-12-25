@@ -117,8 +117,8 @@ include '../includes/header.php';
 
             <?php else: ?>
                 <span class="ticket-status unauth-status"><i class="fas fa-exclamation-triangle"></i> Unauthorized</span>
-                <div class="event-name">Belongs to Another Host</div>
-                <p>This ticket is valid but NOT for your event.<br> It belongs to <strong><?= htmlspecialchars($host_name) ?></strong>.</p>
+                <div class="event-name">Access Denied</div>
+                <p>You are not authorized to validate this ticket.<br>Please sign in with the event host account.</p>
             <?php endif; ?>
 
             <!-- ✅ Buttons -->
@@ -145,7 +145,7 @@ include '../includes/header.php';
         <!-- RIGHT STRIP -->
         <div class="ticket-right">
             <div class="ticket-stub">
-                <?= ($ticket_found ? "MAJAMAMEET TICKET" : "INVALID") ?>
+                <?= ($ticket_found && $ownership_status !== 'unauthorized' ? "MAJAMAMEET TICKET" : "ACCESS DENIED") ?>
             </div>
         </div>
     </div>

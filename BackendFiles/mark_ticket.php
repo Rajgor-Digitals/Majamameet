@@ -25,27 +25,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ticket_id'])) {
     $authResult = $authStmt->get_result();
 
     if ($authResult->num_rows === 0) {
-        http_response_code(403);
-        echo "<h2 style='color:red;text-align:center;'>❌ Unauthorized: Only the event host can validate this ticket.</h2>";
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Unauthorized: Only the event host can validate this ticket.'];
+        header("Location: ../user/dashboard.php", true, 303);
         exit();
     }
 
-    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND status = 'approved' AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $stmt = $conn->prepare($updSql);
+    if (!$stmt) {
+        mm_handle_db_error($conn, 'mark_ticket prepare');
+    }
     $stmt->bind_param("s", $ticket_id);
 
     if ($stmt->execute()) {
         if ($stmt->affected_rows > 0) {
             $_SESSION['mm_flash'] = ['type' => 'success', 'message' => 'Ticket marked as used.'];
         } else {
-            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Ticket was already marked as used.'];
+            $_SESSION['mm_flash'] = ['type' => 'warning', 'message' => 'Ticket was already marked as used or is no longer eligible.'];
         }
         header("Location: ../tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id) . "&msg=marked");
         exit();
     } else {
-        echo "<h2 style='color:red;text-align:center;'>❌ Error updating ticket!</h2>";
+        mm_log_error('DB_ERROR', 'mark_ticket execute failed');
+        $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Could not update ticket status. Please try again.'];
+        header("Location: ../tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id));
+        exit();
     }
 } else {
-    echo "<h2 style='color:red;text-align:center;'>❌ Invalid request!</h2>";
+    $_SESSION['mm_flash'] = ['type' => 'error', 'message' => 'Invalid request.'];
+    header("Location: ../user/dashboard.php", true, 303);
+    exit();
 }
 ?>

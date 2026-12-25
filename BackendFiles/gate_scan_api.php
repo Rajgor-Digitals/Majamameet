@@ -119,11 +119,12 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         exit();
     }
 
-    $regStatus = strtolower(trim($row['reg_status'] ?? 'approved'));
-    if ($regStatus !== 'approved' && $regStatus !== '') {
+    $regStatus = strtolower(trim((string) ($row['reg_status'] ?? '')));
+    if ($regStatus !== 'approved') {
+        $label = $regStatus !== '' ? $regStatus : 'unapproved';
         echo json_encode([
             'status' => 'invalid',
-            'message' => 'Registration is currently "' . $regStatus . '" (not approved).',
+            'message' => 'Registration is currently "' . $label . '" (not approved).',
             'attendee' => $attendee
         ]);
         exit();
@@ -144,8 +145,8 @@ if ($action === 'verify_scan' || $action === 'checkin_ticket') {
         exit();
     }
 
-    // Single-use enforcement: 1st valid scan atomically marks ticket as 'used'
-    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
+    // Single-use enforcement: 1st valid scan atomically marks approved unused ticket as 'used'
+    $updSql = "UPDATE event_participants SET ticket_status = 'used', checked_in_at = NOW() WHERE ticket_id = ? AND status = 'approved' AND is_deleted = 0 AND (ticket_status IS NULL OR ticket_status = '' OR LOWER(ticket_status) = 'unused')";
     $upd = $conn->prepare($updSql);
     $upd->bind_param("s", $ticket_id);
     $upd->execute();
@@ -187,13 +188,14 @@ if ($action === 'search_attendee') {
         exit();
     }
 
-    $like = '%' . $q . '%';
+    $escapedQ = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+    $like = '%' . $escapedQ . '%';
     if ($locked_event_code !== '') {
         $sql = "SELECT ep.ticket_id, ep.name, ep.user_email, ep.ticket_status, ep.event_code, e.event_name
                 FROM event_participants ep
                 JOIN events e ON ep.event_code = e.event_code
                 WHERE e.host_email = ? AND ep.status = 'approved' AND ep.event_code = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
-                  AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
+                  AND (ep.name LIKE ? ESCAPE '\\\\' OR ep.user_email LIKE ? ESCAPE '\\\\' OR ep.ticket_id LIKE ? ESCAPE '\\\\')
                 ORDER BY ep.name ASC
                 LIMIT 8";
         $stmt = $conn->prepare($sql);
@@ -203,7 +205,7 @@ if ($action === 'search_attendee') {
                 FROM event_participants ep
                 JOIN events e ON ep.event_code = e.event_code
                 WHERE e.host_email = ? AND ep.status = 'approved' AND ep.is_deleted = 0 AND e.is_deleted = 0
-                  AND (ep.name LIKE ? OR ep.user_email LIKE ? OR ep.ticket_id LIKE ?)
+                  AND (ep.name LIKE ? ESCAPE '\\\\' OR ep.user_email LIKE ? ESCAPE '\\\\' OR ep.ticket_id LIKE ? ESCAPE '\\\\')
                 ORDER BY e.event_date DESC, ep.name ASC
                 LIMIT 8";
         $stmt = $conn->prepare($sql);
