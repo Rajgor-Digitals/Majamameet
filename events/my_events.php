@@ -160,7 +160,7 @@ $joinBaseUrl = $scheme . '://' . $host . $baseDir . '/events/event_search.php?co
                          data-search="<?php echo htmlspecialchars(strtolower($row['event_name'] . ' ' . $row['event_code'] . ' ' . $row['location'])); ?>">
                     <div class="me-cover">
                         <?php if (!empty($row['event_image'])): ?>
-                            <img src="../<?php echo htmlspecialchars($row['event_image']); ?>" alt="<?php echo htmlspecialchars($row['event_name']); ?>">
+                            <img src="../<?php echo htmlspecialchars($row['event_image']); ?>" alt="<?php echo htmlspecialchars($row['event_name']); ?>" loading="lazy" decoding="async">
                         <?php else: ?>
                             <div class="me-cover-empty">
                                 <i class="fa-regular fa-image"></i>

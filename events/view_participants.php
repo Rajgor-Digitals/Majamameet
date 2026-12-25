@@ -432,8 +432,6 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
 (function () {
     const pickerForm = document.getElementById('vpPickerForm');
@@ -578,9 +576,48 @@ $inviteUrl = $event_details ? ($scheme . '://' . $host . $baseDir . '/events/eve
         });
     }
 
+    let pdfLibsPromise = null;
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = true;
+            s.onload = () => resolve();
+            s.onerror = () => reject(new Error('Failed to load ' + src));
+            document.head.appendChild(s);
+        });
+    }
+    function ensurePdfLibs() {
+        if (window.jspdf && window.jspdf.jsPDF) {
+            return Promise.resolve();
+        }
+        if (!pdfLibsPromise) {
+            pdfLibsPromise = loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+                .then(() => loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'))
+                .catch(err => { pdfLibsPromise = null; throw err; });
+        }
+        return pdfLibsPromise;
+    }
+
     const exportPdfBtn = document.getElementById('vpExportPdfBtn');
     if (exportPdfBtn && rows.length > 0) {
-        exportPdfBtn.addEventListener('click', function () {
+        exportPdfBtn.addEventListener('click', async function () {
+            const origHtml = exportPdfBtn.innerHTML;
+            if (!(window.jspdf && window.jspdf.jsPDF)) {
+                exportPdfBtn.disabled = true;
+                exportPdfBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+                try {
+                    await ensurePdfLibs();
+                } catch (_) {
+                    exportPdfBtn.disabled = false;
+                    exportPdfBtn.innerHTML = origHtml;
+                    window.print();
+                    return;
+                } finally {
+                    exportPdfBtn.disabled = false;
+                    exportPdfBtn.innerHTML = origHtml;
+                }
+            }
             const eventTitle = <?php echo json_encode($event_details['event_name'] ?? 'Event'); ?>;
             const eventDate = <?php echo json_encode(!empty($event_details['event_date']) ? date("d/m/Y", strtotime($event_details['event_date'])) : ''); ?>;
             const eventTime = <?php echo json_encode(!empty($event_details['event_time']) ? date("h:i A", strtotime($event_details['event_time'])) : ''); ?>;

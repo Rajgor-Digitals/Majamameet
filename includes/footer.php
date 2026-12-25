@@ -6,8 +6,6 @@ $base = (realpath(dirname($_SERVER['SCRIPT_FILENAME'])) === realpath(__DIR__ . '
 </div> <!-- .main -->
 <?php endif; ?>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
 <!-- Footer (Hidden) -->
 <footer class="mm-footer" hidden style="display:none !important; background:#1B4D36; color:#E8FAEE; text-align:center; padding:26px 16px; line-height:1.9; border-top:1px solid #2D6A4F; font-family:'Inter', sans-serif; font-size:0.9rem;">
     &copy; <?php echo date("Y"); ?> <strong style="color:#FFFFFF;">MajamaMeet</strong><br>

@@ -84,7 +84,6 @@ if ($row = $result->fetch_assoc()) {
 include '../includes/header.php';
 ?>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../frontend/SajavatSheet/ticket_validate.css">
 
 <div class="ticket-container">

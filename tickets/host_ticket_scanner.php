@@ -259,7 +259,7 @@ include '../includes/header.php';
 </div>
 
 <!-- QR Code Scanner Library -->
-<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script>
 (function () {
     const API_URL = '../BackendFiles/gate_scan_api.php';
