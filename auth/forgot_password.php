@@ -21,7 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $wait = 60 - (time() - (int) $_SESSION['reset_otp_last_sent']);
         $error = "Please wait {$wait}s before requesting another reset code.";
     } else {
-        $stmt = mysqli_prepare($conn, "SELECT Name FROM Users WHERE email = ? AND is_deleted = 0");
+        $stmt = mysqli_prepare($conn, "SELECT Name FROM users WHERE email = ? AND is_deleted = 0");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));

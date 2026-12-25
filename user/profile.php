@@ -34,9 +34,9 @@ if (isset($_GET['err'])) {
 
 // Ensure 7-day cooldown tracking columns exist on Users
 foreach (['name_changed_at', 'password_changed_at'] as $col) {
-    $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM Users LIKE '" . $col . "'");
+    $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM users LIKE '" . $col . "'");
     if ($colCheck && mysqli_num_rows($colCheck) === 0) {
-        @mysqli_query($conn, "ALTER TABLE Users ADD COLUMN " . $col . " DATETIME NULL");
+        @mysqli_query($conn, "ALTER TABLE users ADD COLUMN " . $col . " DATETIME NULL");
     }
 }
 
@@ -60,7 +60,7 @@ function up_cooldown_state($lastChangedAt, $cooldownDays = 7) {
 }
 
 // Fetch user record
-$userStmt = mysqli_prepare($conn, "SELECT Name, email, is_verified, password, name_changed_at, password_changed_at FROM Users WHERE email = ? AND is_deleted = 0 LIMIT 1");
+$userStmt = mysqli_prepare($conn, "SELECT Name, email, is_verified, password, name_changed_at, password_changed_at FROM users WHERE email = ? AND is_deleted = 0 LIMIT 1");
 mysqli_stmt_bind_param($userStmt, "s", $email);
 mysqli_stmt_execute($userStmt);
 $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($userStmt));
@@ -129,10 +129,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             $hashedNew = password_hash($newPassword, PASSWORD_DEFAULT);
             $nowStr = date('Y-m-d H:i:s');
             if ($nameChanged) {
-                $upStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, password = ?, name_changed_at = ?, password_changed_at = ? WHERE email = ?");
+                $upStmt = mysqli_prepare($conn, "UPDATE users SET Name = ?, password = ?, name_changed_at = ?, password_changed_at = ? WHERE email = ?");
                 mysqli_stmt_bind_param($upStmt, "sssss", $newName, $hashedNew, $nowStr, $nowStr, $email);
             } else {
-                $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ?, password_changed_at = ? WHERE email = ?");
+                $upStmt = mysqli_prepare($conn, "UPDATE users SET password = ?, password_changed_at = ? WHERE email = ?");
                 mysqli_stmt_bind_param($upStmt, "sss", $hashedNew, $nowStr, $email);
             }
             if (mysqli_stmt_execute($upStmt)) {
@@ -150,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         }
     } else {
         $nowStr = date('Y-m-d H:i:s');
-        $upStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, name_changed_at = ? WHERE email = ?");
+        $upStmt = mysqli_prepare($conn, "UPDATE users SET Name = ?, name_changed_at = ? WHERE email = ?");
         mysqli_stmt_bind_param($upStmt, "sss", $newName, $nowStr, $email);
         if (mysqli_stmt_execute($upStmt)) {
             $_SESSION['name'] = $newName;

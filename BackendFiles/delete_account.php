@@ -23,7 +23,7 @@ if ($confirm_password === '') {
 }
 
 // Verify current password before soft-deleting account
-$pwStmt = $conn->prepare("SELECT password FROM Users WHERE email = ? AND is_deleted = 0 LIMIT 1");
+$pwStmt = $conn->prepare("SELECT password FROM users WHERE email = ? AND is_deleted = 0 LIMIT 1");
 $pwStmt->bind_param("s", $user_email);
 $pwStmt->execute();
 $pwRes = $pwStmt->get_result();
@@ -116,7 +116,7 @@ try {
     $del_user_part->close();
 
     // Step 3: Soft-delete user account (data stays preserved in Users table)
-    $del_user = $conn->prepare("UPDATE Users SET is_deleted = 1, deleted_at = NOW() WHERE email = ? AND is_deleted = 0");
+    $del_user = $conn->prepare("UPDATE users SET is_deleted = 1, deleted_at = NOW() WHERE email = ? AND is_deleted = 0");
     $del_user->bind_param("s", $user_email);
     $del_user->execute();
     $del_user->close();

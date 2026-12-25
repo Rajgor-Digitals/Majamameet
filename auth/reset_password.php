@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
-        $stmt = mysqli_prepare($conn, "SELECT Name FROM Users WHERE email = ?");
+        $stmt = mysqli_prepare($conn, "SELECT Name FROM users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -140,7 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
-        $curStmt = mysqli_prepare($conn, "SELECT Name, password FROM Users WHERE email = ?");
+        $curStmt = mysqli_prepare($conn, "SELECT Name, password FROM users WHERE email = ?");
         mysqli_stmt_bind_param($curStmt, "s", $email);
         mysqli_stmt_execute($curStmt);
         $userRow = mysqli_fetch_assoc(mysqli_stmt_get_result($curStmt));
@@ -165,13 +165,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $hashed = password_hash($password, PASSWORD_DEFAULT);
         $hasPwChangedCol = false;
-        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM Users LIKE 'password_changed_at'");
+        $colChk = mysqli_query($conn, "SHOW COLUMNS FROM users LIKE 'password_changed_at'");
         if ($colChk && mysqli_num_rows($colChk) > 0) {
             $hasPwChangedCol = true;
         }
         $upSql = $hasPwChangedCol
-            ? "UPDATE Users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?"
-            : "UPDATE Users SET password = ?, is_verified = 1 WHERE email = ?";
+            ? "UPDATE users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?"
+            : "UPDATE users SET password = ?, is_verified = 1 WHERE email = ?";
         $up = mysqli_prepare($conn, $upSql);
         mysqli_stmt_bind_param($up, "ss", $hashed, $email);
 

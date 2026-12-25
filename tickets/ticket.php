@@ -41,7 +41,7 @@ if ($using_signed_link) {
                 ep.status,
                 {$guestCols}
             FROM events e
-            LEFT JOIN Users s ON e.host_email = s.email
+            LEFT JOIN users s ON e.host_email = s.email
             JOIN event_participants ep ON ep.event_code = e.event_code
             WHERE e.event_code = ? AND ep.ticket_id = ? AND e.is_deleted = 0 AND ep.is_deleted = 0";
     $stmt = $conn->prepare($sql);
@@ -60,7 +60,7 @@ if ($using_signed_link) {
                 ep.status,
                 {$guestCols}
             FROM events e
-            LEFT JOIN Users s ON e.host_email = s.email
+            LEFT JOIN users s ON e.host_email = s.email
             JOIN event_participants ep ON ep.event_code = e.event_code
             WHERE e.event_code = ? AND ep.user_email = ? AND e.is_deleted = 0 AND ep.is_deleted = 0";
     $stmt = $conn->prepare($sql);

@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
-        $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM Users WHERE email = ?");
+        $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit();
         }
 
-        $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM Users WHERE email = ?");
+        $stmt = mysqli_prepare($conn, "SELECT Name, is_verified FROM users WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -121,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ((int) $user['is_verified'] !== 1) {
-            $up = mysqli_prepare($conn, "UPDATE Users SET is_verified = 1 WHERE email = ?");
+            $up = mysqli_prepare($conn, "UPDATE users SET is_verified = 1 WHERE email = ?");
             mysqli_stmt_bind_param($up, "s", $email);
             if (!mysqli_stmt_execute($up)) {
                 echo json_encode(['success' => false, 'message' => 'Could not verify your account. Please try again.']);

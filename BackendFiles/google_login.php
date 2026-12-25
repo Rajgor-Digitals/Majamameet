@@ -78,7 +78,7 @@ $email = strtolower(trim($payload['email']));
 $name = $payload['name'] ?? explode('@', $email)[0];
 
 // Check if user already exists
-$sql = "SELECT Name, password, is_verified, is_deleted FROM Users WHERE email = ?";
+$sql = "SELECT Name, password, is_verified, is_deleted FROM users WHERE email = ?";
 $stmt = mysqli_prepare($conn, $sql);
 mysqli_stmt_bind_param($stmt, "s", $email);
 mysqli_stmt_execute($stmt);
@@ -96,7 +96,7 @@ if ($existing = mysqli_fetch_assoc($result)) {
     if ($wasUnverified) {
         // Clear any unverified pre-registered password/name to prevent pre-account takeover
         $emptyPw = '';
-        $verStmt = mysqli_prepare($conn, "UPDATE Users SET Name = ?, password = ?, is_verified = 1 WHERE email = ?");
+        $verStmt = mysqli_prepare($conn, "UPDATE users SET Name = ?, password = ?, is_verified = 1 WHERE email = ?");
         mysqli_stmt_bind_param($verStmt, "sss", $name, $emptyPw, $email);
         mysqli_stmt_execute($verStmt);
         $existing['Name'] = $name;
@@ -134,7 +134,7 @@ if ($existing = mysqli_fetch_assoc($result)) {
 } else {
     // New user -> register with empty password (prompted on dashboard), pre-verified by Google
     $emptyPassword = "";
-    $sql = "INSERT INTO Users (email, Name, password, is_verified) VALUES (?, ?, ?, 1)";
+    $sql = "INSERT INTO users (email, Name, password, is_verified) VALUES (?, ?, ?, 1)";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "sss", $email, $name, $emptyPassword);
 

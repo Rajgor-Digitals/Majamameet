@@ -49,7 +49,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $error = "Passwords do not match.";
         } else {
             // Check if email already exists
-            $check_sql = "SELECT is_verified, is_deleted FROM Users WHERE email = ?";
+            $check_sql = "SELECT is_verified, is_deleted FROM users WHERE email = ?";
             $check_stmt = mysqli_prepare($conn, $check_sql);
             mysqli_stmt_bind_param($check_stmt, "s", $email);
             mysqli_stmt_execute($check_stmt);
@@ -75,11 +75,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 } else {
                     if ($existing) {
                         // Unverified account retrying signup -> refresh details
-                        $save_sql = "UPDATE Users SET Name = ?, password = ?, is_verified = 0 WHERE email = ?";
+                        $save_sql = "UPDATE users SET Name = ?, password = ?, is_verified = 0 WHERE email = ?";
                         $save_stmt = mysqli_prepare($conn, $save_sql);
                         mysqli_stmt_bind_param($save_stmt, "sss", $name, $hashed_password, $email);
                     } else {
-                        $save_sql = "INSERT INTO Users (Name, email, password, is_verified) VALUES (?, ?, ?, 0)";
+                        $save_sql = "INSERT INTO users (Name, email, password, is_verified) VALUES (?, ?, ?, 0)";
                         $save_stmt = mysqli_prepare($conn, $save_sql);
                         mysqli_stmt_bind_param($save_stmt, "sss", $name, $email, $hashed_password);
                     }

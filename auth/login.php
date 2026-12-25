@@ -23,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = "Invalid email or password.";
         } else {
-            $sql = "SELECT * FROM Users WHERE email = ? AND is_deleted = 0";
+            $sql = "SELECT * FROM users WHERE email = ? AND is_deleted = 0";
             $stmt = mysqli_prepare($conn, $sql);
             mysqli_stmt_bind_param($stmt, "s", $email);
             mysqli_stmt_execute($stmt);
@@ -41,7 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         // Seamless upgrade: hash legacy plaintext password on login
                         $isValid = true;
                         $newHash = password_hash($password, PASSWORD_DEFAULT);
-                        $upStmt = mysqli_prepare($conn, "UPDATE Users SET password = ? WHERE email = ?");
+                        $upStmt = mysqli_prepare($conn, "UPDATE users SET password = ? WHERE email = ?");
                         mysqli_stmt_bind_param($upStmt, "ss", $newHash, $row['email']);
                         mysqli_stmt_execute($upStmt);
                     }

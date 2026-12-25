@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_code'])) {
     }
 
     // ✅ 1. Get user's name
-    $name_sql = "SELECT name FROM Users WHERE email = ? AND is_deleted = 0";
+    $name_sql = "SELECT name FROM users WHERE email = ? AND is_deleted = 0";
     $stmt_name = mysqli_prepare($conn, $name_sql);
     if (!$stmt_name) {
         die("Name prepare failed: " . mysqli_error($conn));

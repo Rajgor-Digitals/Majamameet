@@ -15,7 +15,7 @@ $sql = "SELECT e.event_name, e.event_code, e.host_email, e.event_date, e.event_t
                ep.status, ep.ticket_id, ep.requested_at
         FROM event_participants ep
         JOIN events e ON ep.event_code = e.event_code
-        LEFT JOIN Users u ON u.email = e.host_email
+        LEFT JOIN users u ON u.email = e.host_email
         WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
         ORDER BY e.event_date DESC, ep.requested_at DESC";
 $stmt = mysqli_prepare($conn, $sql);

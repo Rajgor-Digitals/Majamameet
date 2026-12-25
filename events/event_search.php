@@ -42,7 +42,7 @@ if ($searched_code !== '') {
 
         // Get host name
         $host_email = $event_details['host_email'];
-        $user_sql = "SELECT name FROM Users WHERE email = ?";
+        $user_sql = "SELECT name FROM users WHERE email = ?";
         $user_stmt = mysqli_prepare($conn, $user_sql);
         mysqli_stmt_bind_param($user_stmt, "s", $host_email);
         mysqli_stmt_execute($user_stmt);

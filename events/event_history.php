@@ -30,7 +30,7 @@ $createdRes = mysqli_stmt_get_result($createdStmt);
 $joinedSql = "SELECT e.*, ep.status AS join_status, ep.requested_at, u.name AS host_name
               FROM event_participants ep
               JOIN events e ON e.event_code = ep.event_code
-              LEFT JOIN Users u ON u.email = e.host_email
+              LEFT JOIN users u ON u.email = e.host_email
               WHERE ep.user_email = ? AND ep.is_deleted = 0 AND e.is_deleted = 0
               ORDER BY e.event_date DESC, e.event_time DESC";
 $joinedStmt = mysqli_prepare($conn, $joinedSql);

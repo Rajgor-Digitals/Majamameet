@@ -108,8 +108,23 @@ function ensure_unique_key(mysqli $conn, string $table, string $indexName, strin
     );
 }
 
-// Resolve table casing safely for both Windows XAMPP and Linux/MariaDB
-$usersTable = table_exists($conn, 'Users') ? 'Users' : 'users';
+function ensure_index(mysqli $conn, string $table, string $indexName, string $columnsSql, bool &$hasFailures): void
+{
+    $label = "{$table}.{$indexName}";
+    if (index_exists($conn, $table, $indexName)) {
+        echo "[SKIP]    Index {$label} already exists\n";
+        return;
+    }
+    run_migration(
+        $conn,
+        "Add index {$label}",
+        "ALTER TABLE `{$table}` ADD INDEX `{$indexName}` ({$columnsSql})",
+        $hasFailures
+    );
+}
+
+// Resolve table casing safely (prefer canonical lowercase 'users')
+$usersTable = table_exists($conn, 'users') ? 'users' : 'Users';
 
 // 1. Update events table
 echo "Updating events table...\n";
@@ -154,6 +169,27 @@ ensure_column($conn, 'events', 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0', $h
 ensure_column($conn, 'events', 'deleted_at', 'DATETIME NULL', $hasFailures);
 ensure_column($conn, 'event_participants', 'is_deleted', 'TINYINT(1) NOT NULL DEFAULT 0', $hasFailures);
 ensure_column($conn, 'event_participants', 'deleted_at', 'DATETIME NULL', $hasFailures);
+
+// 5. Add performance indexes & UNIQUE ticket_id (Task 04)
+echo "Checking performance indexes and ticket_id uniqueness...\n";
+ensure_index($conn, 'events', 'idx_events_host_deleted_date', '`host_email`, `is_deleted`, `event_date`', $hasFailures);
+ensure_index($conn, 'event_participants', 'idx_ep_event_status_deleted', '`event_code`, `status`, `is_deleted`', $hasFailures);
+
+// Only add unique_ticket_id after verifying there are zero empty or duplicate ticket IDs
+if (index_exists($conn, 'event_participants', 'unique_ticket_id')) {
+    echo "[SKIP]    Unique key event_participants.unique_ticket_id already exists\n";
+} else {
+    $emptyCnt = (int) (mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM `event_participants` WHERE `ticket_id` = ''"))[0] ?? 0);
+    $dupRes = mysqli_query($conn, "SELECT `ticket_id`, COUNT(*) AS cnt FROM `event_participants` WHERE `ticket_id` IS NOT NULL AND `ticket_id` <> '' GROUP BY `ticket_id` HAVING cnt > 1");
+    $dupCnt = ($dupRes instanceof mysqli_result) ? mysqli_num_rows($dupRes) : 0;
+    if ($emptyCnt > 0 || $dupCnt > 0) {
+        $hasFailures = true;
+        error_log("[MajamaMeet Migration Error] Cannot add unique_ticket_id: empty={$emptyCnt}, duplicates={$dupCnt}");
+        echo "[FAILED]  event_participants.unique_ticket_id blocked (empty={$emptyCnt}, duplicate_groups={$dupCnt})\n";
+    } else {
+        ensure_unique_key($conn, 'event_participants', 'unique_ticket_id', '`ticket_id`', $hasFailures);
+    }
+}
 
 if ($hasFailures) {
     echo "Database update finished with errors. Review the PHP error log.\n";

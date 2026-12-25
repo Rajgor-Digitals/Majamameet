@@ -26,7 +26,7 @@ $sql = "SELECT ep.ticket_id, ep.name AS participant_name, ep.user_email, ep.even
                s.name AS host_name
         FROM event_participants ep
         JOIN events e ON ep.event_code = e.event_code
-        JOIN Users s ON e.host_email = s.email
+        JOIN users s ON e.host_email = s.email
         WHERE ep.ticket_id = ? AND ep.status = 'approved' AND ep.is_deleted = 0 AND e.is_deleted = 0";
 
 $stmt = $conn->prepare($sql);

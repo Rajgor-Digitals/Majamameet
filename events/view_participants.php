@@ -45,7 +45,7 @@ if ($event_code) {
     if (mysqli_num_rows($result) > 0) {
         $event_details = mysqli_fetch_assoc($result);
 
-        $host_sql = "SELECT name FROM Users WHERE email = ?";
+        $host_sql = "SELECT name FROM users WHERE email = ?";
         $stmt_host = mysqli_prepare($conn, $host_sql);
         mysqli_stmt_bind_param($stmt_host, "s", $host_email);
         mysqli_stmt_execute($stmt_host);
