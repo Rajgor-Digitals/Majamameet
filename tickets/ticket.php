@@ -108,25 +108,8 @@ if (!empty($row['family_members'])) {
     }
 }
 
-// Generate QR Code pointing to validation page with stored ticket_id
+// Build QR validation URL (no secret or token is ever embedded in the QR code)
 $ticket_url = $base_url . "/tickets/ticket_validate.php?ticket_id=" . urlencode($ticket_id);
-$qr_url = "https://api.qrserver.com/v1/create-qr-code/?data=" . urlencode($ticket_url) . "&size=220x220&margin=6";
-$qr_raw = false;
-if (function_exists('curl_init')) {
-    $ch = curl_init($qr_url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-    $body = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    if ($code === 200 && $body !== false) {
-        $qr_raw = $body;
-    }
-}
-if ($qr_raw === false) {
-    $qr_raw = @file_get_contents($qr_url);
-}
-$qr_src = $qr_raw !== false ? ('data:image/png;base64,' . base64_encode($qr_raw)) : $qr_url;
 $flashMsg = $_SESSION['mm_flash'] ?? null;
 unset($_SESSION['mm_flash']);
 ?>
@@ -251,7 +234,15 @@ unset($_SESSION['mm_flash']);
                 <!-- QR Verification Stub -->
                 <div class="pass-stub">
                     <div class="pass-qr-frame">
-                        <img src="<?= htmlspecialchars($qr_src) ?>" alt="Entry QR Code" class="pass-qr-img" crossorigin="anonymous">
+                        <img id="passQrImg" src="" alt="Entry QR Code" class="pass-qr-img" width="164" height="164">
+                        <div id="passQrFallback" style="display:none;width:164px;height:164px;align-items:center;justify-content:center;text-align:center;font-size:0.78rem;color:#991B1B;background:#FEF2F2;border-radius:10px;padding:12px;">
+                            Unable to generate QR code. Please refresh this page or show your Ticket ID at entry.
+                        </div>
+                        <noscript>
+                            <div style="width:164px;padding:12px;text-align:center;font-size:0.78rem;color:#4A554A;">
+                                Enable JavaScript to display the QR code, or present your Ticket ID below.
+                            </div>
+                        </noscript>
                     </div>
 
                     <div class="pass-id-box">
@@ -268,34 +259,102 @@ unset($_SESSION['mm_flash']);
         </div>
     </div>
 
+    <script src="../frontend/js/qrcode.min.js?v=1.0.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
     <script>
-        document.getElementById('downloadBtn').addEventListener('click', function () {
-            if (typeof html2canvas !== 'function') {
-                alert('Download library is still loading or blocked. Please use Print / Save as PDF instead.');
-                return;
-            }
-            const btn = this;
-            const orig = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+        (function () {
+            const ticketUrl = <?= json_encode($ticket_url, JSON_UNESCAPED_SLASHES) ?>;
+            const qrImg = document.getElementById('passQrImg');
+            const qrFallback = document.getElementById('passQrFallback');
+            const downloadBtn = document.getElementById('downloadBtn');
+            let qrReady = false;
 
-            html2canvas(document.getElementById('ticket'), {
-                scale: 2,
-                backgroundColor: null,
-                useCORS: true
-            }).then(function (canvas) {
-                const link = document.createElement('a');
-                link.download = <?= json_encode('majamameet_pass_' . $ticket_id . '.png') ?>;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            }).catch(function () {
-                alert('Could not export PNG pass. Please use Print / Save as PDF instead.');
-            }).finally(function () {
-                btn.disabled = false;
-                btn.innerHTML = orig;
-            });
-        });
+            function showQrError() {
+                qrReady = false;
+                if (qrImg) qrImg.style.display = 'none';
+                if (qrFallback) qrFallback.style.display = 'flex';
+            }
+
+            function renderLocalQr() {
+                if (typeof QRCode === 'undefined' || !qrImg) {
+                    showQrError();
+                    return;
+                }
+                try {
+                    const temp = document.createElement('div');
+                    temp.style.position = 'fixed';
+                    temp.style.left = '-9999px';
+                    temp.style.top = '-9999px';
+                    document.body.appendChild(temp);
+
+                    new QRCode(temp, {
+                        text: ticketUrl,
+                        width: 208,
+                        height: 208,
+                        colorDark: '#181A18',
+                        colorLight: '#FFFFFF',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+
+                    const srcCanvas = temp.querySelector('canvas');
+                    if (srcCanvas && srcCanvas.getContext) {
+                        // Add a crisp 6px white quiet zone (total 220x220 PNG)
+                        const padded = document.createElement('canvas');
+                        padded.width = 220;
+                        padded.height = 220;
+                        const ctx = padded.getContext('2d');
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, 220, 220);
+                        ctx.drawImage(srcCanvas, 6, 6, 208, 208);
+
+                        qrImg.src = padded.toDataURL('image/png');
+                        qrImg.style.display = 'block';
+                        if (qrFallback) qrFallback.style.display = 'none';
+                        qrReady = true;
+                    } else {
+                        showQrError();
+                    }
+                    document.body.removeChild(temp);
+                } catch (_) {
+                    showQrError();
+                }
+            }
+
+            renderLocalQr();
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', function () {
+                    if (!qrReady) {
+                        alert('QR code is not ready yet. Please wait a moment or use Print / Save as PDF instead.');
+                        return;
+                    }
+                    if (typeof html2canvas !== 'function') {
+                        alert('Download library is still loading or blocked. Please use Print / Save as PDF instead.');
+                        return;
+                    }
+                    const btn = this;
+                    const orig = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+                    html2canvas(document.getElementById('ticket'), {
+                        scale: 2,
+                        backgroundColor: null,
+                        useCORS: true
+                    }).then(function (canvas) {
+                        const link = document.createElement('a');
+                        link.download = <?= json_encode('majamameet_pass_' . $ticket_id . '.png') ?>;
+                        link.href = canvas.toDataURL('image/png');
+                        link.click();
+                    }).catch(function () {
+                        alert('Could not export PNG pass. Please use Print / Save as PDF instead.');
+                    }).finally(function () {
+                        btn.disabled = false;
+                        btn.innerHTML = orig;
+                    });
+                });
+            }
+        })();
     </script>
 </body>
 
