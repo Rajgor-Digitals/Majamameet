@@ -253,3 +253,58 @@ function mm_generate_ticket_id(mysqli $conn, int $maxAttempts = 10): string
 
     throw new RuntimeException('Unable to generate a unique ticket ID after maximum attempts.');
 }
+
+if (!function_exists('mm_password_algo_and_options')) {
+    /**
+     * Return the preferred password hashing algorithm and modest shared-hosting-safe options.
+     * Prefers Argon2id (16 MiB memory, 2 iterations, 1 thread) when supported by PHP,
+     * otherwise falls back cleanly to PASSWORD_DEFAULT.
+     */
+    function mm_password_algo_and_options(): array
+    {
+        if (defined('PASSWORD_ARGON2ID')) {
+            return [
+                'algo' => PASSWORD_ARGON2ID,
+                'options' => [
+                    'memory_cost' => 16384,
+                    'time_cost' => 2,
+                    'threads' => 1,
+                ],
+            ];
+        }
+
+        return [
+            'algo' => PASSWORD_DEFAULT,
+            'options' => [],
+        ];
+    }
+}
+
+if (!function_exists('mm_hash_password')) {
+    /**
+     * Hash a user password using Argon2id when supported, falling back safely to PASSWORD_DEFAULT.
+     * Never logs or exposes plaintext passwords or hashes.
+     */
+    function mm_hash_password(string $password): string
+    {
+        $cfg = mm_password_algo_and_options();
+        $hash = false;
+
+        try {
+            $hash = @password_hash($password, $cfg['algo'], $cfg['options']);
+        } catch (Throwable $e) {
+            $hash = false;
+        }
+
+        if (is_string($hash) && $hash !== '') {
+            return $hash;
+        }
+
+        $fallback = password_hash($password, PASSWORD_DEFAULT);
+        if (!is_string($fallback) || $fallback === '') {
+            throw new RuntimeException('Password hashing failed.');
+        }
+
+        return $fallback;
+    }
+}

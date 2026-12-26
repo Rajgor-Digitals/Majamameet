@@ -86,7 +86,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $wait = 60 - (time() - (int) $_SESSION['otp_last_sent']);
                 $error = "Please wait {$wait}s before requesting another verification email.";
             } else {
-                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                $hashed_password = mm_hash_password($password);
                 $otp = (string) random_int(100000, 999999);
                 $otp_hash = password_hash($otp, PASSWORD_DEFAULT);
                 $expires_at = time() + 600; // 10 minutes

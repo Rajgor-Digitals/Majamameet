@@ -49,6 +49,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     $pwInfo = password_get_info($stored);
                     if (!empty($pwInfo['algo'])) {
                         $isValid = password_verify($password, $stored);
+                        if ($isValid) {
+                            // Transparently upgrade existing hashes (e.g. bcrypt -> Argon2id)
+                            // Conditional WHERE prevents overwriting a concurrent password change
+                            try {
+                                $pwCfg = mm_password_algo_and_options();
+                                if (password_needs_rehash($stored, $pwCfg['algo'], $pwCfg['options'])) {
+                                    $newHash = mm_hash_password($password);
+                                    $rehashStmt = mysqli_prepare($conn, "UPDATE users SET password = ? WHERE email = ? AND password = ?");
+                                    if ($rehashStmt) {
+                                        mysqli_stmt_bind_param($rehashStmt, "sss", $newHash, $row['email'], $stored);
+                                        mysqli_stmt_execute($rehashStmt);
+                                        mysqli_stmt_close($rehashStmt);
+                                    }
+                                }
+                            } catch (Throwable $e) {
+                                // Never block an otherwise valid login if transparent rehashing fails
+                            }
+                        }
                     } elseif (hash_equals($stored, $password)) {
                         // Seamless upgrade: hash legacy plaintext password on login
                         $isValid = true;

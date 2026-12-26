@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         } elseif (strlen($newPassword) < 8 || strlen($newPassword) > 72 || !preg_match('/[A-Z]/', $newPassword) || !preg_match('/[0-9]/', $newPassword) || !preg_match('/[^A-Za-z0-9]/', $newPassword)) {
             $flashError = 'New password must be 8-72 characters with an uppercase letter, number, and symbol.';
         } else {
-            $hashedNew = password_hash($newPassword, PASSWORD_DEFAULT);
+            $hashedNew = mm_hash_password($newPassword);
             $nowStr = date('Y-m-d H:i:s');
             if ($nameChanged) {
                 $upStmt = mysqli_prepare($conn, "UPDATE users SET Name = ?, password = ?, name_changed_at = ?, password_changed_at = ? WHERE email = ?");

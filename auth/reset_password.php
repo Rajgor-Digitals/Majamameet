@@ -179,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $hashed = password_hash($password, PASSWORD_DEFAULT);
+        $hashed = mm_hash_password($password);
         $up = mysqli_prepare($conn, "UPDATE users SET password = ?, is_verified = 1, password_changed_at = NOW() WHERE email = ?");
         mysqli_stmt_bind_param($up, "ss", $hashed, $email);
 

@@ -55,7 +55,7 @@ if (strlen($password) < 8) {
 } elseif ($password !== $confirm_password) {
     echo json_encode(["success" => false, "message" => "Passwords do not match."]);
 } else {
-    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+    $hashed_password = mm_hash_password($password);
     $sql = "UPDATE users SET password = ? WHERE email = ?";
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, "ss", $hashed_password, $email);
