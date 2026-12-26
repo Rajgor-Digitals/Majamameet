@@ -21,6 +21,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="frontend/SajavatSheet/theme.css?v=2">
   <link rel="stylesheet" href="frontend/SajavatSheet/index.css?v=21">
+  <link rel="stylesheet" href="frontend/SajavatSheet/cookie_consent.css?v=3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <!-- Google Site Verification -->
@@ -695,6 +696,7 @@ $base_url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
   </script>
 
   <?php
+  include 'includes/cookie_consent.php';
   $isLandingPage = true;
   include 'includes/footer.php';
   ?>

@@ -1,0 +1,526 @@
+/* MajamaMeet Cookie Consent Banner & Preferences Modal
+ * Refined high-contrast monochrome Black & White UI (Apple / Vercel inspired).
+ * Mobile-first, >= 44px tap targets, no scale-on-click animations.
+ */
+
+@keyframes mmCkFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes mmCkModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.mm-cookie-legal-bar {
+    width: 100%;
+    border-top: 1px solid #EAEAEA;
+    background: #FFFFFF;
+    padding: 14px 20px;
+    box-sizing: border-box;
+}
+
+.mm-cookie-legal-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.84rem;
+    color: #666666;
+}
+
+.mm-cookie-settings-link {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: #0A0A0A;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0 14px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mm-cookie-settings-link:hover,
+.mm-cookie-settings-link:focus-visible {
+    background: #F4F4F5;
+    border-color: #E4E4E7;
+    color: #000000;
+    outline: none;
+}
+
+/* Compact Floating Bottom Consent Banner */
+.mm-cookie-banner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 10040;
+    max-width: 980px;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(10, 10, 10, 0.12);
+    border-radius: 18px;
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.14),
+        0 4px 12px rgba(0, 0, 0, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    padding: 16px 16px 15px;
+    box-sizing: border-box;
+    display: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1), transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mm-cookie-banner.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mm-cookie-banner-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    min-width: 0;
+}
+
+.mm-cookie-badge {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 12px;
+    background: #0A0A0A;
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.mm-cookie-copy {
+    min-width: 0;
+}
+
+.mm-cookie-copy h2 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: #0A0A0A;
+    margin: 0 0 3px;
+    letter-spacing: -0.025em;
+}
+
+.mm-cookie-copy p {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: #52525B;
+    margin: 0;
+}
+
+.mm-cookie-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.mm-ck-btn {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    box-sizing: border-box;
+}
+
+.mm-ck-btn:focus-visible {
+    outline: 2px solid #0A0A0A;
+    outline-offset: 2px;
+}
+
+.mm-ck-btn-primary {
+    background: #0A0A0A;
+    color: #FFFFFF;
+    border-color: #0A0A0A;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.mm-ck-btn-primary:hover {
+    background: #27272A;
+    border-color: #27272A;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.mm-ck-btn-outline {
+    background: #FFFFFF;
+    color: #18181B;
+    border-color: #D4D4D8;
+}
+
+.mm-ck-btn-outline:hover {
+    background: #F4F4F5;
+    border-color: #0A0A0A;
+    color: #0A0A0A;
+}
+
+.mm-ck-btn-dark {
+    background: #FFFFFF;
+    color: #0A0A0A;
+    border-color: #0A0A0A;
+}
+
+.mm-ck-btn-dark:hover {
+    background: #F4F4F5;
+}
+
+.mm-ck-btn-ghost {
+    background: transparent;
+    color: #52525B;
+    border-color: transparent;
+    padding: 0 14px;
+}
+
+.mm-ck-btn-ghost:hover {
+    background: #F4F4F5;
+    color: #0A0A0A;
+}
+
+/* Preferences Modal */
+.mm-cookie-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10070;
+    background: rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    box-sizing: border-box;
+}
+
+.mm-cookie-backdrop.is-open {
+    display: flex;
+    animation: mmCkFadeIn 0.18s ease forwards;
+}
+
+.mm-cookie-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 22px;
+    box-shadow:
+        0 32px 80px rgba(0, 0, 0, 0.34),
+        0 4px 16px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    animation: mmCkModalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mm-cookie-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 22px 16px;
+    border-bottom: 1px solid #ECECEE;
+    background: #FFFFFF;
+}
+
+.mm-cookie-modal-head h3 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: #0A0A0A;
+    margin: 0 0 4px;
+    letter-spacing: -0.025em;
+}
+
+.mm-cookie-modal-head p {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.85rem;
+    color: #52525B;
+    margin: 0;
+}
+
+.mm-cookie-close {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #52525B;
+    font-size: 1.05rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mm-cookie-close:hover {
+    background: #F4F4F5;
+    border-color: #E4E4E7;
+    color: #0A0A0A;
+}
+
+.mm-cookie-close:focus-visible {
+    outline: 2px solid #0A0A0A;
+    outline-offset: 2px;
+}
+
+.mm-cookie-modal-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #FFFFFF;
+}
+
+.mm-cookie-cat {
+    border: 1px solid #E4E4E7;
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: #FAFAFA;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mm-cookie-cat:hover {
+    background: #FFFFFF;
+    border-color: #A1A1AA;
+}
+
+.mm-cookie-cat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 5px;
+}
+
+.mm-cookie-cat-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 0.93rem;
+    font-weight: 700;
+    color: #0A0A0A;
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+.mm-cookie-cat p {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #52525B;
+    margin: 0;
+}
+
+.mm-cookie-always {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0A0A0A;
+    background: #FFFFFF;
+    border: 1px solid #D4D4D8;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Accessible Monochrome Switch Toggle */
+.mm-ck-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 46px;
+    height: 26px;
+    flex: 0 0 46px;
+    cursor: pointer;
+}
+
+.mm-ck-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.mm-ck-slider {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: #D4D4D8;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.mm-ck-slider::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-ck-switch input:checked + .mm-ck-slider {
+    background: #0A0A0A;
+    border-color: #0A0A0A;
+}
+
+.mm-ck-switch input:checked + .mm-ck-slider::before {
+    transform: translateX(20px);
+}
+
+.mm-ck-switch input:focus-visible + .mm-ck-slider {
+    outline: 2px solid #0A0A0A;
+    outline-offset: 2px;
+}
+
+.mm-cookie-modal-foot {
+    border-top: 1px solid #ECECEE;
+    background: #FAFAFA;
+    padding: 15px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mm-cookie-foot-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Tablet */
+@media (min-width: 640px) {
+    .mm-cookie-banner {
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        padding: 18px 22px;
+    }
+
+    .mm-cookie-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mm-cookie-actions .mm-ck-btn-ghost {
+        order: 1;
+    }
+
+    .mm-cookie-actions .mm-ck-btn-outline {
+        order: 2;
+    }
+
+    .mm-cookie-actions .mm-ck-btn-primary {
+        order: 3;
+    }
+
+    .mm-cookie-modal-foot {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .mm-cookie-foot-right {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+    .mm-cookie-banner.is-open {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+    }
+
+    .mm-cookie-banner-main {
+        align-items: center;
+    }
+
+    .mm-cookie-actions {
+        width: auto;
+        flex: 0 0 auto;
+    }
+
+    .mm-cookie-modal-head,
+    .mm-cookie-modal-body,
+    .mm-cookie-modal-foot {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mm-cookie-backdrop.is-open,
+    .mm-cookie-modal {
+        animation: none !important;
+    }
+
+    .mm-cookie-banner,
+    .mm-ck-btn,
+    .mm-ck-slider,
+    .mm-ck-slider::before,
+    .mm-cookie-settings-link,
+    .mm-cookie-close,
+    .mm-cookie-cat {
+        transition: none !important;
+    }
+}
