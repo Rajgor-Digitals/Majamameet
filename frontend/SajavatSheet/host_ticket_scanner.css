@@ -974,3 +974,9 @@
 .sc-group-close:hover {
     background: #083621;
 }
+
+@media (max-width: 767px) {
+    .sc-cam-select {
+        font-size: 16px;
+    }
+}

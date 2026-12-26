@@ -1164,3 +1164,9 @@
     0% { opacity: 0; transform: scale(0.7); }
     100% { opacity: 1; transform: scale(1); }
 }
+
+@media (max-width: 767px) {
+    .je-input {
+        font-size: 16px;
+    }
+}

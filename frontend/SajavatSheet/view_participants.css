@@ -662,7 +662,7 @@
     display: block;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .vp-tab-panel.is-mobile-active {
         animation: vpPanelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
@@ -677,7 +677,7 @@
     }
 }
 
-@media (min-width: 641px) {
+@media (min-width: 640px) {
     .vp-mobile-tabs,
     .vp-mobile-only-empty {
         display: none;
@@ -688,7 +688,7 @@
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .vp-page {
         padding: 10px 10px 28px;
     }
@@ -1034,9 +1034,6 @@
     }
 }
 
-@media (max-width: 640px) {
-}
-
 /* Quick-Pick Empty State & Attendee Avatars */
 .vp-welcome-card {
     text-align: center;
@@ -1191,7 +1188,4 @@
     .vp-quick-events {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-}
-
-@media (max-width: 640px) {
 }
