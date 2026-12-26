@@ -12,10 +12,44 @@ $error = $_SESSION['create_event_error'] ?? "";
 $old = $_SESSION['create_event_old'] ?? [];
 unset($_SESSION['create_event_code'], $_SESSION['create_event_error'], $_SESSION['create_event_old']);
 
+// Session-backed single-use idempotency tokens (prevents duplicate event creation on retries / concurrent tabs)
+// File-based PHP session lock stays held across validation, upload, INSERT, and token update.
+$ce_token_ttl = 3600;
+$ce_max_tokens = 20;
+$now = time();
+if (!isset($_SESSION['ce_idempotency']) || !is_array($_SESSION['ce_idempotency'])) {
+    $_SESSION['ce_idempotency'] = [];
+}
+foreach ($_SESSION['ce_idempotency'] as $tk => $meta) {
+    if (!is_array($meta) || ($now - (int) ($meta['created_at'] ?? 0)) > $ce_token_ttl) {
+        unset($_SESSION['ce_idempotency'][$tk]);
+    }
+}
+if (count($_SESSION['ce_idempotency']) > $ce_max_tokens) {
+    uasort($_SESSION['ce_idempotency'], function ($a, $b) {
+        return ((int) ($a['created_at'] ?? 0)) <=> ((int) ($b['created_at'] ?? 0));
+    });
+    $_SESSION['ce_idempotency'] = array_slice($_SESSION['ce_idempotency'], -$ce_max_tokens, null, true);
+}
+
 // Event Creation Logic (POST-Redirect-GET prevents duplicate inserts on refresh)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
     if (!mm_verify_csrf()) {
         $_SESSION['create_event_error'] = "Your session expired. Please refresh and try again.";
+        header("Location: create_event.php");
+        exit();
+    }
+
+    $idempotency_token = trim((string) ($_POST['idempotency_token'] ?? ''));
+    if (!preg_match('/^[a-f0-9]{32}$/', $idempotency_token) || !isset($_SESSION['ce_idempotency'][$idempotency_token])) {
+        $_SESSION['create_event_error'] = "Invalid or expired form submission. Please refresh and try again.";
+        header("Location: create_event.php");
+        exit();
+    }
+    $existing_event_code = $_SESSION['ce_idempotency'][$idempotency_token]['event_code'] ?? null;
+    if (is_string($existing_event_code) && $existing_event_code !== '') {
+        // Replay detected: redirect to the originally created event without re-uploading or inserting
+        $_SESSION['create_event_code'] = $existing_event_code;
         header("Location: create_event.php");
         exit();
     }
@@ -129,6 +163,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
             );
 
             if (mysqli_stmt_execute($stmt)) {
+                $_SESSION['ce_idempotency'][$idempotency_token]['event_code'] = $event_code;
+                $_SESSION['ce_idempotency'][$idempotency_token]['created_at'] = time();
                 $_SESSION['create_event_code'] = $event_code;
                 header("Location: create_event.php");
                 exit();
@@ -159,6 +195,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_event'])) {
 
 $today = date('Y-m-d');
 $max_date = date('Y-m-d', strtotime('+3 years'));
+$ce_form_token = bin2hex(random_bytes(16));
+$_SESSION['ce_idempotency'][$ce_form_token] = [
+    'created_at' => time(),
+    'event_code' => null,
+];
+if (count($_SESSION['ce_idempotency']) > $ce_max_tokens) {
+    uasort($_SESSION['ce_idempotency'], function ($a, $b) {
+        return ((int) ($a['created_at'] ?? 0)) <=> ((int) ($b['created_at'] ?? 0));
+    });
+    $_SESSION['ce_idempotency'] = array_slice($_SESSION['ce_idempotency'], -$ce_max_tokens, null, true);
+}
 include '../includes/header.php';
 ?>
 
@@ -309,6 +356,7 @@ include '../includes/header.php';
 
         <form method="POST" enctype="multipart/form-data" id="createEventForm" data-mm-pending="Creating Event...">
             <?php echo mm_csrf_field(); ?>
+            <input type="hidden" name="idempotency_token" value="<?php echo htmlspecialchars($ce_form_token, ENT_QUOTES, 'UTF-8'); ?>">
             <div class="ce-grid">
                 <!-- Left Column: Form Cards -->
                 <div class="ce-form-col">
